@@ -400,6 +400,14 @@ const osCount=t=>t.squad.filter(s=>isOS(P[s.pid])).length;
 const reserve=t=>Math.max(0,S.cfg.min-t.squad.length-1)*30;
 const canBid=(t,amt,p)=>t.squad.length<S.cfg.max&&!(isOS(p)&&osCount(t)>=S.cfg.os)&&amt<=t.purse-reserve(t);
 const sf=()=>S.cfg.timer/10;
+/* len: squad size, os: overseas count, purse, cfg -> {max, why, note} */
+function bidLimit(len,os,purse,cfg,p,amt){
+  const need=Math.max(0,cfg.min-len-1),res=need*30,max=purse-res;
+  if(len>=cfg.max)return {max,why:'Squad full'};
+  if(isOS(p)&&os>=cfg.os)return {max,why:'Overseas full'};
+  if(amt>max)return {max,why:max<=0?`Keep ${money(res)} for ${need} more`:`Max ${money(max)}`,note:`You must keep ${money(res)} (₹30 L each) to fill ${need} more squad spot${need===1?'':'s'} up to the minimum of ${cfg.min}, so your highest bid now is ${money(Math.max(0,max))}.`};
+  return {max,why:''};
+}
 const badge=t=>`<span class="badge" style="background:${t.bg};color:${t.fg}">${t.id}</span>`;
 const owned=()=>new Set(S.teams.flatMap(t=>t.squad.map(s=>s.pid)));
 const loadRooms=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
@@ -456,6 +464,7 @@ function setup(){
    ${[['purse','Purse (₹ Cr)'],['min','Min squad'],['max','Max squad'],['os','Max overseas'],['keep',(SU.start==='draft'?'Draft':'Retention')+' price (₹ Cr)']].map(([k,l])=>`<div><label class="note" for="c${k}">${l}</label><input id="c${k}" class="search" type="number" inputmode="decimal" data-f="cfg" data-k="${k}" value="${c[k]}"></div>`).join('')}
    <div><label class="note" for="ctm">Bid timer</label><select id="ctm" class="search" data-f="timer">${[[10,'Normal · 10s'],[6,'Fast · 6s'],[3,'Turbo · 3s']].map(([v,l])=>`<option value="${v}" ${SU.timer==v?'selected':''}>${l}</option>`).join('')}</select></div>
   </div></div>
+  <p class="note">Like the real auction, every team must be able to reach the minimum squad, so each team always keeps ₹30 L per spot it still has to fill. Your highest bid is shown on your bid card.</p>
   <button class="big" data-a="create" style="width:100%;margin-top:8px">Create room</button></section>`);
 }
 function createRoom(){
@@ -600,10 +609,10 @@ function renderBids(){
   $('#lead').innerHTML=ld?`${badge(ld)} ${esc(ld.human?(ld.owner||ld.name):ld.name)} leads`:'Waiting for an opening bid';
   const on=onlineNames();
   $('#bids').innerHTML=S.teams.filter(t=>t.remote).map(t=>`<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${t.id} · ${esc(t.owner)}</b><span>${on.has(t.owner)?'on their phone':'reconnecting…'}${L.passed.has(t.id)?' · passed':''}${L.leader===t.id?' · leading':''}</span></div></div>`).join('')+S.teams.filter(t=>t.human&&!t.remote).map(t=>{
-    const lead=L.leader===t.id,out=L.passed.has(t.id),ok=canBid(t,nb,L.p),okJ=canBid(t,stepUp(nb,4),L.p);
-    return `<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${t.id} · ${esc(t.owner||'You')}</b><span>${money(t.purse)} · ${t.squad.length}/${S.cfg.max} · OS ${osCount(t)}/${S.cfg.os}</span></div>
-    <div class="btns"><button class="go" data-a="bid" data-t="${t.id}" ${lead||out||!ok?'disabled':''}>${lead?'Leading':out?'Out':ok?'Bid '+money(nb):'Can\'t bid'}</button>
-    <button data-a="jump" data-t="${t.id}" ${lead||out||!okJ?'disabled':''}>Jump</button><button data-a="pass" data-t="${t.id}" ${lead||out?'disabled':''}>Pass</button></div></div>`}).join('');
+    const lead=L.leader===t.id,out=L.passed.has(t.id),ok=canBid(t,nb,L.p),okJ=canBid(t,stepUp(nb,4),L.p),lim=bidLimit(t.squad.length,osCount(t),t.purse,S.cfg,L.p,nb);
+    return `<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${t.id} · ${esc(t.owner||'You')}</b><span>${money(t.purse)} · max bid ${money(Math.max(0,lim.max))} · ${t.squad.length}/${S.cfg.max} · OS ${osCount(t)}/${S.cfg.os}</span></div>
+    <div class="btns"><button class="go" data-a="bid" data-t="${t.id}" ${lead||out||!ok?'disabled':''}>${lead?'Leading':out?'Out':ok?'Bid '+money(nb):lim.why}</button>
+    <button data-a="jump" data-t="${t.id}" ${lead||out||!okJ?'disabled':''}>Jump</button><button data-a="pass" data-t="${t.id}" ${lead||out?'disabled':''}>Pass</button></div>${!ok&&!lead&&!out&&lim.note?`<p style="margin:0;font-size:13px">${lim.note}</p>`:''}</div>`}).join('');
   $('#feed').innerHTML=L.feed.slice(0,8).map(f=>{const t=tm(f.id);return `<span style="background:${t.bg};color:${t.fg}">${t.id} ${money(f.amt)}</span>`}).join('');
 }
 function renderTab(){
@@ -860,10 +869,10 @@ function cUpd(){
   $('#cur').textContent=money(l.ld?l.pr:p.b);
   const bs=$('.bar span');if(bs)bs.textContent=`${CS.code} · ${me.name} · ${mt||'watching'}`;
   $('#lead').innerHTML=ld?`${badge(ld)} ${esc(ld.name)} leads`:'Waiting for an opening bid';
-  if(mt){const r=cRow(mt),t=TM[mt],lead=l.ld===mt,out=l.ps.includes(mt),stop=l.done||l.pz,ok=cCan(r,nb,p),j=stepUp(nb,4),okJ=cCan(r,j,p);
-    $('#bids').innerHTML=`<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${mt} · ${esc(me.name)}</b><span>${money(r[2])} · ${cLen(r)}/${s.cfg.max} · OS ${cOS(r)}/${s.cfg.os}</span></div>
-    <div class="btns"><button class="go" data-a="cbid" data-m="${nb}" ${lead||out||!ok||stop?'disabled':''}>${l.pz?'Paused':lead?'Leading':out?'Out':ok?'Bid '+money(nb):'Can\'t bid'}</button>
-    <button data-a="cjump" data-m="${j}" ${lead||out||!okJ||stop?'disabled':''}>Jump</button><button data-a="cpass" ${lead||out||stop?'disabled':''}>Pass</button></div></div>`}
+  if(mt){const r=cRow(mt),t=TM[mt],lead=l.ld===mt,out=l.ps.includes(mt),stop=l.done||l.pz,ok=cCan(r,nb,p),j=stepUp(nb,4),okJ=cCan(r,j,p),lim=bidLimit(cLen(r),cOS(r),r[2],s.cfg,p,nb);
+    $('#bids').innerHTML=`<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${mt} · ${esc(me.name)}</b><span>${money(r[2])} · max bid ${money(Math.max(0,lim.max))} · ${cLen(r)}/${s.cfg.max} · OS ${cOS(r)}/${s.cfg.os}</span></div>
+    <div class="btns"><button class="go" data-a="cbid" data-m="${nb}" ${lead||out||!ok||stop?'disabled':''}>${l.pz?'Paused':lead?'Leading':out?'Out':ok?'Bid '+money(nb):lim.why}</button>
+    <button data-a="cjump" data-m="${j}" ${lead||out||!okJ||stop?'disabled':''}>Jump</button><button data-a="cpass" ${lead||out||stop?'disabled':''}>Pass</button></div>${!ok&&!lead&&!out&&lim.note?`<p style="margin:0;font-size:13px">${lim.note}</p>`:''}</div>`}
   else $('#bids').innerHTML='<p class="mut">You are watching this auction.</p>'+cFree();
   $('#feed').innerHTML=l.f.map(([id,amt])=>{const t=TM[id];return `<span style="background:${t.bg};color:${t.fg}">${id} ${money(amt)}</span>`}).join('');
   $('#tabc').innerHTML=`<table><thead><tr><th>Team</th><th>Purse</th><th>Squad</th><th>Played by</th></tr></thead><tbody>${s.t.map(r=>`<tr><td>${badge(TM[r[0]])}</td><td>${money(r[2])}</td><td>${cLen(r)}/${s.cfg.max}</td><td>${r[4]?esc(r[1]||'Host'):'<span class="mut">Computer</span>'}</td></tr>`).join('')}</tbody></table>`;
