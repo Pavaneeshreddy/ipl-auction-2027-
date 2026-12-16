@@ -2,9 +2,11 @@
 
 A browser game for running an IPL 2027 player auction with friends, live, each on their own phone.
 
-- **Mega or mini auction**: ₹120 Cr purse and the full player pool, or ₹60 Cr and the top 120 players.
-- **Before the auction**: each team retains 1 player, drafts 1 player, or starts empty.
-- **Online rooms**: the host creates a room and shares a 5-letter code. Anyone with the link joins, takes a team and bids live. Teams nobody takes are played by the computer.
+- **Mega auction (IPL 2025 mega-auction rules)**: ₹120 Cr purse, 18–25 players, max 8 overseas. Each team keeps up to 6 players from its 2026 squad, at most 5 capped and 2 uncapped. Capped players cost ₹18, 14, 11, 18 and 14 Cr, uncapped ₹4 Cr. Unused slots become **Right to Match** cards: when one of your old players is sold, you can match the price, the buyer gets one final raise, and you decide again.
+- **Mini auction (IPL 2026 mini-auction rules)**: teams keep most of their 2026 squad at contract prices and fill the gaps. No RTM, and overseas players are paid at most ₹18 Cr; anything bid above that goes to the BCCI player welfare fund.
+- **Max bid per player** (₹25 Cr by default in mega): when bidding hits it, every team that matches goes into a tie-break draw.
+- **Draft option**: snake draft from the whole pool, 1–6 rounds, at retention slab prices.
+- **Online rooms**: the host creates a room and shares a 5-letter code. Anyone with the link joins, takes a team and bids, retains, uses RTM and raises live from their own phone. Teams nobody takes are played by the computer.
 - **Same-device mode**: pass one phone around instead.
 
 ## Play

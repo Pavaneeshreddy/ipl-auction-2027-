@@ -177,7 +177,7 @@ tr.tap{cursor:pointer}
 const $=s=>document.querySelector(s);
 const TEAMS=[['CSK','Chennai Super Kings','#f9cd05','#1a1a1a'],['MI','Mumbai Indians','#004ba0','#fff'],['RCB','Royal Challengers Bengaluru','#c8161d','#fff'],['KKR','Kolkata Knight Riders','#3a225d','#f2c14e'],['SRH','Sunrisers Hyderabad','#f26522','#111'],['RR','Rajasthan Royals','#ea1a85','#fff'],['DC','Delhi Capitals','#17449b','#fff'],['GT','Gujarat Titans','#1c2c4c','#d4b26a'],['LSG','Lucknow Super Giants','#2b63d8','#fff'],['PBKS','Punjab Kings','#dd1f2d','#fff']];
 const RAW=`Ruturaj Gaikwad,BAT,IND,CSK,86,200
-MS Dhoni,WK,IND,CSK,74,100
+MS Dhoni,WK,IND,CSK,74,30
 Sanju Samson,WK,IND,CSK,88,200
 Shivam Dube,AR,IND,CSK,84,200
 Noor Ahmad,SPIN,AFG,CSK,85,200
@@ -382,7 +382,7 @@ Anuj Rawat,WK,IND,-,62,30
 Manav Suthar,SPIN,IND,-,62,30`;
 const P=RAW.trim().split('\n').map((l,i)=>{const [n,role,c,t,r,b]=l.split(',');return {id:i,n,role,c,t,r:+r,b:+b}});
 const ROLE={BAT:'Batter',WK:'Wicketkeeper',AR:'All-rounder',PACE:'Fast bowler',SPIN:'Spinner'};
-const MODES={mega:{purse:120,min:16,max:22,os:8,keep:18,pool:999},mini:{purse:60,min:11,max:14,os:5,keep:10,pool:120}};
+const MODES={mega:{purse:120,min:18,max:25,os:8,maxRet:6,rtm:1,cap:25,rounds:3,pool:999},mini:{purse:120,min:18,max:25,os:8,maxRet:15,rtm:0,cap:0,rounds:3,pool:999}};
 const KEY='ipl27rooms';
 let S=null,L=null,tick=null,paused=false,tab='teams',open=null,screen='home',SU=null,armed=null;
 let lastOn='',seenAt={},hostT0=0;
@@ -398,7 +398,7 @@ const tm=id=>S.teams.find(t=>t.id===id);
 const isOS=p=>p.c!=='IND';
 const osCount=t=>t.squad.filter(s=>isOS(P[s.pid])).length;
 const reserve=t=>Math.max(0,S.cfg.min-t.squad.length-1)*30;
-const canBid=(t,amt,p)=>t.squad.length<S.cfg.max&&!(isOS(p)&&osCount(t)>=S.cfg.os)&&amt<=t.purse-reserve(t);
+const canBid=(t,amt,p)=>(!S.cfg.cap||amt<=S.cfg.cap)&&t.squad.length<S.cfg.max&&!(isOS(p)&&osCount(t)>=S.cfg.os)&&amt<=t.purse-reserve(t);
 const sf=()=>S.cfg.timer/10;
 /* len: squad size, os: overseas count, purse, cfg -> {max, why, note} */
 function bidLimit(len,os,purse,cfg,p,amt){
@@ -442,39 +442,44 @@ function home(){
 
 /* ---------- Setup ---------- */
 function newSetup(){SU={name:'Friday night auction',play:'local',mode:'mega',start:'ret',humans:{RCB:'Player 1'},cfg:{...MODES.mega},timer:10};setup()}
+function retRuleText(mode,cfg){return mode==='mega'
+  ?`Keep up to ${cfg.maxRet} players from your 2026 squad: at most 5 capped and 2 uncapped. Capped players cost ₹18, 14, 11, 18 and 14 Cr (best player first), uncapped ₹4 Cr.${cfg.rtm?' Every slot you leave unused becomes a Right to Match (RTM) card for the auction.':''}`
+  :`Keep up to ${cfg.maxRet} of your 2026 players at their contract price. Everyone else goes into the auction. There's no RTM in a mini auction, and overseas players are paid at most ₹18 Cr.`}
 function setup(){
-  screen='setup';const c=SU.cfg;const hs=Object.keys(SU.humans);
-  app(`<div class="turf"><div class="wrap bar"><b>New local room</b><button data-a="home">Back</button></div></div>
+  screen='setup';const c=SU.cfg;const hs=Object.keys(SU.humans),mega=SU.mode==='mega';
+  app(`<div class="turf"><div class="wrap bar"><b>New room</b><button data-a="home">Back</button></div></div>
   <section class="wrap sec">
   <div class="field"><label for="rn">Room name</label><input id="rn" type="text" data-f="name" value="${esc(SU.name)}" maxlength="40"></div>
   <div class="field"><span class="lab">Where is everyone playing?</span><div class="seg">
    <button data-a="play" data-v="local" class="${SU.play==='local'?'on':''}">This device<small>Pass one phone or laptop around</small></button>
    <button data-a="play" data-v="online" class="${SU.play==='online'?'on':''}" ${RM?'':'disabled'}>Online, live<small>${RM?'Friends join with a room code and bid from their own phones':'Needs an internet connection'}</small></button></div></div>
   <div class="field"><span class="lab">Auction type</span><div class="seg">
-   <button data-a="mode" data-v="mega" class="${SU.mode==='mega'?'on':''}">Mega auction<small>₹120 Cr purse, full player pool, 16–22 players</small></button>
-   <button data-a="mode" data-v="mini" class="${SU.mode==='mini'?'on':''}">Mini auction<small>₹60 Cr purse, top 120 players, 11–14 players</small></button></div></div>
+   <button data-a="mode" data-v="mega" class="${mega?'on':''}">Mega auction<small>Squad reset. ₹120 Cr purse, 18–25 players, up to 6 retentions incl. RTM</small></button>
+   <button data-a="mode" data-v="mini" class="${!mega?'on':''}">Mini auction<small>Teams keep most of their 2026 squad and fill the gaps. No RTM</small></button></div></div>
   <div class="field"><span class="lab">Before the auction</span><div class="seg">
-   <button data-a="start" data-v="ret" class="${SU.start==='ret'?'on':''}">Retain 1<small>Each team keeps one player from its 2026 squad, or none</small></button>
-   <button data-a="start" data-v="draft" class="${SU.start==='draft'?'on':''}">Draft 1<small>Random order, each team picks one player from the pool</small></button>
-   <button data-a="start" data-v="none" class="${SU.start==='none'?'on':''}">None<small>Every team starts empty</small></button></div></div>
+   <button data-a="start" data-v="ret" class="${SU.start==='ret'?'on':''}">${mega?'Retentions + RTM':'Keep squads'}<small>${mega?'IPL rules: up to 6 from your 2026 squad, slab prices, unused slots become RTM cards':'Keep up to '+(c.maxRet||15)+' of your 2026 players at contract prices'}</small></button>
+   <button data-a="start" data-v="draft" class="${SU.start==='draft'?'on':''}">Draft<small>Snake draft from the whole pool, 1–6 rounds, retention slab prices</small></button>
+   <button data-a="start" data-v="none" class="${SU.start==='none'?'on':''}">Fresh start<small>Every team starts empty${mega&&+c.rtm?' (6 RTM cards each)':''}</small></button></div></div>
   <div class="field"><span class="lab">Teams you'll control${SU.play==='online'?' on this device':''}</span><p class="note" style="margin-top:0">Tap to toggle. ${SU.play==='online'?'Friends claim their own teams when they join. Teams nobody takes are played by the computer.':'Untapped teams are played by the computer. Pick none to just watch.'}</p>
    <div class="chips">${TEAMS.map(([id,,bg,fg])=>`<button class="chip" data-a="hum" data-t="${id}" style="${SU.humans[id]!==undefined?`background:${bg};color:${fg};border-color:${bg}`:''}">${id}</button>`).join('')}</div></div>
   ${hs.length?`<div class="field"><span class="lab">Owner names</span><div class="grid2">${hs.map(id=>`<div><label class="note" for="o${id}">${id}</label><input id="o${id}" type="text" data-f="own" data-t="${id}" value="${esc(SU.humans[id])}" maxlength="18" class="search"></div>`).join('')}</div></div>`:''}
   <div class="field"><span class="lab">Rules</span><div class="grid2">
-   ${[['purse','Purse (₹ Cr)'],['min','Min squad'],['max','Max squad'],['os','Max overseas'],['keep',(SU.start==='draft'?'Draft':'Retention')+' price (₹ Cr)']].map(([k,l])=>`<div><label class="note" for="c${k}">${l}</label><input id="c${k}" class="search" type="number" inputmode="decimal" data-f="cfg" data-k="${k}" value="${c[k]}"></div>`).join('')}
+   ${[['purse','Purse (₹ Cr)'],['min','Min squad'],['max','Max squad'],['os','Max overseas'],['maxRet',mega?'Retentions + RTM (max 6)':'Max players kept'],['cap','Max bid on one player (₹ Cr, 0 = no limit)'],...(SU.start==='draft'?[['rounds','Draft rounds (1–6)']]:[])].map(([k,l])=>`<div><label class="note" for="c${k}">${l}</label><input id="c${k}" class="search" type="number" inputmode="decimal" data-f="cfg" data-k="${k}" value="${esc(c[k])}"></div>`).join('')}
+   ${mega?`<div><label class="note" for="crtm">Right to Match cards</label><select id="crtm" class="search" data-f="cfg" data-k="rtm"><option value="1" ${+c.rtm?'selected':''}>On</option><option value="0" ${+c.rtm?'':'selected'}>Off</option></select></div>`:''}
    <div><label class="note" for="ctm">Bid timer</label><select id="ctm" class="search" data-f="timer">${[[10,'Normal · 10s'],[6,'Fast · 6s'],[3,'Turbo · 3s']].map(([v,l])=>`<option value="${v}" ${SU.timer==v?'selected':''}>${l}</option>`).join('')}</select></div>
   </div></div>
-  <p class="note">Like the real auction, every team must be able to reach the minimum squad, so each team always keeps ₹30 L per spot it still has to fill. Your highest bid is shown on your bid card.</p>
+  <p class="note">${esc(retRuleText(SU.mode,{maxRet:c.maxRet,rtm:+c.rtm}))} When bidding hits the max bid, every team that matches it goes into a tie-break draw. Each team always keeps ₹30 L per squad spot it still has to fill.</p>
   <button class="big" data-a="create" style="width:100%;margin-top:8px">Create room</button></section>`);
 }
 function createRoom(){
-  const c=SU.cfg,cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||a)));
-  const purse=cl(c.purse,10,300)*100,min=cl(c.min,5,25),max=Math.max(min,cl(c.max,5,30)),os=cl(c.os,0,max),keep=Math.min(cl(c.keep,0,100)*100,purse/2);
+  const c=SU.cfg,cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));
+  const purse=cl(c.purse,10,300)*100,min=Math.max(5,cl(c.min,5,25)),max=Math.max(min,cl(c.max,5,30)),os=cl(c.os,0,max);
+  const maxRet=SU.mode==='mega'?cl(c.maxRet,0,6):cl(c.maxRet,0,max),cap=cl(c.cap,0,200)*100,rounds=Math.max(1,cl(c.rounds,1,6)),rtm=SU.mode==='mega'&&+c.rtm?1:0;
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<5;i++)code+=A[Math.floor(Math.random()*A.length)];
-  S={code,name:SU.name.trim()||'IPL 2027 room',mode:SU.mode,start:SU.start,cfg:{purse,min,max,os,keep,timer:+SU.timer,pool:MODES[SU.mode].pool},
+  S={code,name:SU.name.trim()||'IPL 2027 room',mode:SU.mode,start:SU.start,cfg:{purse,min,max,os,maxRet,cap,rounds,rtm,timer:+SU.timer,pool:MODES[SU.mode].pool},
     teams:TEAMS.map(([id,name,bg,fg])=>({id,name,bg,fg,human:SU.humans[id]!==undefined,owner:(SU.humans[id]||'').trim(),purse,squad:[],aggr:rnd(.85,1.2)})),
     phase:SU.play==='online'?'lobby':SU.start==='none'?'ready':'pre',online:SU.play==='online',seats:{},order:[],setOf:{},lot:0,unsold:[],accel:false,log:[],ret:{},ts:Date.now()};
-  if(S.start==='draft'&&!S.online)S.draft={order:shuffle(TEAMS.map(t=>t[0])),i:0,picks:{}};
+  if(S.start==='draft'&&!S.online)draftInit();
   save();active({role:'host',code});keepAwake();toast(`Room ${code} created`);route();
 }
 function route(){
@@ -489,56 +494,92 @@ function routeIn(){
   results();
 }
 
-/* ---------- Retention ---------- */
-function retention(){
-  screen='ret';const hs=S.teams.filter(t=>t.human);
-  app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · Retention</b><span>${S.code}</span><button data-a="home">Rooms</button></div>
-  <div class="wrap stage" style="padding-top:6px"><h2 style="font-size:44px">Keep one, or none</h2><p style="margin:4px 0 0">Each retained player costs ${money(S.cfg.keep)} from the purse. Computer teams decide for themselves.</p></div></div>
-  <section class="wrap sec">${hs.length?hs.map(t=>{const pl=P.filter(p=>p.t===t.id).sort((a,b)=>b.r-a.r).slice(0,10);const sel=S.ret[t.id]??-1;
-   return `<div class="field"><span class="lab">${badge(t)} ${esc(t.owner||t.name)}</span>${t.remote?`<p class="note">Choosing on their own device: <b>${S.ret[t.id]===-1?'retain none':S.ret[t.id]>=0?esc(P[S.ret[t.id]].n):'not chosen yet'}</b></p></div>`:`<div class="chips" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">
-   ${pl.map(p=>`<button data-a="rpick" data-t="${t.id}" data-p="${p.id}" style="text-align:left;${sel===p.id?`background:${t.bg};color:${t.fg};border-color:${t.bg}`:''}">${esc(p.n)}<br><small style="font-weight:400">${ROLE[p.role]} · ${p.r}</small></button>`).join('')}
-   <button data-a="rpick" data-t="${t.id}" data-p="-1" style="${sel===-1?'border:2px solid var(--acc)':''}">Retain none</button></div></div>`}`}).join(''):'<p>All teams are computer-controlled. They will choose now.</p>'}
-  <button class="big" data-a="rdone" style="width:100%">Lock retentions</button></section>`);
+/* ---------- Retention (IPL rules) ---------- */
+const isCapped=p=>p.b>30;
+const SLABS=[1800,1400,1100,1800,1400];
+function miniCost(p){const v=Math.round(30*Math.exp((p.r-60)*.12)/25)*25;return Math.max(p.b,30,Math.min(1800,v))}
+function retPricesFor(pids,mode){const ps=pids.map(id=>P[id]),out={};
+  if(mode==='mega'){ps.filter(isCapped).sort((a,b)=>b.r-a.r).forEach((p,i)=>out[p.id]=SLABS[i]||1400);ps.filter(p=>!isCapped(p)).forEach(p=>out[p.id]=400)}
+  else ps.forEach(p=>out[p.id]=miniCost(p));return out}
+function retCheckFor(pids,mode,cfg){
+  const ps=pids.map(id=>P[id]),cap=ps.filter(isCapped).length,unc=ps.length-cap,pr=retPricesFor(pids,mode),cost=Object.values(pr).reduce((a,b)=>a+b,0);
+  if(mode==='mega'&&cap>5)return {ok:false,msg:'You can keep at most 5 capped players',cost,pr};
+  if(mode==='mega'&&unc>2)return {ok:false,msg:'You can keep at most 2 uncapped players',cost,pr};
+  if(ps.length>cfg.maxRet)return {ok:false,msg:`You can keep at most ${cfg.maxRet} players`,cost,pr};
+  if(cost>cfg.purse-Math.max(0,cfg.min-ps.length)*30)return {ok:false,msg:'Not enough purse left to fill the rest of the squad',cost,pr};
+  return {ok:true,cost,cap,unc,pr};
 }
+const retCheck=pids=>retCheckFor(pids,S.mode,S.cfg);
+function rtmInit(){S.teams.forEach(t=>{if(t.rtm)return;const r=t.squad.filter(s=>s.tag==='Retained').map(s=>P[s.pid]),cap=r.filter(isCapped).length;
+  t.rtm=S.mode==='mega'&&S.cfg.rtm&&S.start!=='draft'?{n:Math.max(0,S.cfg.maxRet-r.length),c:Math.max(0,5-cap),u:Math.max(0,2-(r.length-cap))}:{n:0,c:0,u:0}})}
+const rtmHas=(t,p)=>!!(t&&t.rtm&&t.rtm.n>0&&(isCapped(p)?t.rtm.c>0:t.rtm.u>0));
+function aiRet(t){
+  const mine=P.filter(p=>p.t===t.id).sort((a,b)=>b.r-a.r);let pick=[];
+  if(S.mode==='mega'){const cap=mine.filter(p=>isCapped(p)&&p.r>=83);pick=cap.slice(0,Math.min(cap.length,Math.floor(rnd(2,5.99)),S.cfg.maxRet)).map(p=>p.id);
+    const u=mine.find(p=>!isCapped(p)&&p.r>=68);if(u&&Math.random()<.6&&pick.length<S.cfg.maxRet)pick.push(u.id)}
+  else for(const p of mine){if(pick.length>=Math.min(S.cfg.maxRet,14))break;if(p.r<71||Math.random()<.15)continue;const c=retCheck([...pick,p.id]);if(c.ok&&c.cost<=S.cfg.purse*.8)pick.push(p.id)}
+  while(pick.length&&!retCheck(pick).ok)pick.pop();return pick;
+}
+function retBlock(t){
+  const sel=S.ret[t.id]||[],c=retCheck(sel),mega=S.mode==='mega',mine=P.filter(p=>p.t===t.id).sort((a,b)=>b.r-a.r);
+  const head=`<span class="lab">${badge(t)} ${esc(t.owner||t.name)}</span><p class="note" style="margin:0 0 8px">${sel.length} kept · costs ${money(c.cost)} · purse left ${money(S.cfg.purse-c.cost)}${mega&&S.cfg.rtm?` · RTM cards ${Math.max(0,S.cfg.maxRet-sel.length)}`:''}</p>`;
+  if(t.remote)return `<div class="field">${head}<p class="note">Choosing on their own device: ${sel.map(id=>esc(P[id].n)).join(', ')||'nobody yet'}</p></div>`;
+  return `<div class="field">${head}<div class="chips" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${mine.map(p=>{const on=sel.includes(p.id),pr=on?c.pr[p.id]:(mega?(isCapped(p)?0:400):miniCost(p));
+    return `<button data-a="rpick" data-t="${t.id}" data-p="${p.id}" style="text-align:left;${on?`background:${t.bg};color:${t.fg};border-color:${t.bg}`:''}">${esc(p.n)}<br><small style="font-weight:400">${ROLE[p.role]} · ${p.r}${isCapped(p)?'':' · uncapped'}${pr?' · '+money(pr):''}</small></button>`}).join('')}</div></div>`;
+}
+function retention(){
+  screen='ret';const hs=S.teams.filter(t=>t.human),mega=S.mode==='mega';
+  app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · ${mega?'Retentions':'Squads'}</b><span>${S.code}</span><button data-a="home">Rooms</button></div>
+  <div class="wrap stage" style="padding-top:6px"><h2 style="font-size:44px">${mega?'Retentions and RTM':'Keep your squad'}</h2><p style="margin:4px 0 0">${esc(retRuleText(S.mode,S.cfg))} Computer teams decide for themselves.</p></div></div>
+  <section class="wrap sec">${hs.length?hs.map(retBlock).join(''):'<p>All teams are computer-controlled. They will choose now.</p>'}
+  <button class="big" data-a="rdone" style="width:100%">Lock retentions</button></section>`,true);
+}
+function rToggle(arr,pid){return arr.includes(pid)?arr.filter(x=>x!==pid):[...arr,pid]}
 function lockRet(){
   S.teams.forEach(t=>{
-    let pid=-1;
-    if(t.human)pid=S.ret[t.id]??-1;
-    else{const top=P.filter(p=>p.t===t.id).sort((a,b)=>b.r-a.r);const k=Math.random()<.25&&top[1]?top[1]:top[0];if(k&&k.r>=82&&Math.random()<.88)pid=k.id}
-    if(pid>=0){t.squad.push({pid,price:S.cfg.keep,tag:'Retained'});t.purse-=S.cfg.keep}
+    let pids=t.human?(S.ret[t.id]||[]).filter(id=>P[id]&&P[id].t===t.id):aiRet(t),c=retCheck(pids);
+    while(!c.ok&&pids.length){pids=pids.slice(0,-1);c=retCheck(pids)}
+    pids.forEach(id=>{t.squad.push({pid:id,price:c.pr[id],tag:'Retained'});t.purse-=c.pr[id]});
   });
-  delete S.ret;S.phase='ready';save();ready();
+  delete S.ret;rtmInit();S.phase='ready';save();ready();
 }
 
 /* ---------- Draft ---------- */
 let dq='';
+function draftInit(){const R=S.cfg.rounds||1,ids=shuffle(TEAMS.map(t=>t[0])),order=[];for(let r=0;r<R;r++)order.push(...(r%2?ids.slice().reverse():ids));S.draft={order,i:0,log:[]}}
+function draftLog(d){const b=Math.floor(d.i/10)*10;return d.order.slice(b,b+10).map((id,k)=>{const idx=b+k,pk=d.log.find(x=>x[2]===idx);return `${idx===d.i?'<b>':''}${id}${pk?': '+esc(P[pk[1]].n):''}${idx===d.i?'</b>':''}`}).join(' · ')}
+const draftedOf=(d,tid)=>d.log.filter(x=>x[0]===tid).map(x=>P[x[1]]);
+const draftCostOf=(d,tid,p)=>isCapped(p)?(SLABS[draftedOf(d,tid).filter(isCapped).length]||1400):400;
+function draftOkOf(d,tid,p,purse,len,os,cfg){const dr=draftedOf(d,tid),cap=dr.filter(isCapped).length;if(isCapped(p)?cap>=5:dr.length-cap>=2)return false;if(isOS(p)&&os>=cfg.os)return false;return draftCostOf(d,tid,p)<=purse-Math.max(0,cfg.min-len-1)*30}
+const draftOk=(t,p)=>draftOkOf(S.draft,t.id,p,t.purse,t.squad.length,osCount(t),S.cfg);
 function draftScreen(){
   screen='draft';const d=S.draft;
-  if(d.i>=d.order.length){S.phase='ready';delete S.draft;save();return ready()}
-  const t=tm(d.order[d.i]);
+  if(d.i>=d.order.length){S.phase='ready';delete S.draft;rtmInit();save();return ready()}
+  const t=tm(d.order[d.i]),R=d.order.length/10;
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · Draft</b><span>${S.code}</span><button data-a="home">Rooms</button></div>
-  <div class="wrap stage" style="padding-top:6px"><p class="set">Pick ${d.i+1} of 10 · costs ${money(S.cfg.keep)}</p><h2 style="font-size:48px">${esc(t.id)} ${t.human?'on the clock':'is picking…'}</h2>
-  <p style="margin:0">${d.order.map((id,i)=>`${i===d.i?'<b>':''}${id}${d.picks[id]!=null?': '+esc(P[d.picks[id]].n):''}${i===d.i?'</b>':''}`).join(' · ')}</p></div></div>
-  <section class="wrap sec">${t.remote?`<p>Waiting for <b>${esc(t.owner)}</b> to pick on their device.</p><button data-a="dauto">Pick for them</button>`:t.human?`<input class="search" id="dq" type="search" placeholder="Search players" value="${esc(dq)}" aria-label="Search players"><div id="dlist"></div>`:'<p class="mut">Computer is choosing…</p>'}</section>`);
+  <div class="wrap stage" style="padding-top:6px"><p class="set">Round ${Math.floor(d.i/10)+1} of ${R} · pick ${d.i%10+1} of 10 · snake order · capped ₹18, 14, 11, 18, 14 Cr, uncapped ₹4 Cr</p><h2 style="font-size:48px">${esc(t.id)} ${t.human?'on the clock':'is picking…'}</h2>
+  <p style="margin:0">${draftLog(d)}</p></div></div>
+  <section class="wrap sec">${t.remote?`<p>Waiting for <b>${esc(t.owner)}</b> to pick on their device.</p><button data-a="dauto">Pick for them</button>`:t.human?`<input class="search" id="dq" type="search" placeholder="Search players" value="${esc(dq)}" aria-label="Search players"><div id="dlist"></div><button data-a="dskip" style="margin-top:10px">Skip this pick</button>`:'<p class="mut">Computer is choosing…</p>'}</section>`);
   if(t.remote){}
   else if(t.human){dlist();$('#dq').addEventListener('input',e=>{dq=e.target.value;dlist()})}
-  else setTimeout(()=>{if(screen!=='draft'||S.draft!==d)return;if(t.human)return draftScreen();const o=owned();const av=P.filter(p=>!o.has(p.id)).sort((a,b)=>b.r-a.r).slice(0,3);draftPick(t,av[Math.floor(Math.random()*av.length)].id)},900*sf()+300);
+  else setTimeout(()=>{if(screen!=='draft'||S.draft!==d||d.i>=d.order.length||d.order[d.i]!==t.id)return;if(t.human)return draftScreen();draftAuto(t)},900*sf()+300);
 }
+function draftAuto(t){const o=owned(),av=P.filter(p=>!o.has(p.id)&&draftOk(t,p)).sort((a,b)=>b.r-a.r).slice(0,3);if(!av.length){S.draft.i++;save();return draftScreen()}draftPick(t,av[Math.floor(Math.random()*av.length)].id)}
 function dlist(){
-  const o=owned(),q=dq.toLowerCase();const t=tm(S.draft.order[S.draft.i]);
+  const o=owned(),q=dq.toLowerCase(),t=tm(S.draft.order[S.draft.i]);
   const av=P.filter(p=>!o.has(p.id)&&p.n.toLowerCase().includes(q)).sort((a,b)=>b.r-a.r).slice(0,40);
-  $('#dlist').innerHTML=av.map(p=>`<div class="pick"><div><b>${esc(p.n)}</b><small>${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · rating ${p.r}</small></div><button data-a="dpick" data-p="${p.id}" style="background:${t.bg};color:${t.fg};border:0">Pick</button></div>`).join('')||'<p class="mut">No match.</p>';
+  $('#dlist').innerHTML=av.map(p=>{const ok=draftOk(t,p);return `<div class="pick"><div><b>${esc(p.n)}</b><small>${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''}${isCapped(p)?'':' · uncapped'} · rating ${p.r} · ${money(draftCostOf(S.draft,t.id,p))}</small></div><button data-a="dpick" data-p="${p.id}" style="background:${t.bg};color:${t.fg};border:0" ${ok?'':'disabled'}>Pick</button></div>`}).join('')||'<p class="mut">No match.</p>';
 }
-function draftPick(t,pid){t.squad.push({pid,price:S.cfg.keep,tag:'Drafted'});t.purse-=S.cfg.keep;S.draft.picks[t.id]=pid;S.draft.i++;dq='';save();draftScreen()}
+function draftPick(t,pid){const p=P[pid];if(!p||owned().has(pid)||!draftOk(t,p))return toast('That pick breaks the draft limits');const c=draftCostOf(S.draft,t.id,p);t.squad.push({pid,price:c,tag:'Drafted'});t.purse-=c;S.draft.log.push([t.id,pid,S.draft.i]);S.draft.i++;dq='';save();draftScreen()}
 
 /* ---------- Ready ---------- */
 function ready(){
-  screen='ready';
+  screen='ready';rtmInit();
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b><span>Room ${S.code}</span><button data-a="home">Rooms</button></div>
   <div class="wrap stage" style="padding-top:6px"><h2 style="font-size:52px">${S.mode==='mega'?'Mega':'Mini'} auction ready</h2>
-  <p style="margin:4px 0 14px">${money(S.cfg.purse)} purse · ${S.cfg.min}–${S.cfg.max} players · max ${S.cfg.os} overseas · ${S.cfg.timer}s bid timer</p>
+  <p style="margin:4px 0 14px">${S.cfg.min}–${S.cfg.max} players · max ${S.cfg.os} overseas${S.cfg.cap?' · max bid '+money(S.cfg.cap)+' per player':''}${S.mode==='mega'&&S.cfg.rtm?' · RTM on':''}${S.mode==='mini'?' · overseas paid max ₹18 Cr':''} · ${S.cfg.timer}s bid timer</p>
   <button class="big" data-a="go">Start the auction</button></div></div>
-  <section class="wrap sec"><div class="cards">${S.teams.map(t=>`<div class="tc"><header>${badge(t)}<span class="mut" style="flex:1">${t.human?esc(t.owner||'You'):'Computer'}</span><b>${money(t.purse)}</b></header>
+  <section class="wrap sec"><div class="cards">${S.teams.map(t=>`<div class="tc"><header>${badge(t)}<span class="mut" style="flex:1">${t.human?esc(t.owner||'You'):'Computer'}${t.rtm&&t.rtm.n?' · RTM '+t.rtm.n:''}</span><b>${money(t.purse)}</b></header>
   <ul>${t.squad.length?t.squad.map(s=>`<li><span>${esc(P[s.pid].n)} <span class="mut">· ${s.tag}</span></span><span>${money(s.price)}</span></li>`).join(''):'<li><span class="mut">Starts empty</span></li>'}</ul></div>`).join('')}</div></section>`);
 }
 
@@ -561,20 +602,30 @@ function value(t,p){
   let need=have<tgt?1.25:have<tgt+2?.85:.45;
   const left=S.order.length-S.lot,short=S.cfg.min-t.squad.length;
   if(short>0&&left<short*4)need*=1.6;
-  let v=30*Math.exp((p.r-60)*.12)*scale*need*rnd(.7,1.4)*t.aggr;
-  const mp=Math.min(2.5,Math.max(.5,(t.purse/Math.max(1,S.cfg.max-t.squad.length))/(S.cfg.purse/S.cfg.max)));
-  v*=mp;
+  /* budget per squad spot still to fill, times how good the player is */
+  const tgtN=Math.min(S.cfg.max,S.cfg.min+4),B=t.purse/Math.max(2,tgtN-t.squad.length);
+  let v=B*Math.exp((p.r-80)*.105)*need*rnd(.7,1.35)*t.aggr;
+  if(S.mode==='mini')v*=.7;
   const shortAll=S.teams.reduce((a,x)=>a+Math.max(0,S.cfg.min-x.squad.length),0);
   if(short<=0&&left<=shortAll*1.3&&p.r<80)return 0;
   if(short>0&&left<short*3)v=Math.max(v,p.b);
-  v=Math.min(v,t.purse-reserve(t),short>3?t.purse*.5:t.purse);
+  v=Math.min(v,t.purse-reserve(t),short>3?t.purse*.5:t.purse,S.cfg.cap||Infinity);
   return v<p.b?0:Math.floor(v);
 }
-const nextBid=()=>L.leader?L.price+inc(L.price):L.p.b;
-const stepUp=(a,k)=>{for(let i=0;i<k;i++)a+=inc(a);return a};
+const capAmt=()=>(S&&S.cfg&&S.cfg.cap)||Infinity;
+const nextBid=()=>L.leader?Math.min(L.price+inc(L.price),capAmt()):L.p.b;
+const stepUp=(a,k,c)=>{const m=c===undefined?capAmt():(c||Infinity);for(let i=0;i<k;i++)a=Math.min(a+inc(a),m);return a};
+const stageFull=st=>(st==='bid'?S.cfg.timer:st==='tie'?Math.max(6,S.cfg.timer):Math.max(8,S.cfg.timer))*1000;
+function stageMsg(st,x,cap,rt,w,tn){
+  if(st==='tie')return `Max bid of ${money(cap)} reached. Every team that matches it goes into a tie-break draw (${tn} in).`;
+  if(st==='rtm')return `Right to Match: ${rt} can take him back at ${money(x)}.`;
+  if(st==='raise')return `${rt} used RTM. ${w} gets one final raise.`;
+  if(st==='rtm2')return `${w} raised to ${money(x)}. ${rt}: match it with your RTM card?`;
+  return '';
+}
 function startLot(){
   screen='auction';
-  if(S.phase!=='auction'){S.phase='auction';buildOrder();save()}
+  if(S.phase!=='auction'){S.phase='auction';rtmInit();buildOrder();save()}
   if(S.teams.every(t=>t.squad.length>=S.cfg.max))return finish();
   if(S.lot>=S.order.length){
     if(!S.accel&&S.unsold.length&&S.teams.some(t=>t.squad.length<S.cfg.min)){
@@ -583,7 +634,7 @@ function startLot(){
   }
   const p=P[S.order[S.lot]],vals={},now=Date.now();
   S.teams.forEach(t=>{if(!t.human)vals[t.id]=value(t,p)});
-  L={p,seq:S.lot,price:0,leader:null,vals,passed:new Set(),endAt:now+S.cfg.timer*1000+1500,nextAi:now+rnd(1200,2400)*sf(),feed:[],done:false};
+  L={p,seq:S.lot,price:0,leader:null,vals,passed:new Set(),endAt:now+S.cfg.timer*1000+1500,nextAi:now+rnd(1200,2400)*sf(),feed:[],done:false,stage:'bid',tie:new Set(),rt:null,w:null,stageAt:now,aiAt:0};
   if(NR)NR.peers().forEach(x=>{if(!x.sameTab&&x.presence&&x.presence.c){const n=String(x.presence.name||'').trim().slice(0,18);(seen[n]=seen[n]||{}).n=x.presence.bid?x.presence.bid.n:undefined}});
   renderAuction();keepAwake();
   if(!tick)tick=setInterval(loop,150);
@@ -591,66 +642,123 @@ function startLot(){
 function renderAuction(){
   const p=L.p;
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b><span>${S.code}</span><span>Lot ${S.lot+1} / ${S.order.length}</span><button data-a="pause">Pause</button><button data-a="end" id="endb">End</button></div>
-  <section class="stage"><div class="wrap"><p class="set">${esc(S.setOf[p.id]||'')} · ${S.mode==='mega'?'Mega':'Mini'} auction</p>
+  <section class="stage"><div class="wrap"><p class="set">${esc(S.setOf[p.id]||'')} · ${S.mode==='mega'?'Mega':'Mini'} auction${S.cfg.cap?' · max bid '+money(S.cfg.cap):''}</p>
   <h2 class="pname">${esc(p.n)}</h2>
-  <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${p.b<=30?'uncapped':'capped'} · rating ${p.r} · 2026: ${p.t==='-'?'unsold':p.t}</p>
+  <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${isCapped(p)?'capped':'uncapped'} · rating ${p.r} · 2026: ${p.t==='-'?'unsold':p.t}${S.mode==='mega'&&S.cfg.rtm&&TM[p.t]?' (RTM possible)':''}</p>
   <div class="price"><span>Base ${money(p.b)}</span><strong id="cur">${money(p.b)}</strong><span class="lead" id="lead">Waiting for an opening bid</span></div>
-  <div class="timer"><i id="tbar"></i></div><p class="call" id="call"></p></div></section></div>
+  <div class="timer"><i id="tbar"></i></div><p class="call" id="call"></p><p class="call" id="stg" style="color:var(--chalk)"></p></div></section></div>
   <section class="wrap"><div class="bids" id="bids"></div><div class="feed" id="feed"></div>
   <div class="tabs">${[['teams','Teams'],['next','Up next'],['sold','Sold']].map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>
   <div id="tabc" style="padding-bottom:40px"></div></section>${paused?pauseBox():''}`,true);
   renderBids();renderTab();
 }
+function raiseOpts(t){if(!t)return [];const x=L.price;return [...new Set([stepUp(x,1),stepUp(x,4),stepUp(x,10)])].filter(a=>a>x&&canBid(t,a,L.p))}
+function hostControls(t){
+  const st=L.stage,nb=nextBid();
+  if(st==='bid'){
+    const lead=L.leader===t.id,out=L.passed.has(t.id),ok=nb>L.price&&canBid(t,nb,L.p),j=stepUp(nb,4),okJ=j>nb&&canBid(t,j,L.p),lim=bidLimit(t.squad.length,osCount(t),t.purse,S.cfg,L.p,nb);
+    return `<div class="btns"><button class="go" data-a="bid" data-t="${t.id}" ${lead||out||!ok?'disabled':''}>${lead?'Leading':out?'Out':ok?'Bid '+money(nb):lim.why||'Can\'t bid'}</button>
+    <button data-a="jump" data-t="${t.id}" ${lead||out||!okJ?'disabled':''}>Jump</button><button data-a="pass" data-t="${t.id}" ${lead||out?'disabled':''}>Pass</button></div>${!ok&&!lead&&!out&&lim.note?`<p style="margin:0;font-size:13px">${lim.note}</p>`:''}`;
+  }
+  if(st==='tie'){const inT=L.tie.has(t.id),can=!L.passed.has(t.id)&&canBid(t,L.price,L.p);
+    return `<div class="btns" style="grid-template-columns:1fr"><button class="go" data-a="tiej" data-t="${t.id}" ${inT||!can?'disabled':''}>${inT?'You are in the tie-break draw':can?'Match '+money(L.price)+' and join the draw':'Can\'t match'}</button></div>`}
+  if((st==='rtm'||st==='rtm2')&&L.rt===t.id)return `<div class="btns" style="grid-template-columns:1fr 1fr"><button class="go" data-a="rtmy" data-t="${t.id}">Use RTM at ${money(L.price)}</button><button data-a="rtmn" data-t="${t.id}">Let him go</button></div>`;
+  if(st==='raise'&&L.w===t.id){const o=raiseOpts(t);return `<div class="btns" style="grid-template-columns:repeat(${o.length+1},minmax(0,1fr))">${o.map(a=>`<button class="go" data-a="raise" data-t="${t.id}" data-m="${a}">Raise to ${money(a)}</button>`).join('')}<button data-a="raise" data-t="${t.id}" data-m="0">No raise</button></div>`}
+  return st==='done'?'':`<p style="margin:0;font-size:14px">Waiting for ${st==='raise'?L.w:L.rt}…</p>`;
+}
 function renderBids(){
   if(!L)return;
-  const nb=nextBid();
   $('#cur').textContent=money(L.leader?L.price:L.p.b);
   const ld=L.leader?tm(L.leader):null;
-  $('#lead').innerHTML=ld?`${badge(ld)} ${esc(ld.human?(ld.owner||ld.name):ld.name)} leads`:'Waiting for an opening bid';
-  const on=onlineNames();
-  $('#bids').innerHTML=S.teams.filter(t=>t.remote).map(t=>`<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${t.id} · ${esc(t.owner)}</b><span>${on.has(t.owner)?'on their phone':'reconnecting…'}${L.passed.has(t.id)?' · passed':''}${L.leader===t.id?' · leading':''}</span></div></div>`).join('')+S.teams.filter(t=>t.human&&!t.remote).map(t=>{
-    const lead=L.leader===t.id,out=L.passed.has(t.id),ok=canBid(t,nb,L.p),okJ=canBid(t,stepUp(nb,4),L.p),lim=bidLimit(t.squad.length,osCount(t),t.purse,S.cfg,L.p,nb);
-    return `<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${t.id} · ${esc(t.owner||'You')}</b><span>${money(t.purse)} · max bid ${money(Math.max(0,lim.max))} · ${t.squad.length}/${S.cfg.max} · OS ${osCount(t)}/${S.cfg.os}</span></div>
-    <div class="btns"><button class="go" data-a="bid" data-t="${t.id}" ${lead||out||!ok?'disabled':''}>${lead?'Leading':out?'Out':ok?'Bid '+money(nb):lim.why}</button>
-    <button data-a="jump" data-t="${t.id}" ${lead||out||!okJ?'disabled':''}>Jump</button><button data-a="pass" data-t="${t.id}" ${lead||out?'disabled':''}>Pass</button></div>${!ok&&!lead&&!out&&lim.note?`<p style="margin:0;font-size:13px">${lim.note}</p>`:''}</div>`}).join('');
-  $('#feed').innerHTML=L.feed.slice(0,8).map(f=>{const t=tm(f.id);return `<span style="background:${t.bg};color:${t.fg}">${t.id} ${money(f.amt)}</span>`}).join('');
+  $('#lead').innerHTML=ld?`${badge(ld)} ${esc(ld.human?(ld.owner||ld.name):ld.name)} ${L.stage==='bid'?'leads':'has the winning bid'}`:'Waiting for an opening bid';
+  const on=onlineNames(),rtmTxt=t=>S.mode==='mega'&&S.cfg.rtm?` · RTM ${t.rtm?t.rtm.n:0}`:'';
+  $('#bids').innerHTML=S.teams.filter(t=>t.remote).map(t=>`<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${t.id} · ${esc(t.owner)}</b><span>${on.has(t.owner)?'on their phone':'reconnecting…'}${L.passed.has(t.id)?' · passed':''}${L.leader===t.id?' · leading':''}${L.tie.has(t.id)?' · in draw':''}${L.rt===t.id&&/rtm/.test(L.stage)?' · deciding RTM':''}${L.w===t.id&&L.stage==='raise'?' · deciding raise':''}</span></div></div>`).join('')
+   +S.teams.filter(t=>t.human&&!t.remote).map(t=>{const lim=bidLimit(t.squad.length,osCount(t),t.purse,S.cfg,L.p,0);
+    return `<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${t.id} · ${esc(t.owner||'You')}</b><span>${money(t.purse)} · max bid ${money(Math.max(0,Math.min(lim.max,capAmt())))} · ${t.squad.length}/${S.cfg.max} · OS ${osCount(t)}/${S.cfg.os}${rtmTxt(t)}</span></div>${hostControls(t)}</div>`}).join('');
+  $('#feed').innerHTML=L.feed.slice(0,8).map(f=>{const t=tm(f.id);return `<span style="background:${t.bg};color:${t.fg}">${t.id} ${money(f.amt)}${f.m?' · '+f.m:''}</span>`}).join('');
+  const sg=$('#stg');if(sg)sg.textContent=stageMsg(L.stage,L.price,S.cfg.cap,L.rt,L.w,L.tie.size);
 }
 function renderTab(){
-  const el=$('#tabc');if(!el)return;
-  if(tab==='teams')el.innerHTML=`<table><thead><tr><th>Team</th><th>Purse</th><th>Squad</th><th>OS</th></tr></thead><tbody>${S.teams.map(t=>`<tr class="tap" data-a="open" data-t="${t.id}"><td>${badge(t)}${t.human?' <b>·</b>':''}</td><td>${money(t.purse)}</td><td>${t.squad.length}/${S.cfg.max}</td><td>${osCount(t)}/${S.cfg.os}</td></tr>${open===t.id?`<tr><td colspan="4" class="sq">${t.squad.map(s=>`${esc(P[s.pid].n)} (${money(s.price)})`).join(', ')||'No players yet'}</td></tr>`:''}`).join('')}</tbody></table><p class="note">Tap a team to see its squad. A dot marks teams you control.</p>`;
+  const el=$('#tabc');if(!el)return;const R=S.mode==='mega'&&S.cfg.rtm;
+  if(tab==='teams')el.innerHTML=`<table><thead><tr><th>Team</th><th>Purse</th><th>Squad</th><th>OS</th>${R?'<th>RTM</th>':''}</tr></thead><tbody>${S.teams.map(t=>`<tr class="tap" data-a="open" data-t="${t.id}"><td>${badge(t)}${t.human?' <b>·</b>':''}</td><td>${money(t.purse)}</td><td>${t.squad.length}/${S.cfg.max}</td><td>${osCount(t)}/${S.cfg.os}</td>${R?`<td>${t.rtm?t.rtm.n:0}</td>`:''}</tr>${open===t.id?`<tr><td colspan="${R?5:4}" class="sq">${t.squad.map(s=>`${esc(P[s.pid].n)} (${money(s.price)}${s.tag?', '+s.tag:''})`).join(', ')||'No players yet'}</td></tr>`:''}`).join('')}</tbody></table><p class="note">Tap a team to see its squad. A dot marks teams you control.</p>`;
   else if(tab==='next'){const ids=S.order.slice(S.lot+1,S.lot+13);el.innerHTML=ids.length?`<table><tbody>${ids.map(id=>{const p=P[id];return `<tr><td><b>${esc(p.n)}</b><div class="note">${esc(S.setOf[id])}</div></td><td>${ROLE[p.role]}</td><td>${money(p.b)}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">Last lot of this round.</p>'}
-  else{const lg=S.log.slice(-15).reverse();el.innerHTML=lg.length?`<table><tbody>${lg.map(x=>{const p=P[x.pid],t=x.team&&tm(x.team);return `<tr><td>${esc(p.n)}</td><td>${t?badge(t):'<span class="mut">Unsold</span>'}</td><td>${t?money(x.price):''}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">Nothing sold yet.</p>'}
+  else{const lg=S.log.slice(-15).reverse();el.innerHTML=lg.length?`<table><tbody>${lg.map(x=>{const p=P[x.pid],t=x.team&&tm(x.team);return `<tr><td>${esc(p.n)}</td><td>${t?badge(t):'<span class="mut">Unsold</span>'}</td><td>${t?money(x.price)+(x.how?' · '+x.how:''):''}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">Nothing sold yet.</p>'}
+}
+const graceOK=n=>onlineNames().has(n)||Date.now()-Math.max(seenAt[n]||0,hostT0)<20000;
+function tUI(now){
+  const full=stageFull(L.stage),left=Math.max(0,L.endAt-now);
+  const b=$('#tbar');if(b)b.style.width=Math.min(100,left/full*100)+'%';
+  const c=$('#call');if(c)c.textContent=L.stage==='bid'&&L.leader?(left<full/3?'Going twice…':left<full*2/3?'Going once…':''):'';
 }
 function loop(){
   if(!L||L.done||paused||screen!=='auction')return;
-  const now=Date.now(),nb=nextBid();
-  const on=onlineNames();
-  const grace=n=>on.has(n)||Date.now()-Math.max(seenAt[n]||0,hostT0)<20000;
-  const live=S.teams.some(t=>t.human&&!L.passed.has(t.id)&&(!t.remote||grace(t.owner))&&(L.leader===t.id||canBid(t,nb,L.p)));
-  if(now-lastPub>1000)pub();
+  const now=Date.now();if(now-lastPub>1000)pub();
+  if(L.stage!=='bid')return stageLoop(now);
+  const nb=nextBid();
+  const live=S.teams.some(t=>t.human&&!L.passed.has(t.id)&&(!t.remote||graceOK(t.owner))&&(L.leader===t.id||(nb>L.price&&canBid(t,nb,L.p))));
   if(!live)return quick();
-  if(now>=L.nextAi){const c=aiCands();if(c.length)bid(c[Math.floor(Math.random()*c.length)],0);L.nextAi=Date.now()+(aiCands().length>1?rnd(300,900):rnd(700,1600))*sf()}
-  if(now>=L.endAt)return sell();
-  const left=Math.max(0,L.endAt-now),full=S.cfg.timer*1000;
-  $('#tbar').style.width=Math.min(100,left/full*100)+'%';
-  $('#call').textContent=L.leader?(left<full/3?'Going twice…':left<full*2/3?'Going once…':''):'';
+  if(now>=L.nextAi){const c=aiCands();if(c.length)bid(c[Math.floor(Math.random()*c.length)],0);if(L.stage!=='bid')return;L.nextAi=Date.now()+(aiCands().length>1?rnd(300,900):rnd(700,1600))*sf()}
+  if(now>=L.endAt)return hammer();
+  tUI(now);
 }
-function aiCands(){const nb=nextBid();return S.teams.filter(t=>!t.human&&t.id!==L.leader&&L.vals[t.id]>=nb&&canBid(t,nb,L.p))}
-function bid(t,k){bidAt(t,stepUp(nextBid(),k))}
-function bidAt(t,a){L.price=a;L.leader=t.id;L.feed.unshift({id:t.id,amt:a});L.endAt=Date.now()+S.cfg.timer*1000;if(t.human)L.nextAi=Date.now()+rnd(700,1500)*sf();renderBids();pub()}
-function quick(){let g=0,c;while((c=aiCands()).length&&g++<600){const t=c[Math.floor(Math.random()*c.length)];const a=nextBid();L.price=a;L.leader=t.id;L.feed.unshift({id:t.id,amt:a})}sell()}
-function sell(){
-  L.done=true;const p=L.p,t=L.leader?tm(L.leader):null;
-  if(t){t.purse-=L.price;t.squad.push({pid:p.id,price:L.price,tag:S.accel?'Accelerated':''});S.log.push({pid:p.id,team:t.id,price:L.price})}
+function stageLoop(now){
+  const dec=L.stage==='raise'?L.w:L.stage==='tie'?null:L.rt,dt=dec?tm(dec):null;
+  if(dt&&!dt.human&&now>=L.aiAt)return aiDecide();
+  if(dt&&dt.remote&&!graceOK(dt.owner)&&now>=L.aiAt+3000)return defaultDecide();
+  if(L.stage==='tie'){const any=S.teams.some(t=>t.human&&!L.tie.has(t.id)&&!L.passed.has(t.id)&&(!t.remote||graceOK(t.owner))&&canBid(t,L.price,L.p));if(!any&&now>L.stageAt+1500)return resolveTie()}
+  if(now>=L.endAt)return defaultDecide();
+  tUI(now);
+}
+function setStage(st){const n=Date.now();L.stage=st;L.stageAt=n;L.endAt=n+stageFull(st);L.aiAt=n+rnd(900,1800)*Math.max(.5,sf());renderBids();pub()}
+function defaultDecide(){const s=L.stage;if(s==='tie')return resolveTie();if(s==='rtm'||s==='rtm2')return decideRtm(false);if(s==='raise')return decideRaise(0)}
+function aiDecide(){
+  const s=L.stage;
+  if(s==='rtm'||s==='rtm2'){const v=(L.vals[L.rt]||0)*1.15;return decideRtm(v>=L.price&&canBid(tm(L.rt),L.price,L.p)&&Math.random()<.9)}
+  if(s==='raise'){const w=tm(L.w),v=L.vals[L.w]||0;let a=L.price;if(v>L.price*1.05){const target=v*rnd(.85,1);for(;;){const n=stepUp(a,1);if(n<=a||n>target||!canBid(w,n,L.p))break;a=n}}return decideRaise(a>L.price?a:0)}
+}
+function aiCands(){const nb=nextBid();if(L.stage!=='bid'||(L.leader&&nb<=L.price))return [];return S.teams.filter(t=>!t.human&&t.id!==L.leader&&L.vals[t.id]>=nb&&canBid(t,nb,L.p))}
+function bid(t,k){const a=stepUp(nextBid(),k);if(L.leader&&a<=L.price)return;bidAt(t,a)}
+function bidAt(t,a){if(L.stage!=='bid')return;L.price=a;L.leader=t.id;L.feed.unshift({id:t.id,amt:a});L.endAt=Date.now()+S.cfg.timer*1000;if(t.human)L.nextAi=Date.now()+rnd(700,1500)*sf();
+  if(S.cfg.cap&&a>=S.cfg.cap)return enterTie();renderBids();pub()}
+function enterTie(){
+  L.tie=new Set([L.leader]);
+  S.teams.forEach(t=>{if(!t.human&&t.id!==L.leader&&(L.vals[t.id]||0)>=L.price&&canBid(t,L.price,L.p)){L.tie.add(t.id);L.feed.unshift({id:t.id,amt:L.price,m:'matches'})}});
+  setStage('tie');
+}
+function joinTie(t){if(L&&!L.done&&L.stage==='tie'&&!L.tie.has(t.id)&&!L.passed.has(t.id)&&canBid(t,L.price,L.p)){L.tie.add(t.id);L.feed.unshift({id:t.id,amt:L.price,m:'matches'});renderBids();pub()}}
+function resolveTie(){const a=[...L.tie],w=a[Math.floor(Math.random()*a.length)];L.leader=w;if(a.length>1){L.feed.unshift({id:w,amt:L.price,m:'wins draw'});toast(`${w} wins the tie-break draw among ${a.join(', ')}`)}afterWin(w,L.price)}
+function quick(){let g=0,c;while((c=aiCands()).length&&g++<600){const t=c[Math.floor(Math.random()*c.length)];const a=nextBid();L.price=a;L.leader=t.id;L.feed.unshift({id:t.id,amt:a});if(S.cfg.cap&&a>=S.cfg.cap)return enterTie()}hammer()}
+function hammer(){if(L.leader)afterWin(L.leader,L.price);else finalize(null,0,'')}
+function afterWin(w,x){
+  L.w=w;const prev=TM[L.p.t]?tm(L.p.t):null;
+  if(prev&&prev.id!==w&&S.mode==='mega'&&S.cfg.rtm&&rtmHas(prev,L.p)&&canBid(prev,x,L.p)){L.rt=prev.id;return setStage('rtm')}
+  finalize(w,x,'');
+}
+function decideRtm(use){
+  if(!L||L.done)return;
+  if(L.stage==='rtm'){if(!use)return finalize(L.w,L.price,'');L.feed.unshift({id:L.rt,amt:L.price,m:'RTM'});if(!raiseOpts(tm(L.w)).length)return finalize(L.rt,L.price,'RTM');return setStage('raise')}
+  if(L.stage==='rtm2')return use?finalize(L.rt,L.price,'RTM'):finalize(L.w,L.price,'');
+}
+function decideRaise(a){
+  if(!L||L.done||L.stage!=='raise')return;const w=tm(L.w);
+  if(a>L.price&&canBid(w,a,L.p)){L.price=a;L.leader=L.w;L.feed.unshift({id:L.w,amt:a,m:'final raise'});if(!canBid(tm(L.rt),a,L.p))return finalize(L.w,a,'');return setStage('rtm2')}
+  finalize(L.rt,L.price,'RTM');
+}
+function finalize(tid,price,how){
+  L.done=true;L.stage='done';const p=L.p,t=tid?tm(tid):null;let fee=0;
+  if(t){t.purse-=price;if(S.mode==='mini'&&isOS(p)&&price>1800)fee=1800;
+    t.squad.push({pid:p.id,price,tag:how||(S.accel?'Accelerated':''),...(fee?{fee}:{})});
+    if(how==='RTM'&&t.rtm){t.rtm.n--;if(isCapped(p))t.rtm.c--;else t.rtm.u--}
+    S.log.push({pid:p.id,team:t.id,price,how:how||''})}
   else{if(!S.accel)S.unsold.push(p.id);S.log.push({pid:p.id,team:null,price:0})}
-  S.lot++;S.lastSold={k:S.lot,pid:p.id,team:t?t.id:null,price:L.price};save();pub();
-  const st=stampShow(p,t,L.price);
+  S.lot++;S.lastSold={k:S.lot,pid:p.id,team:t?t.id:null,price,how:how||'',fee};save();pub();
+  const st=stampShow(p,t,price,how,fee);
   const go=()=>{st.hidden=true;if(screen!=='auction')return;if(paused){L.waitNext=true;return}startLot()};
-  setTimeout(go,Math.max(900,1600*sf()));
+  setTimeout(go,Math.max(900,(how||fee?2600:1600)*sf()));
 }
-function stampShow(p,t,price){
+function stampShow(p,t,price,how,fee){
   const st=$('#stamp');
-  st.innerHTML=t?`<div style="background:${t.bg};color:${t.fg}"><h2>Sold</h2><p style="margin:0;font-size:20px"><b>${esc(p.n)}</b><br>${esc(t.name)} · ${money(price)}</p></div>`:`<div style="background:#222;color:#eee"><h2>Unsold</h2><p style="margin:0;font-size:20px">${esc(p.n)}</p></div>`;
+  st.innerHTML=t?`<div style="background:${t.bg};color:${t.fg}"><h2>${how==='RTM'?'Sold · RTM':'Sold'}</h2><p style="margin:0;font-size:20px"><b>${esc(p.n)}</b><br>${esc(t.name)} · ${money(price)}</p>${fee?`<p style="margin:6px 0 0;font-size:14px">Player is paid ${money(fee)}. The other ${money(price-fee)} goes to the BCCI player welfare fund.</p>`:''}</div>`:`<div style="background:#222;color:#eee"><h2>Unsold</h2><p style="margin:0;font-size:20px">${esc(p.n)}</p></div>`;
   st.hidden=false;return st;
 }
 const pauseBox=()=>`<div class="pause" id="pz"><div><h2 style="font-size:64px">Paused</h2><p>Room ${S.code} · lot ${S.lot+1}</p><button class="big" data-a="resumeLot">Resume</button></div></div>`;
@@ -701,12 +809,12 @@ function onlineNames(){
 function snap(){
   const done=S.phase==='done';
   const o={v:1,code:S.code,name:S.name,mode:S.mode,ph:S.phase,start:S.start,
-    cfg:{min:S.cfg.min,max:S.cfg.max,os:S.cfg.os,keep:S.cfg.keep,timer:S.cfg.timer,purse:S.cfg.purse},
+    cfg:{min:S.cfg.min,max:S.cfg.max,os:S.cfg.os,maxRet:S.cfg.maxRet,cap:S.cfg.cap,rtm:S.cfg.rtm,rounds:S.cfg.rounds,timer:S.cfg.timer,purse:S.cfg.purse},
     seats:S.seats||{},ht:S.teams.filter(t=>t.human&&!t.remote).map(t=>t.id),
-    t:S.teams.map(t=>[t.id,t.owner||'',t.purse,done?t.squad.map(x=>[x.pid,x.price]):t.squad.map(x=>x.pid),t.human?1:0])};
+    t:S.teams.map(t=>[t.id,t.owner||'',t.purse,done?t.squad.map(x=>[x.pid,x.price,x.tag||'']):t.squad.map(x=>x.pid),t.human?1:0,t.rtm?[t.rtm.n,t.rtm.c,t.rtm.u]:null])};
   if(S.ret)o.ret=S.ret;
-  if(S.draft)o.dr={o:S.draft.order,i:S.draft.i,p:S.draft.picks};
-  if(L&&screen==='auction'&&!done)o.lot={q:L.seq,pid:L.p.id,set:S.setOf[L.p.id]||'',pr:L.leader?L.price:0,ld:L.leader,left:Math.max(0,Math.round(L.endAt-Date.now())),n:Math.min(S.lot+1,S.order.length),N:S.order.length,ps:[...L.passed],f:L.feed.slice(0,6).map(f=>[f.id,f.amt]),done:L.done?1:0,pz:paused?1:0};
+  if(S.draft)o.dr={order:S.draft.order,i:S.draft.i,log:S.draft.log};
+  if(L&&screen==='auction'&&!done)o.lot={q:L.seq,pid:L.p.id,set:S.setOf[L.p.id]||'',pr:L.leader?L.price:0,ld:L.leader,left:Math.max(0,Math.round(L.endAt-Date.now())),n:Math.min(S.lot+1,S.order.length),N:S.order.length,ps:[...L.passed],f:L.feed.slice(0,6).map(f=>f.m?[f.id,f.amt,f.m]:[f.id,f.amt]),done:L.done?1:0,pz:paused?1:0,st:L.stage,rt:L.rt,w:L.w,tie:[...L.tie],fl:stageFull(L.stage==='done'?'bid':L.stage)};
   if(S.lastSold)o.sold=S.lastSold;
   return o;
 }
@@ -738,13 +846,18 @@ function hostPeers(ch){
     if(!tid&&S.phase!=='done'&&TM[pr.want]){const t=tm(pr.want);if(t&&!t.human&&!S.seats[t.id]){S.seats[t.id]=nm;t.human=true;t.remote=true;t.owner=nm;tid=t.id;changed=true;save();toast(nm+' took '+t.id);if(screen==='auction')renderBids();else if(screen==='ret')retention();else if(screen==='ready')ready()}}
     if(!tid)continue;
     const t=tm(tid),st=(seen[nm]=seen[nm]||{});
-    if(S.phase==='pre'&&S.start==='ret'&&S.ret&&typeof pr.ret==='number'&&S.ret[tid]!==pr.ret&&(pr.ret===-1||(P[pr.ret]&&P[pr.ret].t===tid))){S.ret[tid]=pr.ret;changed=true;if(screen==='ret')retention()}
+    if(S.phase==='pre'&&S.start==='ret'&&S.ret&&Array.isArray(pr.ret)){const arr=[...new Set(pr.ret.map(Number))].filter(id=>P[id]&&P[id].t===tid);if(JSON.stringify(arr)!==JSON.stringify(S.ret[tid]||[])&&retCheck(arr).ok){S.ret[tid]=arr;changed=true;if(screen==='ret')retention()}}
     if(S.phase==='pre'&&S.start==='draft'&&S.draft&&pr.dp&&pr.dp.i===S.draft.i&&S.draft.order[S.draft.i]===tid){const pid=+pr.dp.pid;if(P[pid]&&!owned().has(pid)){draftPick(t,pid);continue}}
     if(L&&!L.done&&screen==='auction'&&!paused){
+      if(pr.tie&&pr.tie.q===L.seq)joinTie(t);
+      if(!L.done&&pr.rd&&pr.rd.q===L.seq&&pr.rd.s===L.stage&&pr.rd.x===L.price&&L.rt===tid&&(L.stage==='rtm'||L.stage==='rtm2'))decideRtm(!!pr.rd.use);
+      if(!L.done&&pr.rz&&pr.rz.q===L.seq&&pr.rz.x===L.price&&L.stage==='raise'&&L.w===tid)decideRaise(+pr.rz.a);
+    }
+    if(L&&!L.done&&screen==='auction'&&!paused&&L.stage==='bid'){
       if(pr.pass&&pr.pass.q===L.seq&&!L.passed.has(tid)){L.passed.add(tid);changed=true;renderBids()}
       if(pr.bid&&pr.bid.q===L.seq&&pr.bid.n!==st.n){st.n=pr.bid.n;const a=+pr.bid.a,nb=nextBid();
         const amt=a>=nb&&a<=stepUp(nb,4)?a:(a<nb&&nb<=stepUp(a,2)?nb:0);
-        if(amt&&L.leader!==tid&&!L.passed.has(tid)&&canBid(t,amt,L.p)){bidAt(t,amt);changed=false}}
+        if(amt&&(!L.leader||amt>L.price)&&L.leader!==tid&&!L.passed.has(tid)&&canBid(t,amt,L.p)){bidAt(t,amt);changed=false}}
     }
   }
   const on=onlineNames(),onKey=[...on].sort().join('|');on.forEach(n=>{seenAt[n]=Date.now()});
@@ -768,7 +881,7 @@ function dupNames(){if(!NR)return [];const c={};NR.peers().forEach(p=>{if(!p.sam
 function lobbyStart(){
   for(const [tid,nm] of Object.entries(S.seats)){const t=tm(tid);t.human=true;t.remote=true;t.owner=nm}
   S.phase=S.start==='none'?'ready':'pre';
-  if(S.start==='draft')S.draft={order:shuffle(TEAMS.map(t=>t[0])),i:0,picks:{}};
+  if(S.start==='draft')draftInit();
   save();routeIn();
 }
 
@@ -809,7 +922,7 @@ function clientUpdate(force){
     <div class="wrap stage"><h2 style="font-size:48px">Looking for the host…</h2><p>Connecting to room ${esc(me.code)}. This reconnects by itself, so you don't need to reload. If it takes more than 20 seconds, ask the host to keep the game open on screen, or switch between Wi-Fi and mobile data.</p></div></div>`)}return}
   const s=h.presence.s,prev=CS;CS=s;
   if(s!==prev)cEnd=Date.now()+(s.lot?s.lot.left:0);
-  if(s.sold&&cSold!==s.sold.k){if(cSold!==null&&s.ph==='auction'){const p=P[s.sold.pid];if(p){const st=stampShow(p,s.sold.team?TM[s.sold.team]:null,s.sold.price);setTimeout(()=>{st.hidden=true},1500)}}cSold=s.sold.k}
+  if(s.sold&&cSold!==s.sold.k){if(cSold!==null&&s.ph==='auction'){const p=P[s.sold.pid];if(p){const st=stampShow(p,s.sold.team?TM[s.sold.team]:null,s.sold.price,s.sold.how,s.sold.fee);setTimeout(()=>{st.hidden=true},s.sold.how||s.sold.fee?2600:1500)}}cSold=s.sold.k}
   if(cSold===null)cSold=s.sold?s.sold.k:-1;
   const key=`${s.ph}|${s.lot?s.lot.q:''}|${s.dr?s.dr.i:''}`;
   if(key!==cv||force){const first=key!==cv;cv=key;screen='client';
@@ -830,64 +943,80 @@ function cLobby(keep){
   ${me.want&&!mt?'<p class="note">Asking the host for that team…</p>':''}</section>`,keep);
 }
 function cRet(keep){
-  const s=CS,mt=myTeam();const sel=mt&&s.ret?s.ret[mt]:undefined;
-  const pl=mt?P.filter(p=>p.t===mt).sort((a,b)=>b.r-a.r).slice(0,10):[];
-  app(`<div class="turf">${cBar()}<div class="wrap stage" style="padding-top:6px"><h2 style="font-size:44px">Retention</h2><p style="margin:0">Keep one player for ${money(s.cfg.keep)}, or none. The host locks it in.</p></div></div>
-  <section class="wrap sec">${mt?`<div class="chips" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${pl.map(p=>`<button data-a="cret" data-p="${p.id}" style="text-align:left;${sel===p.id?`background:${TM[mt].bg};color:${TM[mt].fg};border-color:${TM[mt].bg}`:''}">${esc(p.n)}<br><small style="font-weight:400">${ROLE[p.role]} · ${p.r}</small></button>`).join('')}
-  <button data-a="cret" data-p="-1" style="${sel===-1?'border:2px solid var(--acc)':''}">Retain none</button></div>`:'<p class="mut">You are watching this auction.</p>'+cFree()}</section>`,keep);
+  const s=CS,mt=myTeam(),mega=s.mode==='mega',sel=(mt&&s.ret&&s.ret[mt])||[],c=retCheckFor(sel,s.mode,s.cfg);
+  const mine=mt?P.filter(p=>p.t===mt).sort((a,b)=>b.r-a.r):[],t=mt?TM[mt]:null;
+  app(`<div class="turf">${cBar()}<div class="wrap stage" style="padding-top:6px"><h2 style="font-size:44px">${mega?'Retentions and RTM':'Keep your squad'}</h2><p style="margin:0">${esc(retRuleText(s.mode,s.cfg))} The host locks it in.</p></div></div>
+  <section class="wrap sec">${mt?`<p class="note">${sel.length} kept · costs ${money(c.cost)} · purse left ${money(s.cfg.purse-c.cost)}${mega&&s.cfg.rtm?` · RTM cards ${Math.max(0,s.cfg.maxRet-sel.length)}`:''}</p>
+  <div class="chips" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${mine.map(p=>{const on=sel.includes(p.id),pr=on?c.pr[p.id]:(mega?(isCapped(p)?0:400):miniCost(p));
+   return `<button data-a="cret" data-p="${p.id}" style="text-align:left;${on?`background:${t.bg};color:${t.fg};border-color:${t.bg}`:''}">${esc(p.n)}<br><small style="font-weight:400">${ROLE[p.role]} · ${p.r}${isCapped(p)?'':' · uncapped'}${pr?' · '+money(pr):''}</small></button>`}).join('')}</div>`:'<p class="mut">You are watching this auction.</p>'+cFree()}</section>`,keep);
 }
-function cDraftHead(){const el=$('#cdh');if(!el||!CS.dr)return;el.innerHTML=CS.dr.o.map((id,i)=>`${i===CS.dr.i?'<b>':''}${id}${CS.dr.p[id]!=null?': '+esc(P[CS.dr.p[id]].n):''}${i===CS.dr.i?'</b>':''}`).join(' · ')}
+function cDraftHead(){const el=$('#cdh');if(el&&CS.dr)el.innerHTML=draftLog(CS.dr)}
 function cDraft(){
   const s=CS,d=s.dr;if(!d)return cReady();
-  const cur=d.o[d.i],mine=cur&&cur===myTeam();
-  app(`<div class="turf">${cBar()}<div class="wrap stage" style="padding-top:6px"><p class="set">Draft pick ${d.i+1} of 10 · costs ${money(s.cfg.keep)}</p><h2 style="font-size:48px">${mine?'Your pick':esc(cur||'')+' is picking…'}</h2><p style="margin:0" id="cdh"></p></div></div>
-  <section class="wrap sec">${mine?`<input class="search" id="cq" type="search" placeholder="Search players" aria-label="Search players" value="${esc(cdq)}"><div id="clist"></div>`:cFree()}</section>`);
+  const cur=d.order[d.i],mt=myTeam(),mine=cur&&cur===mt;
+  app(`<div class="turf">${cBar()}<div class="wrap stage" style="padding-top:6px"><p class="set">Round ${Math.floor(d.i/10)+1} of ${d.order.length/10} · pick ${d.i%10+1} of 10 · capped ₹18, 14, 11, 18, 14 Cr, uncapped ₹4 Cr</p><h2 style="font-size:48px">${mine?'Your pick':esc(cur||'')+' is picking…'}</h2><p style="margin:0" id="cdh"></p></div></div>
+  <section class="wrap sec">${mine?`<input class="search" id="cq" type="search" placeholder="Search players" aria-label="Search players" value="${esc(cdq)}"><div id="clist"></div>`:mt?'':cFree()}</section>`);
   cDraftHead();
-  if(mine){const draw=()=>{const o=new Set(s.t.flatMap(cPids)),q=cdq.toLowerCase(),t=TM[cur];
-    $('#clist').innerHTML=P.filter(p=>!o.has(p.id)&&p.n.toLowerCase().includes(q)).sort((a,b)=>b.r-a.r).slice(0,40).map(p=>`<div class="pick"><div><b>${esc(p.n)}</b><small>${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · rating ${p.r}</small></div><button data-a="cdp" data-p="${p.id}" style="background:${t.bg};color:${t.fg};border:0">Pick</button></div>`).join('')};
+  if(mine){const draw=()=>{const o=new Set(s.t.flatMap(cPids)),q=cdq.toLowerCase(),t=TM[cur],r=cRow(cur);
+    $('#clist').innerHTML=P.filter(p=>!o.has(p.id)&&p.n.toLowerCase().includes(q)).sort((a,b)=>b.r-a.r).slice(0,40).map(p=>{const ok=draftOkOf(d,cur,p,r[2],cLen(r),cOS(r),s.cfg);
+      return `<div class="pick"><div><b>${esc(p.n)}</b><small>${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''}${isCapped(p)?'':' · uncapped'} · rating ${p.r} · ${money(draftCostOf(d,cur,p))}</small></div><button data-a="cdp" data-p="${p.id}" style="background:${t.bg};color:${t.fg};border:0" ${ok?'':'disabled'}>Pick</button></div>`}).join('')};
     draw();$('#cq').addEventListener('input',e=>{cdq=e.target.value;draw()})}
 }
 function cReady(keep){
   const s=CS;
-  app(`<div class="turf">${cBar()}<div class="wrap stage" style="padding-top:6px"><h2 style="font-size:48px">Starting soon</h2><p style="margin:0">${money(s.cfg.purse)} purse · ${s.cfg.min}–${s.cfg.max} players · max ${s.cfg.os} overseas. Waiting for the host.</p></div></div>
-  <section class="wrap sec">${cFree()}<div class="cards">${s.t.map(r=>`<div class="tc"><header>${badge(TM[r[0]])}<span class="mut" style="flex:1">${r[4]?esc(r[1]||'Host'):'Computer'}</span><b>${money(r[2])}</b></header><ul>${cPids(r).map(id=>`<li><span>${esc(P[id].n)}</span></li>`).join('')||'<li class="mut">Starts empty</li>'}</ul></div>`).join('')}</div></section>`,keep);
+  app(`<div class="turf">${cBar()}<div class="wrap stage" style="padding-top:6px"><h2 style="font-size:48px">Starting soon</h2><p style="margin:0">${s.cfg.min}–${s.cfg.max} players · max ${s.cfg.os} overseas${s.cfg.cap?' · max bid '+money(s.cfg.cap)+' per player':''}${s.mode==='mega'&&s.cfg.rtm?' · RTM on':''}. Waiting for the host.</p></div></div>
+  <section class="wrap sec">${cFree()}<div class="cards">${s.t.map(r=>`<div class="tc"><header>${badge(TM[r[0]])}<span class="mut" style="flex:1">${r[4]?esc(r[1]||'Host'):'Computer'}${r[5]&&r[5][0]?' · RTM '+r[5][0]:''}</span><b>${money(r[2])}</b></header><ul>${cPids(r).map(id=>`<li><span>${esc(P[id].n)}</span></li>`).join('')||'<li class="mut">Starts empty</li>'}</ul></div>`).join('')}</div></section>`,keep);
 }
 function cAuction(){
   const s=CS,l=s.lot,p=P[l.pid];
   app(`<div class="turf">${cBar()}
-  <section class="stage"><div class="wrap"><p class="set">${esc(l.set)} · lot ${l.n} / ${l.N}</p>
+  <section class="stage"><div class="wrap"><p class="set">${esc(l.set)} · lot ${l.n} / ${l.N}${s.cfg.cap?' · max bid '+money(s.cfg.cap):''}</p>
   <h2 class="pname">${esc(p.n)}</h2>
-  <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${p.b<=30?'uncapped':'capped'} · rating ${p.r} · 2026: ${p.t==='-'?'unsold':p.t}</p>
+  <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${isCapped(p)?'capped':'uncapped'} · rating ${p.r} · 2026: ${p.t==='-'?'unsold':p.t}${s.mode==='mega'&&s.cfg.rtm&&TM[p.t]?' (RTM possible)':''}</p>
   <div class="price"><span>Base ${money(p.b)}</span><strong id="cur"></strong><span class="lead" id="lead"></span></div>
-  <div class="timer"><i id="tbar"></i></div><p class="call" id="call"></p></div></section></div>
+  <div class="timer"><i id="tbar"></i></div><p class="call" id="call"></p><p class="call" id="stg" style="color:var(--chalk)"></p></div></section></div>
   <section class="wrap"><div class="bids" id="bids"></div><div class="feed" id="feed"></div><div id="tabc" style="padding-bottom:40px"></div></section>`,true);
   cUpd();
 }
+function cControls(s,l,p,mt,r){
+  const st=l.st||'bid',cap=s.cfg.cap,stop=l.done||l.pz;
+  if(st==='bid'){
+    const nb=l.ld?Math.min(l.pr+inc(l.pr),cap||Infinity):p.b,lead=l.ld===mt,out=l.ps.includes(mt),ok=(!l.ld||nb>l.pr)&&cCan(r,nb,p),j=stepUp(nb,4,cap),okJ=j>nb&&cCan(r,j,p),lim=bidLimit(cLen(r),cOS(r),r[2],s.cfg,p,nb);
+    return `<div class="btns"><button class="go" data-a="cbid" data-m="${nb}" ${lead||out||!ok||stop?'disabled':''}>${l.pz?'Paused':lead?'Leading':out?'Out':ok?'Bid '+money(nb):lim.why||'Can\'t bid'}</button>
+    <button data-a="cjump" data-m="${j}" ${lead||out||!okJ||stop?'disabled':''}>Jump</button><button data-a="cpass" ${lead||out||stop?'disabled':''}>Pass</button></div>${!ok&&!lead&&!out&&lim.note?`<p style="margin:0;font-size:13px">${lim.note}</p>`:''}`;
+  }
+  if(st==='tie'){const inT=(l.tie||[]).includes(mt),can=!l.ps.includes(mt)&&cCan(r,l.pr,p);
+    return `<div class="btns" style="grid-template-columns:1fr"><button class="go" data-a="ctie" ${inT||!can||stop?'disabled':''}>${inT?'You are in the tie-break draw':can?'Match '+money(l.pr)+' and join the draw':'Can\'t match'}</button></div>`}
+  if((st==='rtm'||st==='rtm2')&&l.rt===mt)return `<div class="btns" style="grid-template-columns:1fr 1fr"><button class="go" data-a="crtm" data-v="1" ${stop?'disabled':''}>Use RTM at ${money(l.pr)}</button><button data-a="crtm" data-v="0" ${stop?'disabled':''}>Let him go</button></div>`;
+  if(st==='raise'&&l.w===mt){const o=[...new Set([stepUp(l.pr,1,cap),stepUp(l.pr,4,cap),stepUp(l.pr,10,cap)])].filter(a=>a>l.pr&&cCan(r,a,p));
+    return `<div class="btns" style="grid-template-columns:repeat(${o.length+1},minmax(0,1fr))">${o.map(a=>`<button class="go" data-a="craise" data-m="${a}" ${stop?'disabled':''}>Raise to ${money(a)}</button>`).join('')}<button data-a="craise" data-m="0" ${stop?'disabled':''}>No raise</button></div>`}
+  return st==='done'?'':`<p style="margin:0;font-size:14px">Waiting for ${esc(st==='raise'?l.w:l.rt)}…</p>`;
+}
 function cUpd(){
   const s=CS,l=s.lot,p=P[l.pid];if(!$('#cur'))return;
-  const ld=l.ld?TM[l.ld]:null,nb=l.ld?l.pr+inc(l.pr):p.b,mt=myTeam();
+  const ld=l.ld?TM[l.ld]:null,mt=myTeam(),st=l.st||'bid';
   $('#cur').textContent=money(l.ld?l.pr:p.b);
   const bs=$('.bar span');if(bs)bs.textContent=`${CS.code} · ${me.name} · ${mt||'watching'}`;
-  $('#lead').innerHTML=ld?`${badge(ld)} ${esc(ld.name)} leads`:'Waiting for an opening bid';
-  if(mt){const r=cRow(mt),t=TM[mt],lead=l.ld===mt,out=l.ps.includes(mt),stop=l.done||l.pz,ok=cCan(r,nb,p),j=stepUp(nb,4),okJ=cCan(r,j,p),lim=bidLimit(cLen(r),cOS(r),r[2],s.cfg,p,nb);
-    $('#bids').innerHTML=`<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${mt} · ${esc(me.name)}</b><span>${money(r[2])} · max bid ${money(Math.max(0,lim.max))} · ${cLen(r)}/${s.cfg.max} · OS ${cOS(r)}/${s.cfg.os}</span></div>
-    <div class="btns"><button class="go" data-a="cbid" data-m="${nb}" ${lead||out||!ok||stop?'disabled':''}>${l.pz?'Paused':lead?'Leading':out?'Out':ok?'Bid '+money(nb):lim.why}</button>
-    <button data-a="cjump" data-m="${j}" ${lead||out||!okJ||stop?'disabled':''}>Jump</button><button data-a="cpass" ${lead||out||stop?'disabled':''}>Pass</button></div>${!ok&&!lead&&!out&&lim.note?`<p style="margin:0;font-size:13px">${lim.note}</p>`:''}</div>`}
+  $('#lead').innerHTML=ld?`${badge(ld)} ${esc(ld.name)} ${st==='bid'?'leads':'has the winning bid'}`:'Waiting for an opening bid';
+  if(mt){const r=cRow(mt),t=TM[mt],lim=bidLimit(cLen(r),cOS(r),r[2],s.cfg,p,0);
+    $('#bids').innerHTML=`<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${mt} · ${esc(me.name)}</b><span>${money(r[2])} · max bid ${money(Math.max(0,Math.min(lim.max,s.cfg.cap||Infinity)))} · ${cLen(r)}/${s.cfg.max} · OS ${cOS(r)}/${s.cfg.os}${r[5]&&s.mode==='mega'&&s.cfg.rtm?' · RTM '+r[5][0]:''}</span></div>${cControls(s,l,p,mt,r)}</div>`}
   else $('#bids').innerHTML='<p class="mut">You are watching this auction.</p>'+cFree();
-  $('#feed').innerHTML=l.f.map(([id,amt])=>{const t=TM[id];return `<span style="background:${t.bg};color:${t.fg}">${id} ${money(amt)}</span>`}).join('');
-  $('#tabc').innerHTML=`<table><thead><tr><th>Team</th><th>Purse</th><th>Squad</th><th>Played by</th></tr></thead><tbody>${s.t.map(r=>`<tr><td>${badge(TM[r[0]])}</td><td>${money(r[2])}</td><td>${cLen(r)}/${s.cfg.max}</td><td>${r[4]?esc(r[1]||'Host'):'<span class="mut">Computer</span>'}</td></tr>`).join('')}</tbody></table>`;
+  $('#feed').innerHTML=l.f.map(([id,amt,m])=>{const t=TM[id];return `<span style="background:${t.bg};color:${t.fg}">${id} ${money(amt)}${m?' · '+esc(m):''}</span>`}).join('');
+  const sg=$('#stg');if(sg)sg.textContent=stageMsg(st,l.pr,s.cfg.cap,l.rt,l.w,(l.tie||[]).length);
+  const R=s.mode==='mega'&&s.cfg.rtm;
+  $('#tabc').innerHTML=`<table><thead><tr><th>Team</th><th>Purse</th><th>Squad</th>${R?'<th>RTM</th>':''}<th>Played by</th></tr></thead><tbody>${s.t.map(r=>`<tr><td>${badge(TM[r[0]])}</td><td>${money(r[2])}</td><td>${cLen(r)}/${s.cfg.max}</td>${R?`<td>${r[5]?r[5][0]:0}</td>`:''}<td>${r[4]?esc(r[1]||'Host'):'<span class="mut">Computer</span>'}</td></tr>`).join('')}</tbody></table>`;
   cTimer();
 }
 function cTimer(){
   if(screen!=='client'||!CS||!CS.lot||!$('#tbar'))return;
-  const l=CS.lot,full=CS.cfg.timer*1000,left=l.pz?l.left:Math.max(0,cEnd-Date.now());
+  const l=CS.lot,full=l.fl||CS.cfg.timer*1000,left=l.pz?l.left:Math.max(0,cEnd-Date.now());
   $('#tbar').style.width=(l.done?0:Math.min(100,left/full*100))+'%';
-  $('#call').textContent=l.pz?'Paused by host':l.done?'':l.ld?(left<full/3?'Going twice…':left<full*2/3?'Going once…':''):'';
+  $('#call').textContent=l.pz?'Paused by host':l.done?'':(l.st||'bid')==='bid'&&l.ld?(left<full/3?'Going twice…':left<full*2/3?'Going once…':''):'';
 }
 function cResults(){
   const s=CS;
   S={name:s.name,code:s.code,mode:s.mode,cfg:s.cfg,online:false,phase:'done',log:[],
-    teams:s.t.map(r=>({...TM[r[0]],human:!!r[4],owner:r[1],purse:r[2],squad:(Array.isArray(r[3])?r[3]:[]).map(x=>Array.isArray(x)?{pid:x[0],price:x[1],tag:''}:{pid:x,price:0,tag:''})}))};
+    teams:s.t.map(r=>({...TM[r[0]],human:!!r[4],owner:r[1],purse:r[2],squad:(Array.isArray(r[3])?r[3]:[]).map(x=>Array.isArray(x)?{pid:x[0],price:x[1],tag:x[2]||''}:{pid:x,price:0,tag:''})}))};
   S.teams.forEach(t=>t.squad.forEach(q=>S.log.push({pid:q.pid,team:t.id,price:q.price})));
   results();screen='results';
 }
@@ -920,21 +1049,28 @@ document.addEventListener('click',e=>{
   if(a==='create')return createRoom();
   if(a==='play'){if(v==='online'&&!RM)return;SU.play=v;return setup()}
   if(a==='lstart')return lobbyStart();
-  if(a==='dauto'){const t=tm(S.draft.order[S.draft.i]);const o=owned();const av=P.filter(p=>!o.has(p.id)).sort((x,y)=>y.r-x.r);if(t&&av[0])draftPick(t,av[0].id);return}
+  if(a==='dauto'){const t=tm(S.draft.order[S.draft.i]);if(t)draftAuto(t);return}
+  if(a==='dskip'){S.draft.i++;save();return draftScreen()}
   if(a==='join')return joinScreen();
   if(a==='cjoin')return doJoin(($('#jc').value||''),($('#jn').value||''),null);
   if(a==='cleave'){active(null);return home()}
   if(a==='cwant'){me.want=tid;active({role:'client',code:me.code,name:me.name,want:tid});CN&&CN.presence({want:tid}).catch(()=>{});return clientUpdate(true)}
-  if(a==='cret'){CN&&CN.presence({ret:+b.dataset.p}).catch(()=>{});cSent='ret';return}
+  if(a==='cret'){const mt=myTeam();if(!CS||!mt)return;const arr=rToggle((CS.ret&&CS.ret[mt])||[],+b.dataset.p),c=retCheckFor(arr,CS.mode,CS.cfg);if(!c.ok)return toast(c.msg);CN.presence({ret:arr}).catch(()=>{});b.style.opacity=.6;return}
+  if(a==='ctie'){const l=CS&&CS.lot;if(l){CN.presence({tie:{q:l.q}}).catch(()=>{});b.disabled=true;b.textContent='Sent…'}return}
+  if(a==='crtm'){const l=CS&&CS.lot;if(l){CN.presence({rd:{q:l.q,s:l.st,x:l.pr,use:b.dataset.v==='1'}}).catch(()=>{});b.parentNode.querySelectorAll('button').forEach(x=>x.disabled=true);b.textContent='Sent…'}return}
+  if(a==='craise'){const l=CS&&CS.lot;if(l){CN.presence({rz:{q:l.q,x:l.pr,a:+b.dataset.m}}).catch(()=>{});b.parentNode.querySelectorAll('button').forEach(x=>x.disabled=true);b.textContent='Sent…'}return}
   if(a==='cdp'){if(CS&&CS.dr){CN.presence({dp:{i:CS.dr.i,pid:+b.dataset.p}}).catch(()=>{});b.textContent='Sent';b.disabled=true}return}
   if(a==='cbid'||a==='cjump'){const l=CS&&CS.lot;if(!l)return;myN++;const amt=+b.dataset.m;CN.presence({bid:{q:l.q,a:amt,n:myN}}).catch(()=>{});b.textContent='Sent…';b.disabled=true;return}
   if(a==='cpass'){const l=CS&&CS.lot;if(l){CN.presence({pass:{q:l.q}}).catch(()=>{});b.textContent='Passed';b.disabled=true}return}
-  if(a==='rpick'){S.ret[tid]=+b.dataset.p;return retention()}
+  if(a==='rpick'){const arr=rToggle(S.ret[tid]||[],+b.dataset.p),c=retCheck(arr);if(!c.ok)return toast(c.msg);S.ret[tid]=arr;save();return retention()}
   if(a==='rdone')return lockRet();
   if(a==='dpick'){const t=tm(S.draft.order[S.draft.i]);if(t&&t.human)draftPick(t,+b.dataset.p);return}
   if(a==='go'){screen='auction';return startLot()}
-  if(a==='bid'||a==='jump'){if(!L||L.done||paused)return;const t=tm(tid);const k=a==='jump'?4:0;if(canBid(t,stepUp(nextBid(),k),L.p)&&L.leader!==t.id)bid(t,k);return}
-  if(a==='pass'){if(L&&!L.done){L.passed.add(tid);renderBids()}return}
+  if(a==='tiej'){if(L)joinTie(tm(tid));return}
+  if(a==='rtmy'||a==='rtmn'){if(L&&!L.done&&L.rt===tid&&/rtm/.test(L.stage)&&!tm(tid).remote)decideRtm(a==='rtmy');return}
+  if(a==='raise'){if(L&&!L.done&&L.stage==='raise'&&L.w===tid&&!tm(tid).remote)decideRaise(+b.dataset.m);return}
+  if(a==='bid'||a==='jump'){if(!L||L.done||paused||L.stage!=='bid')return;const t=tm(tid);const k=a==='jump'?4:0;if(canBid(t,stepUp(nextBid(),k),L.p)&&L.leader!==t.id)bid(t,k);return}
+  if(a==='pass'){if(L&&!L.done&&L.stage==='bid'){L.passed.add(tid);renderBids();pub()}return}
   if(a==='tab'){tab=v;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));return renderTab()}
   if(a==='open'){open=open===tid?null:tid;return renderTab()}
   if(a==='pause'||a==='resumeLot')return togglePause();
