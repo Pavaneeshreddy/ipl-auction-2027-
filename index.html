@@ -397,15 +397,17 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 const tm=id=>S.teams.find(t=>t.id===id);
 const isOS=p=>p.c!=='IND';
 const osCount=t=>t.squad.filter(s=>isOS(P[s.pid])).length;
-const reserve=t=>Math.max(0,S.cfg.min-t.squad.length-1)*30;
+/* only computer teams hold money back to fill their squads; players can spend their whole purse */
+const reserve=t=>t.human?0:Math.max(0,S.cfg.min-t.squad.length-1)*30;
 const canBid=(t,amt,p)=>(!S.cfg.cap||amt<=S.cfg.cap)&&t.squad.length<S.cfg.max&&!(isOS(p)&&osCount(t)>=S.cfg.os)&&amt<=t.purse-reserve(t);
 const sf=()=>S.cfg.timer/10;
 /* len: squad size, os: overseas count, purse, cfg -> {max, why, note} */
 function bidLimit(len,os,purse,cfg,p,amt){
-  const need=Math.max(0,cfg.min-len-1),res=need*30,max=purse-res;
+  const max=purse;
   if(len>=cfg.max)return {max,why:'Squad full'};
   if(isOS(p)&&os>=cfg.os)return {max,why:'Overseas full'};
-  if(amt>max)return {max,why:max<=0?`Keep ${money(res)} for ${need} more`:`Max ${money(max)}`,note:`You must keep ${money(res)} (₹30 L each) to fill ${need} more squad spot${need===1?'':'s'} up to the minimum of ${cfg.min}, so your highest bid now is ${money(Math.max(0,max))}.`};
+  if(cfg.cap&&amt>cfg.cap)return {max,why:'At max bid'};
+  if(amt>max)return {max,why:'Not enough purse'};
   return {max,why:''};
 }
 const badge=t=>`<span class="badge" style="background:${t.bg};color:${t.fg}">${t.id}</span>`;
@@ -468,7 +470,7 @@ function setup(){
    ${mega?`<div><label class="note" for="crtm">Right to Match cards</label><select id="crtm" class="search" data-f="cfg" data-k="rtm"><option value="1" ${+c.rtm?'selected':''}>On</option><option value="0" ${+c.rtm?'':'selected'}>Off</option></select></div>`:''}
    <div><label class="note" for="ctm">Bid timer</label><select id="ctm" class="search" data-f="timer">${[[10,'Normal · 10s'],[6,'Fast · 6s'],[3,'Turbo · 3s']].map(([v,l])=>`<option value="${v}" ${SU.timer==v?'selected':''}>${l}</option>`).join('')}</select></div>
   </div></div>
-  <p class="note">${esc(retRuleText(SU.mode,{maxRet:c.maxRet,rtm:+c.rtm}))} When bidding hits the max bid, every team that matches it goes into a tie-break draw. Each team always keeps ₹30 L per squad spot it still has to fill.</p>
+  <p class="note">${esc(retRuleText(SU.mode,{maxRet:c.maxRet,rtm:+c.rtm}))} When bidding hits the max bid, every team that matches it goes into a tie-break draw. You can bid your whole purse on any player, but if you end below the minimum squad you'll play short.</p>
   <button class="big" data-a="create" style="width:100%;margin-top:8px">Create room</button></section>`);
 }
 function createRoom(){
@@ -550,7 +552,7 @@ function draftInit(){const R=S.cfg.rounds||1,ids=shuffle(TEAMS.map(t=>t[0])),ord
 function draftLog(d){const b=Math.floor(d.i/10)*10;return d.order.slice(b,b+10).map((id,k)=>{const idx=b+k,pk=d.log.find(x=>x[2]===idx);return `${idx===d.i?'<b>':''}${id}${pk?': '+esc(P[pk[1]].n):''}${idx===d.i?'</b>':''}`}).join(' · ')}
 const draftedOf=(d,tid)=>d.log.filter(x=>x[0]===tid).map(x=>P[x[1]]);
 const draftCostOf=(d,tid,p)=>isCapped(p)?(SLABS[draftedOf(d,tid).filter(isCapped).length]||1400):400;
-function draftOkOf(d,tid,p,purse,len,os,cfg){const dr=draftedOf(d,tid),cap=dr.filter(isCapped).length;if(isCapped(p)?cap>=5:dr.length-cap>=2)return false;if(isOS(p)&&os>=cfg.os)return false;return draftCostOf(d,tid,p)<=purse-Math.max(0,cfg.min-len-1)*30}
+function draftOkOf(d,tid,p,purse,len,os,cfg){const dr=draftedOf(d,tid),cap=dr.filter(isCapped).length;if(isCapped(p)?cap>=5:dr.length-cap>=2)return false;if(isOS(p)&&os>=cfg.os)return false;return draftCostOf(d,tid,p)<=purse}
 const draftOk=(t,p)=>draftOkOf(S.draft,t.id,p,t.purse,t.squad.length,osCount(t),S.cfg);
 function draftScreen(){
   screen='draft';const d=S.draft;
@@ -913,7 +915,7 @@ const cRow=id=>CS.t.find(r=>r[0]===id);
 const cLen=r=>Array.isArray(r[3])?r[3].length:r[3];
 const cPids=r=>Array.isArray(r[3])?r[3].map(x=>Array.isArray(x)?x[0]:x):[];
 const cOS=r=>cPids(r).filter(id=>isOS(P[id])).length;
-const cCan=(r,amt,p)=>cLen(r)<CS.cfg.max&&!(isOS(p)&&cOS(r)>=CS.cfg.os)&&amt<=r[2]-Math.max(0,CS.cfg.min-cLen(r)-1)*30;
+const cCan=(r,amt,p)=>(!CS.cfg.cap||amt<=CS.cfg.cap)&&cLen(r)<CS.cfg.max&&!(isOS(p)&&cOS(r)>=CS.cfg.os)&&amt<=r[2];
 const myTeam=()=>CS&&me?Object.keys(CS.seats||{}).find(k=>CS.seats[k]===me.name):null;
 function clientUpdate(force){
   if(screen!=='client'&&screen!=='results'||!CN)return;
