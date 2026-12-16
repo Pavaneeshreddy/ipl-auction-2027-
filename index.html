@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>IPL 2027 auction</title>
 <meta name="claude:search" content="A playable IPL 2027 player auction game, on one device or live online with friends using a room code. Create a room, choose a mega or mini auction, start with one retained or drafted player per team or none, then bid against computer franchises lot by lot with a live timer. Styled like a mown cricket outfield with franchise colours; similar to an IPL auction simulator or fantasy cricket auction.">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -87,12 +87,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 h1,h2,h3{font-family:Teko,Impact,sans-serif;font-weight:600;line-height:1.05;margin:0;letter-spacing:.01em}
 .wrap{max-width:1000px;margin:0 auto;padding:0 16px}
 button,input,select{font:inherit;font-size:16px}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,.chip{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;background:var(--card);color:var(--ink);border:1px solid var(--line)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button:disabled{opacity:.4;cursor:not-allowed}
 .big{background:var(--acc);color:#fff;border:0;min-height:52px;padding:0 28px;font-size:18px}
 .turf{background:repeating-linear-gradient(90deg,var(--turf) 0 64px,var(--turf2) 64px 128px);color:var(--chalk)}
 .mut{color:var(--mut)}
+@keyframes outbid{0%,100%{box-shadow:0 0 0 0 transparent}30%{box-shadow:0 0 0 6px #ff3b5c}}
+.outbid{animation:outbid .5s 2}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -679,7 +683,7 @@ function renderBids(){
   const ld=L.leader?tm(L.leader):null;
   $('#lead').innerHTML=ld?`${badge(ld)} ${esc(ld.human?(ld.owner||ld.name):ld.name)} ${L.stage==='bid'?'leads':'has the winning bid'}`:'Waiting for an opening bid';
   const on=onlineNames(),rtmTxt=t=>S.mode==='mega'&&S.cfg.rtm?` · RTM ${t.rtm?t.rtm.n:0}`:'';
-  $('#bids').innerHTML=S.teams.filter(t=>t.remote).map(t=>`<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${t.id} · ${esc(t.owner)}</b><span>${on.has(t.owner)?'on their phone':'reconnecting…'}${L.passed.has(t.id)?' · passed':''}${L.leader===t.id?' · leading':''}${L.tie.has(t.id)?' · in draw':''}${L.rt===t.id&&/rtm/.test(L.stage)?' · deciding RTM':''}${L.w===t.id&&L.stage==='raise'?' · deciding raise':''}</span></div></div>`).join('')
+  $('#bids').innerHTML=S.teams.filter(t=>t.remote).map(t=>`<div class="bidc" data-r="1" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${t.id} · ${esc(t.owner)}</b><span>${on.has(t.owner)?'on their phone':'reconnecting…'}${L.passed.has(t.id)?' · passed':''}${L.leader===t.id?' · leading':''}${L.tie.has(t.id)?' · in draw':''}${L.rt===t.id&&/rtm/.test(L.stage)?' · deciding RTM':''}${L.w===t.id&&L.stage==='raise'?' · deciding raise':''}</span></div></div>`).join('')
    +S.teams.filter(t=>t.human&&!t.remote).map(t=>{const lim=bidLimit(t.squad.length,osCount(t),t.purse,S.cfg,L.p,0);
     return `<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${t.id} · ${esc(t.owner||'You')}</b><span>${money(t.purse)} · max bid ${money(Math.max(0,Math.min(lim.max,capAmt())))} · ${t.squad.length}/${S.cfg.max} · OS ${osCount(t)}/${S.cfg.os}${rtmTxt(t)}</span></div>${hostControls(t)}</div>`}).join('');
   $('#feed').innerHTML=L.feed.slice(0,8).map(f=>{const t=tm(f.id);return `<span style="background:${t.bg};color:${t.fg}">${t.id} ${money(f.amt)}${f.m?' · '+f.m:''}</span>`}).join('');
@@ -727,7 +731,7 @@ function aiDecide(){
 }
 function aiCands(){const nb=nextBid();if(L.stage!=='bid'||(L.leader&&nb<=L.price))return [];return S.teams.filter(t=>!t.human&&t.id!==L.leader&&L.vals[t.id]>=nb&&canBid(t,nb,L.p))}
 function bid(t,k){const a=stepUp(nextBid(),k);if(L.leader&&a<=L.price)return;bidAt(t,a)}
-function bidAt(t,a){if(L.stage!=='bid')return;L.price=a;L.leader=t.id;L.feed.unshift({id:t.id,amt:a});L.called=0;drama.bid(a,t.human&&!t.remote);L.endAt=Date.now()+S.cfg.timer*1000;if(t.human)L.nextAi=Date.now()+rnd(700,1500)*sf();
+function bidAt(t,a){if(L.stage!=='bid')return;const pl=L.leader?tm(L.leader):null;if(pl&&pl.human&&!pl.remote&&pl.id!==t.id)setTimeout(outbid,0);L.price=a;L.leader=t.id;L.feed.unshift({id:t.id,amt:a});L.called=0;drama.bid(a,t.human&&!t.remote);L.endAt=Date.now()+S.cfg.timer*1000;if(t.human)L.nextAi=Date.now()+rnd(700,1500)*sf();
   if(S.cfg.cap&&a>=S.cfg.cap)return enterTie();renderBids();pub()}
 function enterTie(){
   L.tie=new Set([L.leader]);
@@ -833,6 +837,7 @@ const drama0={
 };
 const drama=Object.fromEntries(Object.entries(drama0).map(([k,f])=>[k,(...a)=>{try{f(...a)}catch(e){}}]));
 function toggleSound(){sndOn=!sndOn;try{localStorage.setItem('ipl27snd',sndOn?'1':'0')}catch(e){}if(!sndOn)try{speechSynthesis.cancel()}catch(e){}else{unlockAudio();SFX.bid()}document.querySelectorAll('[data-a=snd]').forEach(b=>b.textContent=sndOn?'Sound on':'Sound off')}
+function outbid(){try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}tone(330,.18,'sawtooth',.08);setTimeout(()=>{const c=document.querySelector('#bids .bidc:not([data-r])');if(c){c.classList.remove('outbid');void c.offsetWidth;c.classList.add('outbid')}},30)}
 const sndBtn=()=>`<button data-a="snd">${sndOn?'Sound on':'Sound off'}</button>`;
 
 /* ---------- Squad analysis & season simulator ---------- */
@@ -1179,7 +1184,7 @@ function cControls(s,l,p,mt,r){
 function cUpd(){
   const s=CS,l=s.lot,p=P[l.pid];if(!$('#cur'))return;
   const ld=l.ld?TM[l.ld]:null,mt=myTeam(),st=l.st||'bid';
-  if(cLast.q===l.q){if(l.ld&&l.pr!==cLast.pr&&st==='bid'&&cLast.pr!==-1)drama.bid(l.pr,l.ld===mt);if(st!==cLast.st&&st!=='bid'&&st!=='done')drama.stage(st,l.pr,l.rt,l.w);if(l.pr!==cLast.pr)cLast.called=0;cLast.pr=l.pr;cLast.st=st}
+  if(cLast.q===l.q){if(mt&&cLast.ld===mt&&l.ld&&l.ld!==mt)setTimeout(outbid,0);cLast.ld=l.ld;if(l.ld&&l.pr!==cLast.pr&&st==='bid'&&cLast.pr!==-1)drama.bid(l.pr,l.ld===mt);if(st!==cLast.st&&st!=='bid'&&st!=='done')drama.stage(st,l.pr,l.rt,l.w);if(l.pr!==cLast.pr)cLast.called=0;cLast.pr=l.pr;cLast.st=st}
   $('#cur').textContent=money(l.ld?l.pr:p.b);
   const bs=$('.bar span');if(bs)bs.textContent=`${CS.code} · ${me.name} · ${mt||'watching'}`;
   $('#lead').innerHTML=ld?`${badge(ld)} ${esc(ld.name)} ${st==='bid'?'leads':'has the winning bid'}`:'Waiting for an opening bid';
