@@ -8,6 +8,14 @@
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>/* Online rooms over PeerJS: the first device in a room relays everyone's state. */
 (()=>{
+window.PEER_ROOM=true;
+/* Relay servers for phones on mobile data or strict Wi-Fi. To add your own TURN server
+   (for example a free Metered.ca account), put it in EXTRA_ICE as {urls,username,credential}. */
+const EXTRA_ICE=[];
+const OPTS={debug:0,config:{iceServers:[
+  {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']},
+  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478','turn:eu-0.turn.peerjs.com:3478?transport=tcp','turn:us-0.turn.peerjs.com:3478?transport=tcp'],username:'peerjs',credential:'peerjsp'},
+  ...EXTRA_ICE]}};
 const ROOM={join:name=>new Promise((res,rej)=>{
   const id='ipl27auction-'+name;let done=false,me=null,myPeer=null,pres={},isHost=false,hostConn=null,tmr=null,cache=Object.freeze([]),list=[];
   const hs=[],members=new Map(),conns=new Map();
@@ -23,7 +31,7 @@ const ROOM={join:name=>new Promise((res,rej)=>{
     leave:async()=>{hs.length=0;try{me&&me.destroy()}catch(e){}},
     emit:async()=>{},on:()=>()=>{},connected:()=>true,onConnection:()=>()=>{}};
   const asHost=()=>{
-    me=new Peer(id);
+    me=new Peer(id,OPTS);
     me.on('open',pid=>{isHost=true;myPeer=pid;members.set(myPeer,pres);relay();ok()});
     me.on('connection',c=>{
       c.on('open',()=>{conns.set(c.peer,c);soon()});
@@ -34,16 +42,17 @@ const ROOM={join:name=>new Promise((res,rej)=>{
     me.on('error',e=>{if(e&&e.type==='unavailable-id'&&!isHost){try{me.destroy()}catch(x){}asClient()}else if(!isHost)fail(e)});
   };
   const asClient=()=>{
-    me=new Peer();
+    me=new Peer(OPTS);
     me.on('open',pid=>{myPeer=pid;hostConn=me.connect(id,{reliable:true});
+      setTimeout(()=>{if(!hostConn.open)fail({type:'webrtc'})},13000);
       hostConn.on('open',()=>{hostConn.send(JSON.stringify({t:'pres',p:pres}));ok()});
       hostConn.on('data',d=>{try{const m=JSON.parse(d);if(m.t==='peers'){list=m.p;fire()}}catch(e){}});
       hostConn.on('close',()=>{list=list.filter(x=>x.peer===myPeer);fire()});
     });
     me.on('disconnected',()=>{try{me.reconnect()}catch(e){}});
-    me.on('error',e=>fail(e));
+    me.on('error',e=>{if(!done)fail(e)});
   };
-  setTimeout(()=>fail(new Error('timeout')),15000);
+  setTimeout(()=>fail({type:'timeout'}),20000);
   asHost();
 })};
 window.claude={use:async n=>n==='room'&&window.Peer?ROOM:null};
@@ -481,7 +490,7 @@ function draftScreen(){
   <section class="wrap sec">${t.remote?`<p>Waiting for <b>${esc(t.owner)}</b> to pick on their device.</p><button data-a="dauto">Pick for them</button>`:t.human?`<input class="search" id="dq" type="search" placeholder="Search players" value="${esc(dq)}" aria-label="Search players"><div id="dlist"></div>`:'<p class="mut">Computer is choosing…</p>'}</section>`);
   if(t.remote){}
   else if(t.human){dlist();$('#dq').addEventListener('input',e=>{dq=e.target.value;dlist()})}
-  else setTimeout(()=>{if(screen!=='draft'||S.draft!==d)return;const o=owned();const av=P.filter(p=>!o.has(p.id)).sort((a,b)=>b.r-a.r).slice(0,3);draftPick(t,av[Math.floor(Math.random()*av.length)].id)},900*sf()+300);
+  else setTimeout(()=>{if(screen!=='draft'||S.draft!==d)return;if(t.human)return draftScreen();const o=owned();const av=P.filter(p=>!o.has(p.id)).sort((a,b)=>b.r-a.r).slice(0,3);draftPick(t,av[Math.floor(Math.random()*av.length)].id)},900*sf()+300);
 }
 function dlist(){
   const o=owned(),q=dq.toLowerCase();const t=tm(S.draft.order[S.draft.i]);
@@ -671,7 +680,7 @@ function pub(){
   if(!NR||!S||!S.online)return;
   lastPub=Date.now();
   let o=snap();
-  if(new TextEncoder().encode(JSON.stringify({host:1,s:o})).length>4000){o.t.forEach(x=>{x[3]=x[3].length});if(o.lot)o.lot.f=o.lot.f.slice(0,2)}
+  if(!window.PEER_ROOM&&new TextEncoder().encode(JSON.stringify({host:1,s:o})).length>4000){o.t.forEach(x=>{x[3]=x[3].length});if(o.lot)o.lot.f=o.lot.f.slice(0,2)}
   NR.presence({host:1,s:o}).catch(()=>{});
 }
 async function hostJoin(){
@@ -691,7 +700,9 @@ function hostPeers(ch){
       if(want&&!S.teams.find(t=>t.id===want).human&&!S.seats[want]){S.seats[want]=nm;changed=true}
       continue;
     }
-    const tid=Object.keys(S.seats).find(k=>S.seats[k]===nm);if(!tid)continue;
+    let tid=Object.keys(S.seats).find(k=>S.seats[k]===nm);
+    if(!tid&&S.phase!=='done'&&TM[pr.want]){const t=tm(pr.want);if(t&&!t.human&&!S.seats[t.id]){S.seats[t.id]=nm;t.human=true;t.remote=true;t.owner=nm;tid=t.id;changed=true;save();toast(nm+' took '+t.id);if(screen==='auction')renderBids();else if(screen==='ret')retention();else if(screen==='ready')ready()}}
+    if(!tid)continue;
     const t=tm(tid),st=(seen[nm]=seen[nm]||{});
     if(S.phase==='pre'&&S.start==='ret'&&S.ret&&typeof pr.ret==='number'&&S.ret[tid]!==pr.ret&&(pr.ret===-1||(P[pr.ret]&&P[pr.ret].t===tid))){S.ret[tid]=pr.ret;changed=true;if(screen==='ret')retention()}
     if(S.phase==='pre'&&S.start==='draft'&&S.draft&&pr.dp&&pr.dp.i===S.draft.i&&S.draft.order[S.draft.i]===tid){const pid=+pr.dp.pid;if(P[pid]&&!owned().has(pid)){draftPick(t,pid);continue}}
@@ -712,8 +723,10 @@ function lobby(keep){
   <button class="big" data-a="lstart">Start with ${Object.keys(S.seats).length+S.teams.filter(t=>t.human).length} players</button></div></div>
   <section class="wrap sec">${NR?'':'<p style="color:var(--acc);font-weight:700">The online room could not open here, so friends cannot join. You can still start and play on this device.</p>'}
   <table><thead><tr><th>Team</th><th>Played by</th></tr></thead><tbody>${S.teams.map(t=>`<tr><td>${badge(t)}</td><td>${t.human?esc(t.owner||'You')+' <span class="mut">· this device</span>':S.seats[t.id]?esc(S.seats[t.id])+` <span class="mut">· ${on.has(S.seats[t.id])?'joined':'offline'}</span>`:'<span class="mut">Computer, free seat</span>'}</td></tr>`).join('')}</tbody></table>
-  <p class="note">${on.size} friend${on.size===1?'':'s'} in the room. Anyone with this game's link and the code can join. Use different names so seats don't mix up.</p></section>`,keep);
+  ${dupNames().length?`<p style="color:var(--acc);font-weight:700">Two people are using the name ${esc(dupNames().join(', '))}. Ask one of them to leave and rejoin with a different name.</p>`:''}
+  <p class="note">${on.size} friend${on.size===1?'':'s'} in the room. Anyone with this game's link and the code can join, even after the auction starts. Use different names so seats don't mix up.</p></section>`,keep);
 }
+function dupNames(){if(!NR)return [];const c={};NR.peers().forEach(p=>{if(!p.sameTab&&p.presence&&p.presence.c){const n=String(p.presence.name||'').trim();c[n]=(c[n]||0)+1}});return Object.keys(c).filter(n=>c[n]>1)}
 function lobbyStart(){
   for(const [tid,nm] of Object.entries(S.seats)){const t=tm(tid);t.human=true;t.remote=true;t.owner=nm}
   S.phase=S.start==='none'?'ready':'pre';
@@ -735,7 +748,9 @@ async function doJoin(){
   if(code.length<4||!name)return toast('Enter the room code and your name');
   try{localStorage.setItem('ipl27name',name)}catch(e){}
   if(!RM)return toast('Online play is not available in this view');
-  try{CN=await RM.join('ipl-'+code.toLowerCase())}catch(e){CN=null;return toast('Could not join that room')}
+  const jb=$('[data-a=cjoin]');if(jb){jb.disabled=true;jb.textContent='Connecting…'}
+  try{CN=await RM.join('ipl-'+code.toLowerCase())}catch(e){CN=null;if(jb){jb.disabled=false;jb.textContent='Join'}
+    const t=e&&e.type;return toast(t==='peer-unavailable'?'No open room with that code. Check the code and keep the host on the lobby screen.':t==='timeout'||t==='webrtc'?'Could not connect to the host. Try switching between Wi-Fi and mobile data, then join again.':'Could not join that room. Try again.')}
   me={name,code,want:null};CS=null;cv='';cSold=null;screen='client';
   CN.presence({c:1,name,want:null,bid:null,pass:null,ret:null,dp:null}).catch(()=>{});
   CN.onPeers(()=>clientUpdate());
@@ -766,6 +781,7 @@ function clientUpdate(force){
   else if(s.ph==='ready')cReady(true);
   else if(s.ph==='pre'&&s.start==='draft')cDraftHead();
 }
+const cFree=()=>{const s=CS;if(!s||myTeam()||s.ph==='done')return '';const fr=s.t.filter(r=>!r[4]&&!(s.seats||{})[r[0]]);return fr.length?`<div style="padding:10px 0"><p class="lab" style="margin:0 0 6px">Take a computer team and play</p><div class="chips">${fr.map(r=>`<button class="chip" data-a="cwant" data-t="${r[0]}">${r[0]}</button>`).join('')}</div>${me.want?'<p class="note">Asking the host…</p>':''}</div>`:''};
 const cBar=()=>`<div class="wrap bar"><b>${esc(CS.name)}</b><span>${esc(CS.code)} · ${esc(me.name)}${myTeam()?' · '+myTeam():' · watching'}</span><button data-a="cleave">Leave</button></div>`;
 function cLobby(keep){
   const s=CS,mt=myTeam();
@@ -779,14 +795,14 @@ function cRet(keep){
   const pl=mt?P.filter(p=>p.t===mt).sort((a,b)=>b.r-a.r).slice(0,10):[];
   app(`<div class="turf">${cBar()}<div class="wrap stage" style="padding-top:6px"><h2 style="font-size:44px">Retention</h2><p style="margin:0">Keep one player for ${money(s.cfg.keep)}, or none. The host locks it in.</p></div></div>
   <section class="wrap sec">${mt?`<div class="chips" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${pl.map(p=>`<button data-a="cret" data-p="${p.id}" style="text-align:left;${sel===p.id?`background:${TM[mt].bg};color:${TM[mt].fg};border-color:${TM[mt].bg}`:''}">${esc(p.n)}<br><small style="font-weight:400">${ROLE[p.role]} · ${p.r}</small></button>`).join('')}
-  <button data-a="cret" data-p="-1" style="${sel===-1?'border:2px solid var(--acc)':''}">Retain none</button></div>`:'<p class="mut">You are watching this auction.</p>'}</section>`,keep);
+  <button data-a="cret" data-p="-1" style="${sel===-1?'border:2px solid var(--acc)':''}">Retain none</button></div>`:'<p class="mut">You are watching this auction.</p>'+cFree()}</section>`,keep);
 }
 function cDraftHead(){const el=$('#cdh');if(!el||!CS.dr)return;el.innerHTML=CS.dr.o.map((id,i)=>`${i===CS.dr.i?'<b>':''}${id}${CS.dr.p[id]!=null?': '+esc(P[CS.dr.p[id]].n):''}${i===CS.dr.i?'</b>':''}`).join(' · ')}
 function cDraft(){
   const s=CS,d=s.dr;if(!d)return cReady();
   const cur=d.o[d.i],mine=cur&&cur===myTeam();
   app(`<div class="turf">${cBar()}<div class="wrap stage" style="padding-top:6px"><p class="set">Draft pick ${d.i+1} of 10 · costs ${money(s.cfg.keep)}</p><h2 style="font-size:48px">${mine?'Your pick':esc(cur||'')+' is picking…'}</h2><p style="margin:0" id="cdh"></p></div></div>
-  <section class="wrap sec">${mine?`<input class="search" id="cq" type="search" placeholder="Search players" aria-label="Search players" value="${esc(cdq)}"><div id="clist"></div>`:''}</section>`);
+  <section class="wrap sec">${mine?`<input class="search" id="cq" type="search" placeholder="Search players" aria-label="Search players" value="${esc(cdq)}"><div id="clist"></div>`:cFree()}</section>`);
   cDraftHead();
   if(mine){const draw=()=>{const o=new Set(s.t.flatMap(cPids)),q=cdq.toLowerCase(),t=TM[cur];
     $('#clist').innerHTML=P.filter(p=>!o.has(p.id)&&p.n.toLowerCase().includes(q)).sort((a,b)=>b.r-a.r).slice(0,40).map(p=>`<div class="pick"><div><b>${esc(p.n)}</b><small>${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · rating ${p.r}</small></div><button data-a="cdp" data-p="${p.id}" style="background:${t.bg};color:${t.fg};border:0">Pick</button></div>`).join('')};
@@ -795,7 +811,7 @@ function cDraft(){
 function cReady(keep){
   const s=CS;
   app(`<div class="turf">${cBar()}<div class="wrap stage" style="padding-top:6px"><h2 style="font-size:48px">Starting soon</h2><p style="margin:0">${money(s.cfg.purse)} purse · ${s.cfg.min}–${s.cfg.max} players · max ${s.cfg.os} overseas. Waiting for the host.</p></div></div>
-  <section class="wrap sec"><div class="cards">${s.t.map(r=>`<div class="tc"><header>${badge(TM[r[0]])}<span class="mut" style="flex:1">${r[4]?esc(r[1]||'Host'):'Computer'}</span><b>${money(r[2])}</b></header><ul>${cPids(r).map(id=>`<li><span>${esc(P[id].n)}</span></li>`).join('')||'<li class="mut">Starts empty</li>'}</ul></div>`).join('')}</div></section>`,keep);
+  <section class="wrap sec">${cFree()}<div class="cards">${s.t.map(r=>`<div class="tc"><header>${badge(TM[r[0]])}<span class="mut" style="flex:1">${r[4]?esc(r[1]||'Host'):'Computer'}</span><b>${money(r[2])}</b></header><ul>${cPids(r).map(id=>`<li><span>${esc(P[id].n)}</span></li>`).join('')||'<li class="mut">Starts empty</li>'}</ul></div>`).join('')}</div></section>`,keep);
 }
 function cAuction(){
   const s=CS,l=s.lot,p=P[l.pid];
@@ -812,12 +828,13 @@ function cUpd(){
   const s=CS,l=s.lot,p=P[l.pid];if(!$('#cur'))return;
   const ld=l.ld?TM[l.ld]:null,nb=l.ld?l.pr+inc(l.pr):p.b,mt=myTeam();
   $('#cur').textContent=money(l.ld?l.pr:p.b);
+  const bs=$('.bar span');if(bs)bs.textContent=`${CS.code} · ${me.name} · ${mt||'watching'}`;
   $('#lead').innerHTML=ld?`${badge(ld)} ${esc(ld.name)} leads`:'Waiting for an opening bid';
   if(mt){const r=cRow(mt),t=TM[mt],lead=l.ld===mt,out=l.ps.includes(mt),stop=l.done||l.pz,ok=cCan(r,nb,p),j=stepUp(nb,4),okJ=cCan(r,j,p);
     $('#bids').innerHTML=`<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${mt} · ${esc(me.name)}</b><span>${money(r[2])} · ${cLen(r)}/${s.cfg.max} · OS ${cOS(r)}/${s.cfg.os}</span></div>
     <div class="btns"><button class="go" data-a="cbid" data-m="${nb}" ${lead||out||!ok||stop?'disabled':''}>${l.pz?'Paused':lead?'Leading':out?'Out':ok?'Bid '+money(nb):'Can\'t bid'}</button>
     <button data-a="cjump" data-m="${j}" ${lead||out||!okJ||stop?'disabled':''}>Jump</button><button data-a="cpass" ${lead||out||stop?'disabled':''}>Pass</button></div></div>`}
-  else $('#bids').innerHTML='<p class="mut">You are watching this auction.</p>';
+  else $('#bids').innerHTML='<p class="mut">You are watching this auction.</p>'+cFree();
   $('#feed').innerHTML=l.f.map(([id,amt])=>{const t=TM[id];return `<span style="background:${t.bg};color:${t.fg}">${id} ${money(amt)}</span>`}).join('');
   $('#tabc').innerHTML=`<table><thead><tr><th>Team</th><th>Purse</th><th>Squad</th><th>Played by</th></tr></thead><tbody>${s.t.map(r=>`<tr><td>${badge(TM[r[0]])}</td><td>${money(r[2])}</td><td>${cLen(r)}/${s.cfg.max}</td><td>${r[4]?esc(r[1]||'Host'):'<span class="mut">Computer</span>'}</td></tr>`).join('')}</tbody></table>`;
   cTimer();

@@ -11,7 +11,9 @@ A browser game for running an IPL 2027 player auction with friends, live, each o
 
 Open the deployed page, tap **Create room** and choose **Online, live**. Friends open the same link, tap **Join online room** and enter the code.
 
-The host's device runs the auction, so keep it open until the end. Phones connect directly through the free [PeerJS](https://peerjs.com) cloud server.
+The host's device runs the auction, so keep it open until the end. Friends can join any time, even mid-auction, and take over a computer team.
+
+Phones connect directly through the free [PeerJS](https://peerjs.com) cloud server. A phone that can't connect directly goes through PeerJS's free relay server, which can be slow or busy. If some players still can't join, create a free TURN server account (for example on metered.ca) and add its details to `EXTRA_ICE` near the top of `index.html`.
 
 ## Deploy
 
