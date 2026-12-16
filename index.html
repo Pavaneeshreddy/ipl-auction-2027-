@@ -900,7 +900,8 @@ function simHTML(r){
 }
 
 /* ---------- Auction history, awards, result card ---------- */
-const HKEY='ipl27history';
+const HKEY='ipl27history';let DL=null;
+(async()=>{try{DL=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){DL=null}})();
 const loadHist=()=>{try{return JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){return []}};
 function saveHist(mine){
   if(!S||S.fromHist)return;
@@ -961,9 +962,10 @@ async function shareCard(){
   document.body.insertAdjacentHTML('beforeend',`<div class="pause" id="cardm" style="overflow:auto;padding:16px;background:rgba(0,0,0,.9)"><div style="max-width:420px;width:100%">
    <img src="${url}" alt="Auction result card" style="width:100%;border-radius:12px;display:block">
    <p style="margin:10px 0">Press and hold the image to save it, or use the buttons.</p>
-   <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${canShare?'<button class="big" data-a="cshare">Share</button>':''}<a class="big" href="${url}" download="ipl-2027-auction.png" style="display:inline-flex;align-items:center;border-radius:10px;text-decoration:none;font-weight:600">Download</a><button data-a="cclose" style="min-height:52px">Close</button></div></div></div>`);
+   <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${canShare?'<button class="big" data-a="cshare">Share</button>':''}${DL?'<button class="big" data-a="cdl">Download</button>':window.PEER_ROOM?`<a class="big" href="${url}" download="ipl-2027-auction.png" style="display:inline-flex;align-items:center;border-radius:10px;text-decoration:none;font-weight:600">Download</a>`:''}<button data-a="cclose" style="min-height:52px">Close</button></div></div></div>`);
   window.__cardFile=file;
 }
+async function dlCard(){if(!DL||!window.__cardFile)return;try{await DL.save({filename:'ipl-2027-auction.png',data:window.__cardFile});toast('Result card saved')}catch(e){toast('Saving was cancelled or blocked. Press and hold the image instead.')}}
 async function doShareCard(){try{await navigator.share({files:[window.__cardFile],title:'IPL 2027 auction'})}catch(e){if(!e||e.name!=='AbortError')toast('Sharing was blocked here. Press and hold the image to save it.')}}
 function histSection(){
   const h=loadHist();if(!h.length)return '';
@@ -1264,6 +1266,7 @@ document.addEventListener('click',e=>{
   if(a==='snd')return toggleSound();
   if(a==='card')return shareCard();
   if(a==='cshare')return doShareCard();
+  if(a==='cdl')return dlCard();
   if(a==='cclose'){$('#cardm')?.remove();return}
   if(a==='hview')return openHist(b.dataset.c);
   if(a==='hdel'){if(armed!=='h'+b.dataset.c){armed='h'+b.dataset.c;b.textContent='Tap again';return}armed=null;try{localStorage.setItem(HKEY,JSON.stringify(loadHist().filter(x=>x.code!==b.dataset.c)))}catch(e){}return home()}
