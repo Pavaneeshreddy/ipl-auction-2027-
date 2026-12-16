@@ -184,7 +184,7 @@ Noor Ahmad,SPIN,AFG,CSK,85,200
 Khaleel Ahmed,PACE,IND,CSK,79,150
 Dewald Brevis,BAT,SA,CSK,82,150
 Ayush Mhatre,BAT,IND,CSK,76,75
-Anshul Kamboj,PACE,IND,CSK,74,75
+Anshul Kamboj,PACE,IND,CSK,79,75
 Matt Henry,PACE,NZ,CSK,80,150
 Rahul Chahar,SPIN,IND,CSK,72,75
 Nathan Ellis,PACE,AUS,CSK,78,125
@@ -227,7 +227,7 @@ Romario Shepherd,AR,WI,RCB,76,100
 Jacob Bethell,AR,ENG,RCB,77,125
 Suyash Sharma,SPIN,IND,RCB,70,50
 Jacob Duffy,PACE,NZ,RCB,74,100
-Rasikh Salam,PACE,IND,RCB,66,30
+Rasikh Salam,PACE,IND,RCB,75,30
 Rinku Singh,BAT,IND,KKR,82,200
 Sunil Narine,AR,WI,KKR,86,200
 Varun Chakravarthy,SPIN,IND,KKR,89,200
@@ -256,7 +256,7 @@ Jaydev Unadkat,PACE,IND,SRH,70,75
 Brydon Carse,PACE,ENG,SRH,76,100
 Aniket Verma,BAT,IND,SRH,69,30
 Zeeshan Ansari,SPIN,IND,SRH,65,30
-Eshan Malinga,PACE,SL,SRH,73,75
+Eshan Malinga,PACE,SL,SRH,78,75
 Yashasvi Jaiswal,BAT,IND,RR,91,200
 Riyan Parag,AR,IND,RR,81,200
 Dhruv Jurel,WK,IND,RR,79,150
@@ -265,7 +265,7 @@ Jofra Archer,PACE,ENG,RR,86,200
 Sandeep Sharma,PACE,IND,RR,76,100
 Ravindra Jadeja,AR,IND,RR,86,200
 Sam Curran,AR,ENG,RR,81,200
-Vaibhav Suryavanshi,BAT,IND,RR,82,75
+Vaibhav Suryavanshi,BAT,IND,RR,88,75
 Ravi Bishnoi,SPIN,IND,RR,79,150
 Tushar Deshpande,PACE,IND,RR,70,75
 Nandre Burger,PACE,SA,RR,74,100
@@ -296,7 +296,7 @@ Prasidh Krishna,PACE,IND,GT,82,200
 Washington Sundar,AR,IND,GT,80,150
 Rahul Tewatia,AR,IND,GT,74,100
 Shahrukh Khan,BAT,IND,GT,73,75
-Jason Holder,AR,WI,GT,76,125
+Jason Holder,AR,WI,GT,79,125
 Glenn Phillips,AR,NZ,GT,79,150
 Sai Kishore,SPIN,IND,GT,73,75
 Ishant Sharma,PACE,IND,GT,68,75
@@ -319,7 +319,7 @@ Shahbaz Ahmed,AR,IND,LSG,69,50
 Shreyas Iyer,BAT,IND,PBKS,89,200
 Arshdeep Singh,PACE,IND,PBKS,90,200
 Yuzvendra Chahal,SPIN,IND,PBKS,84,200
-Prabhsimran Singh,WK,IND,PBKS,80,150
+Prabhsimran Singh,WK,IND,PBKS,82,150
 Shashank Singh,BAT,IND,PBKS,77,100
 Marcus Stoinis,AR,AUS,PBKS,80,150
 Marco Jansen,AR,SA,PBKS,84,200
@@ -328,7 +328,7 @@ Nehal Wadhera,BAT,IND,PBKS,74,75
 Azmatullah Omarzai,AR,AFG,PBKS,78,125
 Lockie Ferguson,PACE,NZ,PBKS,78,150
 Harpreet Brar,SPIN,IND,PBKS,70,50
-Cooper Connolly,AR,AUS,PBKS,74,100
+Cooper Connolly,AR,AUS,PBKS,79,100
 Xavier Bartlett,PACE,AUS,PBKS,75,100
 Vijaykumar Vyshak,PACE,IND,PBKS,68,50
 Harry Brook,BAT,ENG,-,84,200
@@ -379,7 +379,11 @@ Kumar Kartikeya,SPIN,IND,-,62,30
 Suryansh Shedge,AR,IND,-,62,30
 Priyam Garg,BAT,IND,-,62,30
 Anuj Rawat,WK,IND,-,62,30
-Manav Suthar,SPIN,IND,-,62,30`;
+Manav Suthar,SPIN,IND,-,62,30
+Kartik Tyagi,PACE,IND,KKR,76,75
+Prince Yadav,PACE,IND,LSG,75,30
+Sakib Hussain,PACE,IND,SRH,73,30
+AM Ghazanfar,SPIN,AFG,MI,77,100`;
 const P=RAW.trim().split('\n').map((l,i)=>{const [n,role,c,t,r,b]=l.split(',');return {id:i,n,role,c,t,r:+r,b:+b}});
 const ROLE={BAT:'Batter',WK:'Wicketkeeper',AR:'All-rounder',PACE:'Fast bowler',SPIN:'Spinner'};
 const MODES={mega:{purse:120,min:18,max:25,os:8,maxRet:6,rtm:1,cap:25,rounds:3,pool:999},mini:{purse:120,min:18,max:25,os:8,maxRet:15,rtm:0,cap:0,rounds:3,pool:999}};
@@ -638,16 +642,16 @@ function startLot(){
   S.teams.forEach(t=>{if(!t.human)vals[t.id]=value(t,p)});
   L={p,seq:S.lot,price:0,leader:null,vals,passed:new Set(),endAt:now+S.cfg.timer*1000+1500,nextAi:now+rnd(1200,2400)*sf(),feed:[],done:false,stage:'bid',tie:new Set(),rt:null,w:null,stageAt:now,aiAt:0};
   if(NR)NR.peers().forEach(x=>{if(!x.sameTab&&x.presence&&x.presence.c){const n=String(x.presence.name||'').trim().slice(0,18);(seen[n]=seen[n]||{}).n=x.presence.bid?x.presence.bid.n:undefined}});
-  renderAuction();keepAwake();
+  renderAuction();keepAwake();drama.lot(p);L.called=0;
   if(!tick)tick=setInterval(loop,150);
 }
 function renderAuction(){
   const p=L.p;
-  app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b><span>${S.code}</span><span>Lot ${S.lot+1} / ${S.order.length}</span><button data-a="pause">Pause</button><button data-a="end" id="endb">End</button></div>
+  app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b><span>${S.code}</span><span>Lot ${S.lot+1} / ${S.order.length}</span>${sndBtn()}<button data-a="pause">Pause</button><button data-a="end" id="endb">End</button></div>
   <section class="stage"><div class="wrap"><p class="set">${esc(S.setOf[p.id]||'')} · ${S.mode==='mega'?'Mega':'Mini'} auction${S.cfg.cap?' · max bid '+money(S.cfg.cap):''}</p>
   <h2 class="pname">${esc(p.n)}</h2>
   <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${isCapped(p)?'capped':'uncapped'} · rating ${p.r} · 2026: ${p.t==='-'?'unsold':p.t}${S.mode==='mega'&&S.cfg.rtm&&TM[p.t]?' (RTM possible)':''}</p>
-  <div class="price"><span>Base ${money(p.b)}</span><strong id="cur">${money(p.b)}</strong><span class="lead" id="lead">Waiting for an opening bid</span></div>
+  ${statLine(p)}<div class="price"><span>Base ${money(p.b)}</span><strong id="cur">${money(p.b)}</strong><span class="lead" id="lead">Waiting for an opening bid</span></div>
   <div class="timer"><i id="tbar"></i></div><p class="call" id="call"></p><p class="call" id="stg" style="color:var(--chalk)"></p></div></section></div>
   <section class="wrap"><div class="bids" id="bids"></div><div class="feed" id="feed"></div>
   <div class="tabs">${[['teams','Teams'],['next','Up next'],['sold','Sold']].map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>
@@ -690,7 +694,9 @@ const graceOK=n=>onlineNames().has(n)||Date.now()-Math.max(seenAt[n]||0,hostT0)<
 function tUI(now){
   const full=stageFull(L.stage),left=Math.max(0,L.endAt-now);
   const b=$('#tbar');if(b)b.style.width=Math.min(100,left/full*100)+'%';
-  const c=$('#call');if(c)c.textContent=L.stage==='bid'&&L.leader?(left<full/3?'Going twice…':left<full*2/3?'Going once…':''):'';
+  const k=L.stage==='bid'&&L.leader?(left<full/3?2:left<full*2/3?1:0):0;
+  const c=$('#call');if(c)c.textContent=k===2?'Going twice…':k===1?'Going once…':'';
+  if(k>(L.called||0)){L.called=k;drama.call(k)}
 }
 function loop(){
   if(!L||L.done||paused||screen!=='auction')return;
@@ -711,7 +717,7 @@ function stageLoop(now){
   if(now>=L.endAt)return defaultDecide();
   tUI(now);
 }
-function setStage(st){const n=Date.now();L.stage=st;L.stageAt=n;L.endAt=n+stageFull(st);L.aiAt=n+rnd(900,1800)*Math.max(.5,sf());renderBids();pub()}
+function setStage(st){const n=Date.now();L.stage=st;drama.stage(st,L.price,L.rt,L.w);L.stageAt=n;L.endAt=n+stageFull(st);L.aiAt=n+rnd(900,1800)*Math.max(.5,sf());renderBids();pub()}
 function defaultDecide(){const s=L.stage;if(s==='tie')return resolveTie();if(s==='rtm'||s==='rtm2')return decideRtm(false);if(s==='raise')return decideRaise(0)}
 function aiDecide(){
   const s=L.stage;
@@ -720,7 +726,7 @@ function aiDecide(){
 }
 function aiCands(){const nb=nextBid();if(L.stage!=='bid'||(L.leader&&nb<=L.price))return [];return S.teams.filter(t=>!t.human&&t.id!==L.leader&&L.vals[t.id]>=nb&&canBid(t,nb,L.p))}
 function bid(t,k){const a=stepUp(nextBid(),k);if(L.leader&&a<=L.price)return;bidAt(t,a)}
-function bidAt(t,a){if(L.stage!=='bid')return;L.price=a;L.leader=t.id;L.feed.unshift({id:t.id,amt:a});L.endAt=Date.now()+S.cfg.timer*1000;if(t.human)L.nextAi=Date.now()+rnd(700,1500)*sf();
+function bidAt(t,a){if(L.stage!=='bid')return;L.price=a;L.leader=t.id;L.feed.unshift({id:t.id,amt:a});L.called=0;drama.bid(a,t.human&&!t.remote);L.endAt=Date.now()+S.cfg.timer*1000;if(t.human)L.nextAi=Date.now()+rnd(700,1500)*sf();
   if(S.cfg.cap&&a>=S.cfg.cap)return enterTie();renderBids();pub()}
 function enterTie(){
   L.tie=new Set([L.leader]);
@@ -754,7 +760,7 @@ function finalize(tid,price,how){
     S.log.push({pid:p.id,team:t.id,price,how:how||''})}
   else{if(!S.accel)S.unsold.push(p.id);S.log.push({pid:p.id,team:null,price:0})}
   S.lot++;S.lastSold={k:S.lot,pid:p.id,team:t?t.id:null,price,how:how||'',fee};save();pub();
-  const st=stampShow(p,t,price,how,fee);
+  const st=stampShow(p,t,price,how,fee);drama.sold(p,t,price,how);
   const go=()=>{st.hidden=true;if(screen!=='auction')return;if(paused){L.waitNext=true;return}startLot()};
   setTimeout(go,Math.max(900,(how||fee?2600:1600)*sf()));
 }
@@ -769,32 +775,129 @@ function togglePause(){
   if(!paused){paused=true;L.rem=L.endAt-Date.now();document.body.insertAdjacentHTML('beforeend',pauseBox());pub()}
   else{paused=false;$('#pz')?.remove();if(L.waitNext||L.done){return startLot()}L.endAt=Date.now()+Math.max(L.rem,2500);L.nextAi=Date.now()+800;pub()}
 }
-function finish(){stop();$('#pz')?.remove();$('#stamp').hidden=true;S.phase='done';save();results()}
+function finish(){resTeam=null;lastSim=null;stop();$('#pz')?.remove();$('#stamp').hidden=true;S.phase='done';save();results()}
 
 /* ---------- Results ---------- */
-function strength(t){
-  const sq=t.squad.map(s=>P[s.pid]).sort((a,b)=>b.r-a.r);const xi=[];let os=0;
-  for(const p of sq){if(xi.length>=11)break;if(isOS(p)){if(os>=4)continue;os++}xi.push(p)}
-  if(xi.length&&!xi.some(p=>p.role==='WK')){const wk=sq.find(p=>p.role==='WK'&&!xi.includes(p)&&(!isOS(p)||os<4));if(wk&&xi.length>=11)xi[xi.length-1]=wk;else if(wk)xi.push(wk)}
-  const sum=xi.reduce((a,p)=>a+p.r,0);return xi.length?Math.round(sum/11*10)/10:0;
+/* ---------- IPL 2026 season stats (official leaderboards: top 16 run-scorers, top 17 wicket-takers) ---------- */
+const ST26={
+ 'Vaibhav Suryavanshi':{m:16,r:776,sr:237.3,cap:'Orange Cap'},'Shubman Gill':{m:16,r:732,sr:163.0},'Sai Sudharsan':{m:17,r:722,sr:158.0},
+ 'Virat Kohli':{m:16,r:675,sr:165.8},'Heinrich Klaasen':{m:15,r:624,sr:160.0},'Ishan Kishan':{m:15,r:602,sr:182.4},'KL Rahul':{m:14,r:593,sr:174.4},
+ 'Abhishek Sharma':{m:15,r:563,sr:204.7},'Mitchell Marsh':{m:13,r:563,sr:163.2},'Jos Buttler':{m:17,r:526,sr:152.5},'Dhruv Jurel':{m:16,r:515,sr:154.7},
+ 'Prabhsimran Singh':{m:14,r:510,sr:168.9},'Rajat Patidar':{m:15,r:501,sr:192.7},'Shreyas Iyer':{m:14,r:498,sr:168.8},'Cooper Connolly':{m:14,r:491,sr:163.1},
+ 'Sanju Samson':{m:14,r:477,sr:165.6},
+ 'Kagiso Rabada':{m:17,w:29,ec:9.68,cap:'Purple Cap'},'Bhuvneshwar Kumar':{m:16,w:28,ec:7.95},'Jofra Archer':{m:16,w:25,ec:9.31},'Rashid Khan':{m:17,w:21,ec:9.07},
+ 'Anshul Kamboj':{m:14,w:21,ec:10.52},'Eshan Malinga':{m:15,w:20,ec:9.33},'Mohammed Siraj':{m:17,w:19,ec:9.06},'Rasikh Salam':{m:12,w:19,ec:9.45},
+ 'Kartik Tyagi':{m:14,w:18,ec:9.76},'Jason Holder':{m:11,w:17,ec:7.56},'Prince Yadav':{m:14,w:16,ec:8.82},'Prasidh Krishna':{m:12,w:16,ec:10.43},
+ 'Sunil Narine':{m:13,w:15,ec:6.64},'Sakib Hussain':{m:11,w:15,ec:9.45},'Josh Hazlewood':{m:13,w:15,ec:9.59},'AM Ghazanfar':{m:11,w:15,ec:10.01},'Krunal Pandya':{m:16,w:14,ec:8.41}
+};
+const stat26=p=>{const s=ST26[p.n];if(!s)return '';const parts=[];if(s.r)parts.push(`${s.r} runs · SR ${s.sr}`);if(s.w)parts.push(`${s.w} wickets · econ ${s.ec}`);return `IPL 2026: ${parts.join(' · ')} in ${s.m} matches${s.cap?' · '+s.cap:''}`};
+const statLine=p=>{const t=stat26(p);return t?`<p class="meta" style="margin:-8px 0 12px;font-weight:700">${t}</p>`:''};
+
+/* ---------- Auction drama: voice, sounds, confetti ---------- */
+let sndOn=true;try{sndOn=localStorage.getItem('ipl27snd')!=='0'}catch(e){}
+let AC=null;
+const unlockAudio=()=>{try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume()}catch(e){}};
+document.addEventListener('pointerdown',unlockAudio,{passive:true});
+function tone(f,d,type,vol,slide){if(!sndOn||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function noise(d,vol,lp){if(!sndOn||!AC)return;try{const n=AC.sampleRate*d,b=AC.createBuffer(1,n,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=lp||1200;g.gain.value=vol||.3;s.connect(f).connect(g).connect(AC.destination);s.start()}catch(e){}}
+const SFX={
+  bid:()=>tone(880,.09,'triangle',.12),
+  mine:()=>{tone(660,.08,'square',.08);setTimeout(()=>tone(990,.12,'square',.08),70)},
+  tick:()=>tone(1400,.04,'square',.05),
+  hammer:()=>{noise(.18,.5,700);tone(110,.25,'sine',.35,55)},
+  cheer:()=>{noise(1.4,.18,2500);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,'triangle',.1),i*90))},
+  rtm:()=>[392,523,392,523].forEach((f,i)=>setTimeout(()=>tone(f,.14,'sawtooth',.07),i*120)),
+  lot:()=>{tone(523,.12,'sine',.1);setTimeout(()=>tone(784,.18,'sine',.1),120)}
+};
+const sayMoney=l=>{if(l<100)return `${l} lakh`;const cr=Math.floor(l/100),lk=l%100;return `${cr} crore${lk?' '+lk+' lakh':''}`};
+function say(text,urgent){if(!sndOn)return;try{const s=window.speechSynthesis;if(!s)return;if(urgent)s.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-IN';u.rate=1.08;u.pitch=.95;s.speak(u)}catch(e){}}
+function confetti(colors){try{
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const c=document.createElement('canvas');c.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:11';document.body.appendChild(c);
+  const x=c.getContext('2d');if(!x){c.remove();return}const W=c.width=innerWidth,H=c.height=innerHeight,ps=[...Array(140)].map(()=>({x:W/2+rnd(-60,60),y:H*.45,vx:rnd(-9,9),vy:rnd(-15,-4),r:rnd(4,8),c:colors[Math.floor(Math.random()*colors.length)],a:rnd(0,6)}));
+  let n=0;(function f(){x.clearRect(0,0,W,H);ps.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.a+=.2;x.fillStyle=p.c;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});if(++n<110)requestAnimationFrame(f);else c.remove()})();
+}catch(e){}}
+/* called on the host and on friends' phones */
+const drama0={
+  lot:p=>{SFX.lot();say(`Next up, ${p.n}. ${ROLE[p.role]}. Base price ${sayMoney(p.b)}.`,true)},
+  bid:(amt,mine)=>{mine?SFX.mine():SFX.bid();say(sayMoney(amt),true)},
+  call:k=>{SFX.tick();say(k===1?'Going once':'Going twice',true)},
+  sold:(p,t,price,how)=>{SFX.hammer();if(!t){say(`${p.n}, unsold.`,true);return}
+    say(`Sold! ${p.n} to ${t.name}${how==='RTM'?' with the right to match':''}, for ${sayMoney(price)}.`,true);
+    if(price>=1500||how==='RTM'){setTimeout(SFX.cheer,250);confetti([t.bg,t.fg,'#ffffff','#ff3b5c'])}},
+  stage:(st,x,rt,w)=>{if(st==='tie'){SFX.rtm();say(`Maximum bid reached at ${sayMoney(x)}. Tie-break draw!`,true)}
+    else if(st==='rtm'){SFX.rtm();say(`Right to match. ${rt}, do you want him back at ${sayMoney(x)}?`,true)}
+    else if(st==='raise')say(`${rt} uses the right to match. ${w}, one final raise.`,true)
+    else if(st==='rtm2')say(`${w} raises to ${sayMoney(x)}. ${rt}, will you match?`,true)}
+};
+const drama=Object.fromEntries(Object.entries(drama0).map(([k,f])=>[k,(...a)=>{try{f(...a)}catch(e){}}]));
+function toggleSound(){sndOn=!sndOn;try{localStorage.setItem('ipl27snd',sndOn?'1':'0')}catch(e){}if(!sndOn)try{speechSynthesis.cancel()}catch(e){}else{unlockAudio();SFX.bid()}document.querySelectorAll('[data-a=snd]').forEach(b=>b.textContent=sndOn?'Sound on':'Sound off')}
+const sndBtn=()=>`<button data-a="snd">${sndOn?'Sound on':'Sound off'}</button>`;
+
+/* ---------- Squad analysis & season simulator ---------- */
+const IDEAL={BAT:6,WK:2,AR:5,PACE:6,SPIN:3};
+function analyse(t){
+  const sq=t.squad.map(s=>P[s.pid]).sort((a,b)=>b.r-a.r),xi=[];let os=0;
+  const add=p=>{if(!p||xi.includes(p)||xi.length>=11)return false;if(isOS(p)){if(os>=4)return false;os++}xi.push(p);return true};
+  add(sq.find(p=>p.role==='WK'));
+  const bowl=p=>p.role==='PACE'||p.role==='SPIN'||p.role==='AR';
+  for(const p of sq){if(xi.filter(bowl).length>=5)break;if(bowl(p))add(p)}
+  for(const p of sq){if(xi.filter(q=>q.role==='BAT'||q.role==='WK'||q.role==='AR').length>=6)break;if(p.role==='BAT'||p.role==='WK')add(p)}
+  for(const p of sq)add(p);
+  const bench=sq.filter(p=>!xi.includes(p)),xiAvg=xi.length?xi.reduce((a,p)=>a+p.r,0)/11:0,benchAvg=bench.length?bench.slice(0,5).reduce((a,p)=>a+p.r,0)/Math.min(5,bench.length):0;
+  const rating=Math.round((xiAvg+benchAvg*.08)*10)/10;
+  const roles=Object.fromEntries(Object.keys(IDEAL).map(r=>[r,sq.filter(p=>p.role===r).length]));
+  const gaps=Object.keys(IDEAL).filter(r=>roles[r]<Math.ceil(IDEAL[r]*.6)).map(r=>ROLE[r].toLowerCase()+'s');
+  return {xi,bench,rating,roles,gaps,os:sq.filter(isOS).length};
 }
-function results(){
+const winP=(a,b)=>1/(1+Math.exp(-(a-b)/2.2));
+function predictTable(rk){return rk.map(r=>({t:r.t,w:14/9*rk.filter(o=>o!==r).reduce((s,o)=>s+winP(r.a.rating,o.a.rating),0)})).map(x=>({...x,pts:Math.round(x.w*2)})).sort((a,b)=>b.pts-a.pts)}
+function simSeason(rk){
+  const ids=rk.map(r=>r.t.id),R=Object.fromEntries(rk.map(r=>[r.t.id,r.a.rating])),rec=Object.fromEntries(ids.map(i=>[i,{w:0,l:0,nrr:0}]));
+  const rounds=[],arr=shuffle(ids.slice());for(let k=0;k<9;k++){const rd=[];for(let i=0;i<5;i++)rd.push([arr[i],arr[9-i]]);rounds.push(rd);arr.splice(1,0,arr.pop())}
+  const play=(a,b)=>{const aw=Math.random()<winP(R[a],R[b]),m=rnd(.05,1.2);rec[aw?a:b].w++;rec[aw?b:a].l++;rec[aw?a:b].nrr+=m;rec[aw?b:a].nrr-=m;return aw?a:b};
+  [...rounds,...rounds.slice(0,5)].forEach(rd=>rd.forEach(([a,b])=>play(a,b)));
+  const tab=ids.map(i=>({id:i,...rec[i],pts:rec[i].w*2})).sort((x,y)=>y.pts-x.pts||y.nrr-x.nrr);
+  const [a,b,c,d]=tab.map(x=>x.id),q1=play(a,b),q1l=q1===a?b:a,el=play(c,d),q2=play(q1l,el),champ=play(q1,q2);
+  return {tab,po:[['Qualifier 1',a,b,q1],['Eliminator',c,d,el],['Qualifier 2',q1l,el,q2],['Final',q1,q2,champ]],champ};
+}
+let resTeam=null,lastSim=null;
+function results(keep){
   screen='results';
-  const rk=S.teams.map(t=>({t,s:strength(t),spent:S.cfg.purse-t.purse})).sort((a,b)=>b.s-a.s);
+  const rk=S.teams.map(t=>({t,a:analyse(t),spent:S.cfg.purse-t.purse})).sort((x,y)=>y.a.rating-x.a.rating);
   const top=S.log.filter(x=>x.team).sort((a,b)=>b.price-a.price).slice(0,5);
-  const mx=rk[0].s||1,mn=Math.min(...rk.map(r=>r.s))-5;
+  const mx=rk[0].a.rating||1,mn=Math.min(...rk.map(r=>r.a.rating))-3,pred=predictTable(rk);
+  if(!resTeam||!rk.some(r=>r.t.id===resTeam))resTeam=(S.teams.find(t=>t.human)||rk[0].t).id;
+  const sel=rk.find(r=>r.t.id===resTeam),st=sel.t,an=sel.a;
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b><span>${S.code}</span><button data-a="home">Rooms</button></div>
-  <div class="wrap stage" style="padding-top:6px"><p class="set">Auction complete</p><h2 style="font-size:clamp(40px,9vw,64px)">${esc(rk[0].t.name)} built the strongest XI</h2>
-  <p style="margin:4px 0 0">Best-XI rating ${rk[0].s} · ${S.log.filter(x=>x.team).length} players sold for ${money(S.log.reduce((a,x)=>a+x.price,0))}</p>
-  <div class="rank">${rk.map(r=>`<div>${badge(r.t)}<span><i style="width:${Math.max(4,(r.s-mn)/(mx-mn)*100)}%;background:${r.t.bg};outline:1px solid rgba(255,255,255,.4)"></i></span><b>${r.s}</b></div>`).join('')}</div></div></div>
-  <section class="wrap sec"><h2>Biggest buys</h2><table><tbody>${top.map(x=>`<tr><td>${esc(P[x.pid].n)}</td><td>${badge(tm(x.team))}</td><td><b>${money(x.price)}</b></td></tr>`).join('')||'<tr><td class="mut">No sales</td></tr>'}</tbody></table>
-  <h2 style="margin-top:24px">Squads</h2><div class="cards">${rk.map(({t,s,spent})=>`<div class="tc"><header style="background:${t.bg};color:${t.fg}"><b>${esc(t.name)}</b><span>XI ${s}</span></header>
+  <div class="wrap stage" style="padding-top:6px"><p class="set">Auction complete</p><h2 style="font-size:clamp(40px,9vw,64px)">${esc(rk[0].t.name)} built the strongest squad</h2>
+  <p style="margin:4px 0 0">Team rating ${rk[0].a.rating} · ${S.log.filter(x=>x.team).length} players sold for ${money(S.log.reduce((a,x)=>a+x.price,0))}</p>
+  <div class="rank">${rk.map(r=>`<div>${badge(r.t)}<span><i style="width:${Math.max(4,(r.a.rating-mn)/(mx-mn)*100)}%;background:${r.t.bg};outline:1px solid rgba(255,255,255,.4)"></i></span><b>${r.a.rating}</b></div>`).join('')}</div></div></div>
+  <section class="wrap sec"><h2>Squad analysis</h2><div class="chips" style="margin-bottom:12px">${rk.map(r=>`<button class="chip" data-a="rteam" data-t="${r.t.id}" style="${r.t.id===resTeam?`background:${r.t.bg};color:${r.t.fg};border-color:${r.t.bg}`:''}">${r.t.id}</button>`).join('')}</div>
+  <div class="cards"><div class="tc"><header style="background:${st.bg};color:${st.fg}"><b>Best XI · ${esc(st.name)}</b><span>${an.rating}</span></header>
+   <ul>${an.xi.map((p,i)=>`<li><span>${i+1}. ${esc(p.n)} <span class="mut">· ${ROLE[p.role]}${isOS(p)?' · OS':''}</span></span><span>${p.r}</span></li>`).join('')||'<li class="mut">No players</li>'}</ul>
+   ${an.bench.length?`<p class="note" style="padding:0 14px 12px;margin:0">Bench: ${an.bench.map(p=>esc(p.n)).join(', ')}</p>`:''}</div>
+  <div class="tc"><header><b>Role balance</b><span class="mut">${st.squad.length} players · ${an.os} overseas</span></header><div style="padding:6px 14px 14px">
+   ${Object.keys(IDEAL).map(r=>{const n=an.roles[r],pct=Math.min(100,n/IDEAL[r]*100),low=n<Math.ceil(IDEAL[r]*.6);return `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:14px;margin:6px 0"><span>${ROLE[r]}s</span><span style="background:var(--line);border-radius:4px;height:12px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:${low?'var(--acc)':st.bg}"></i></span><b>${n}/${IDEAL[r]}</b></div>`}).join('')}
+   <p class="note" style="margin:8px 0 0">${an.gaps.length?'Short on '+an.gaps.join(' and ')+'.':'Well balanced squad.'}</p></div></div></div>
+  <h2 style="margin-top:24px">Predicted points table</h2><p class="note" style="margin-top:0">Expected points over 14 league games from each team's rating. Top 4 make the playoffs.</p>
+  <table><thead><tr><th>#</th><th>Team</th><th>Rating</th><th>Pts</th></tr></thead><tbody>${pred.map((x,i)=>`<tr style="${i===3?'border-bottom:3px solid var(--acc)':''}"><td>${i+1}</td><td>${badge(x.t)}</td><td>${rk.find(r=>r.t===x.t).a.rating}</td><td><b>${x.pts}</b></td></tr>`).join('')}</tbody></table>
+  <div style="margin-top:18px"><button class="big" data-a="sim">${lastSim?'Simulate again':'Simulate the 2027 season'}</button></div><div id="simout">${lastSim?simHTML(lastSim):''}</div>
+  <h2 style="margin-top:24px">Biggest buys</h2><table><tbody>${top.map(x=>`<tr><td>${esc(P[x.pid].n)}</td><td>${badge(tm(x.team))}</td><td><b>${money(x.price)}</b></td></tr>`).join('')||'<tr><td class="mut">No sales</td></tr>'}</tbody></table>
+  <h2 style="margin-top:24px">Squads</h2><div class="cards">${rk.map(({t,a,spent})=>`<div class="tc"><header style="background:${t.bg};color:${t.fg}"><b>${esc(t.name)}</b><span>${a.rating}</span></header>
   <div style="padding:8px 14px 0;font-size:14px" class="mut">${t.human?esc(t.owner||'You'):'Computer'} · spent ${money(spent)} · left ${money(t.purse)} · ${t.squad.length} players · OS ${osCount(t)}</div>
   <ul>${t.squad.map(s=>`<li><span>${esc(P[s.pid].n)} <span class="mut">· ${ROLE[P[s.pid].role]}${s.tag?' · '+s.tag:''}</span></span><span>${money(s.price)}</span></li>`).join('')||'<li class="mut">No players</li>'}</ul></div>`).join('')}</div>
-  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:20px"><button class="big" data-a="copy">Copy summary</button><button data-a="new">New room</button></div></section>`);
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:20px"><button class="big" data-a="copy">Copy summary</button><button data-a="new">New room</button></div></section>`,!!keep);
 }
+function simHTML(r){
+  const T=id=>tm(id)||TM[id],ch=T(r.champ);
+  return `<div class="tc" style="margin-top:14px"><header style="background:${ch.bg};color:${ch.fg}"><b>2027 champions: ${esc(ch.name)}</b></header>
+  <div style="padding:8px 14px"><table><thead><tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>Pts</th><th>NRR</th></tr></thead><tbody>${r.tab.map((x,i)=>`<tr style="${i===3?'border-bottom:3px solid var(--acc)':''}"><td>${i+1}</td><td>${badge(T(x.id))}</td><td>${x.w}</td><td>${x.l}</td><td><b>${x.pts}</b></td><td>${(x.nrr/14>=0?'+':'')+(x.nrr/14).toFixed(2)}</td></tr>`).join('')}</tbody></table>
+  <div style="display:grid;gap:6px;margin-top:12px">${r.po.map(([n,a,b,w])=>`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px"><b style="min-width:100px">${n}</b>${badge(T(a))} v ${badge(T(b))}<span class="mut">→ ${esc(T(w).id)} win</span></div>`).join('')}</div></div></div>`;
+}
+
 function copySum(){
-  const txt=`${S.name} (${S.code}) · IPL 2027 ${S.mode} auction\n\n`+S.teams.map(t=>`${t.id} · XI ${strength(t)} · left ${money(t.purse)}\n`+t.squad.map(s=>`  ${P[s.pid].n} ${money(s.price)}${s.tag?' ('+s.tag+')':''}`).join('\n')).join('\n\n');
+  const txt=`${S.name} (${S.code}) · IPL 2027 ${S.mode} auction\n\n`+S.teams.map(t=>`${t.id} · rating ${analyse(t).rating} · left ${money(t.purse)}\n`+t.squad.map(s=>`  ${P[s.pid].n} ${money(s.price)}${s.tag?' ('+s.tag+')':''}`).join('\n')).join('\n\n');
   navigator.clipboard.writeText(txt).then(()=>toast('Summary copied'),()=>toast('Copy was blocked here'));
 }
 
@@ -924,7 +1027,7 @@ function clientUpdate(force){
     <div class="wrap stage"><h2 style="font-size:48px">Looking for the host…</h2><p>Connecting to room ${esc(me.code)}. This reconnects by itself, so you don't need to reload. If it takes more than 20 seconds, ask the host to keep the game open on screen, or switch between Wi-Fi and mobile data.</p></div></div>`)}return}
   const s=h.presence.s,prev=CS;CS=s;
   if(s!==prev)cEnd=Date.now()+(s.lot?s.lot.left:0);
-  if(s.sold&&cSold!==s.sold.k){if(cSold!==null&&s.ph==='auction'){const p=P[s.sold.pid];if(p){const st=stampShow(p,s.sold.team?TM[s.sold.team]:null,s.sold.price,s.sold.how,s.sold.fee);setTimeout(()=>{st.hidden=true},s.sold.how||s.sold.fee?2600:1500)}}cSold=s.sold.k}
+  if(s.sold&&cSold!==s.sold.k){if(cSold!==null&&s.ph==='auction'){const p=P[s.sold.pid];if(p){const st=stampShow(p,s.sold.team?TM[s.sold.team]:null,s.sold.price,s.sold.how,s.sold.fee);drama.sold(p,s.sold.team?TM[s.sold.team]:null,s.sold.price,s.sold.how);setTimeout(()=>{st.hidden=true},s.sold.how||s.sold.fee?2600:1500)}}cSold=s.sold.k}
   if(cSold===null)cSold=s.sold?s.sold.k:-1;
   const key=`${s.ph}|${s.lot?s.lot.q:''}|${s.dr?s.dr.i:''}`;
   if(key!==cv||force){const first=key!==cv;cv=key;screen='client';
@@ -936,7 +1039,8 @@ function clientUpdate(force){
   else if(s.ph==='pre'&&s.start==='draft')cDraftHead();
 }
 const cFree=()=>{const s=CS;if(!s||myTeam()||s.ph==='done')return '';const fr=s.t.filter(r=>!r[4]&&!(s.seats||{})[r[0]]);return fr.length?`<div style="padding:10px 0"><p class="lab" style="margin:0 0 6px">Take a computer team and play</p><div class="chips">${fr.map(r=>`<button class="chip" data-a="cwant" data-t="${r[0]}">${r[0]}</button>`).join('')}</div>${me.want?'<p class="note">Asking the host…</p>':''}</div>`:''};
-const cBar=()=>`<div class="wrap bar"><b>${esc(CS.name)}</b><span>${esc(CS.code)} · ${esc(me.name)}${myTeam()?' · '+myTeam():' · watching'}</span><button data-a="cleave">Leave</button></div>`;
+const cBar=()=>`<div class="wrap bar"><b>${esc(CS.name)}</b><span>${esc(CS.code)} · ${esc(me.name)}${myTeam()?' · '+myTeam():' · watching'}</span>${sndBtn()}<button data-a="cleave">Leave</button></div>`;
+let cLast={};
 function cLobby(keep){
   const s=CS,mt=myTeam();
   app(`<div class="turf">${cBar()}<div class="wrap stage" style="padding-top:6px"><h2 style="font-size:48px">${mt?`You're ${esc(TM[mt].name)}`:'Pick your team'}</h2><p style="margin:0">The host starts the auction when everyone is in.</p></div></div>
@@ -975,9 +1079,10 @@ function cAuction(){
   <section class="stage"><div class="wrap"><p class="set">${esc(l.set)} · lot ${l.n} / ${l.N}${s.cfg.cap?' · max bid '+money(s.cfg.cap):''}</p>
   <h2 class="pname">${esc(p.n)}</h2>
   <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${isCapped(p)?'capped':'uncapped'} · rating ${p.r} · 2026: ${p.t==='-'?'unsold':p.t}${s.mode==='mega'&&s.cfg.rtm&&TM[p.t]?' (RTM possible)':''}</p>
-  <div class="price"><span>Base ${money(p.b)}</span><strong id="cur"></strong><span class="lead" id="lead"></span></div>
+  ${statLine(p)}<div class="price"><span>Base ${money(p.b)}</span><strong id="cur"></strong><span class="lead" id="lead"></span></div>
   <div class="timer"><i id="tbar"></i></div><p class="call" id="call"></p><p class="call" id="stg" style="color:var(--chalk)"></p></div></section></div>
   <section class="wrap"><div class="bids" id="bids"></div><div class="feed" id="feed"></div><div id="tabc" style="padding-bottom:40px"></div></section>`,true);
+  cLast={q:l.q,pr:-1,st:l.st,called:0};drama.lot(p);
   cUpd();
 }
 function cControls(s,l,p,mt,r){
@@ -997,6 +1102,7 @@ function cControls(s,l,p,mt,r){
 function cUpd(){
   const s=CS,l=s.lot,p=P[l.pid];if(!$('#cur'))return;
   const ld=l.ld?TM[l.ld]:null,mt=myTeam(),st=l.st||'bid';
+  if(cLast.q===l.q){if(l.ld&&l.pr!==cLast.pr&&st==='bid'&&cLast.pr!==-1)drama.bid(l.pr,l.ld===mt);if(st!==cLast.st&&st!=='bid'&&st!=='done')drama.stage(st,l.pr,l.rt,l.w);if(l.pr!==cLast.pr)cLast.called=0;cLast.pr=l.pr;cLast.st=st}
   $('#cur').textContent=money(l.ld?l.pr:p.b);
   const bs=$('.bar span');if(bs)bs.textContent=`${CS.code} · ${me.name} · ${mt||'watching'}`;
   $('#lead').innerHTML=ld?`${badge(ld)} ${esc(ld.name)} ${st==='bid'?'leads':'has the winning bid'}`:'Waiting for an opening bid';
@@ -1013,7 +1119,9 @@ function cTimer(){
   if(screen!=='client'||!CS||!CS.lot||!$('#tbar'))return;
   const l=CS.lot,full=l.fl||CS.cfg.timer*1000,left=l.pz?l.left:Math.max(0,cEnd-Date.now());
   $('#tbar').style.width=(l.done?0:Math.min(100,left/full*100))+'%';
-  $('#call').textContent=l.pz?'Paused by host':l.done?'':(l.st||'bid')==='bid'&&l.ld?(left<full/3?'Going twice…':left<full*2/3?'Going once…':''):'';
+  const k=!l.pz&&!l.done&&(l.st||'bid')==='bid'&&l.ld?(left<full/3?2:left<full*2/3?1:0):0;
+  $('#call').textContent=l.pz?'Paused by host':k===2?'Going twice…':k===1?'Going once…':'';
+  if(cLast.q===l.q&&k>(cLast.called||0)){cLast.called=k;drama.call(k)}
 }
 function cResults(){
   const s=CS;
@@ -1078,6 +1186,9 @@ document.addEventListener('click',e=>{
   if(a==='pause'||a==='resumeLot')return togglePause();
   if(a==='end'){if(armed!=='end'){armed='end';b.textContent='Tap to confirm';setTimeout(()=>{armed=null;const x=$('#endb');if(x)x.textContent='End'},3000);return}armed=null;return finish()}
   if(a==='copy')return copySum();
+  if(a==='snd')return toggleSound();
+  if(a==='rteam'){resTeam=tid;return results(true)}
+  if(a==='sim'){const rk=S.teams.map(t=>({t,a:analyse(t)}));lastSim=simSeason(rk);const ch=tm(lastSim.champ);drama.sold&&SFX.cheer();say(`${ch.name} win the 2027 title!`,true);confetti([ch.bg,ch.fg,'#fff']);results(true);const so=$('#simout');if(so)so.scrollIntoView({block:'start'});return}
 });
 document.addEventListener('input',e=>{
   const f=e.target.dataset.f;if(!f||!SU)return;
