@@ -6,7 +6,8 @@
 <title>IPL 2027 auction</title>
 <meta name="claude:search" content="A playable IPL 2027 player auction game, on one device or live online with friends using a room code. Create a room, choose a mega or mini auction, start with one retained or drafted player per team or none, then bid against computer franchises lot by lot with a live timer. Styled like a mown cricket outfield with franchise colours; similar to an IPL auction simulator or fantasy cricket auction.">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script>/* Online rooms over PeerJS: the first device in a room relays everyone's state. */
+<script>/* Online rooms over PeerJS. The host's device holds the room id and relays everyone's state;
+   friends connect to it, and both sides reconnect by themselves after a reload or a network drop. */
 (()=>{
 window.PEER_ROOM=true;
 /* Relay servers for phones on mobile data or strict Wi-Fi. To add your own TURN server
@@ -16,44 +17,62 @@ const OPTS={debug:0,config:{iceServers:[
   {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']},
   {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478','turn:eu-0.turn.peerjs.com:3478?transport=tcp','turn:us-0.turn.peerjs.com:3478?transport=tcp'],username:'peerjs',credential:'peerjsp'},
   ...EXTRA_ICE]}};
-const ROOM={join:name=>new Promise((res,rej)=>{
-  const id='ipl27auction-'+name;let done=false,me=null,myPeer=null,pres={},isHost=false,hostConn=null,tmr=null,cache=Object.freeze([]),list=[];
+const ROOM={join:(name,o)=>new Promise((res,rej)=>{
+  const id='ipl27auction-'+name,asHostRole=!!(o&&o.host);
+  let done=false,left=false,me=null,myPeer=null,pres={},isRelay=false,hostConn=null,tmr=null,retry=null,cache=Object.freeze([]),list=[];
   const hs=[],members=new Map(),conns=new Map();
   const fire=()=>{cache=Object.freeze(list.map(x=>Object.freeze({peer:x.peer,by:null,isMe:x.peer===myPeer,sameTab:x.peer===myPeer,kind:'viewer',guest:false,presence:Object.freeze(x.presence||{}),updatedAt:Date.now()})));hs.slice().forEach(h=>{try{h({peers:cache,joined:[],left:[],updated:cache})}catch(e){console.error(e)}})};
-  const relay=()=>{list=[...members].map(([peer,presence])=>({peer,presence}));const m=JSON.stringify({t:'peers',p:list});conns.forEach(c=>{if(c.open)try{c.send(m)}catch(e){}});fire()};
-  const soon=()=>{if(!tmr)tmr=setTimeout(()=>{tmr=null;relay()},60)};
-  const ok=()=>{if(!done){done=true;res(api)}},fail=e=>{if(!done){done=true;try{me&&me.destroy()}catch(x){}rej(e)}};
+  const bcast=()=>{if(!tmr)tmr=setTimeout(()=>{tmr=null;const m=JSON.stringify({t:'peers',p:list});conns.forEach(c=>{if(c.open)try{c.send(m)}catch(e){}})},20)};
+  const upd=()=>{list=[...members].map(([peer,presence])=>({peer,presence}));fire();bcast()};
+  const ok=()=>{if(!done){done=true;res(api)}},fail=e=>{if(!done){done=true;left=true;clearTimeout(retry);try{me&&me.destroy()}catch(x){}rej(e)}};
   const api={name,
     presence:async patch=>{const o={...pres};for(const k in patch){if(patch[k]===null)delete o[k];else o[k]=JSON.parse(JSON.stringify(patch[k]))}pres=o;
-      if(isHost){members.set(myPeer,pres);soon()}else if(hostConn&&hostConn.open)hostConn.send(JSON.stringify({t:'pres',p:pres}))},
+      if(isRelay){members.set(myPeer,pres);upd()}else if(hostConn&&hostConn.open){try{hostConn.send(JSON.stringify({t:'pres',p:pres}))}catch(e){}}},
     peers:()=>cache,
     onPeers:h=>{hs.push(h);setTimeout(()=>{try{h({peers:cache,joined:cache,left:[],updated:[]})}catch(e){}},0);return()=>{const i=hs.indexOf(h);if(i>=0)hs.splice(i,1)}},
-    leave:async()=>{hs.length=0;try{me&&me.destroy()}catch(e){}},
-    emit:async()=>{},on:()=>()=>{},connected:()=>true,onConnection:()=>()=>{}};
-  const asHost=()=>{
-    me=new Peer(id,OPTS);
-    me.on('open',pid=>{isHost=true;myPeer=pid;members.set(myPeer,pres);relay();ok()});
+    leave:async()=>{left=true;hs.length=0;clearTimeout(retry);try{me&&me.destroy()}catch(e){}},
+    emit:async()=>{},on:()=>()=>{},connected:()=>!!(isRelay||(hostConn&&hostConn.open)),onConnection:()=>()=>{}};
+  const later=(f,ms)=>{clearTimeout(retry);if(!left)retry=setTimeout(f,ms)};
+  const keepAlive=()=>{me.on('disconnected',()=>{if(!left)setTimeout(()=>{try{if(!me.destroyed)me.reconnect()}catch(e){}},1500)})};
+  /* host: claim the room id; after a reload the old id can stay taken for up to a minute, so keep retrying */
+  const startHost=()=>{
+    me=new Peer(id,OPTS);keepAlive();
+    me.on('open',pid=>{isRelay=true;myPeer=pid;members.set(pid,pres);upd();ok()});
     me.on('connection',c=>{
-      c.on('open',()=>{conns.set(c.peer,c);soon()});
-      c.on('data',d=>{try{const m=JSON.parse(d);if(m.t==='pres'){members.set(c.peer,m.p);soon()}}catch(e){}});
-      c.on('close',()=>{conns.delete(c.peer);members.delete(c.peer);soon()});
+      c.on('open',()=>{conns.set(c.peer,c);try{c.send(JSON.stringify({t:'peers',p:list}))}catch(e){}});
+      c.on('data',d=>{try{const m=JSON.parse(d);if(m.t==='pres'){members.set(c.peer,m.p);upd()}}catch(e){}});
+      c.on('close',()=>{if(conns.get(c.peer)===c){conns.delete(c.peer);members.delete(c.peer);upd()}});
+      c.on('error',()=>{});
     });
-    me.on('disconnected',()=>{try{me.reconnect()}catch(e){}});
-    me.on('error',e=>{if(e&&e.type==='unavailable-id'&&!isHost){try{me.destroy()}catch(x){}asClient()}else if(!isHost)fail(e)});
+    me.on('error',e=>{
+      if(isRelay)return;
+      ok(); /* the game keeps running on this device while the room id is reclaimed */
+      try{me.destroy()}catch(x){}
+      later(startHost,e&&e.type==='unavailable-id'?3000:4000);
+    });
   };
-  const asClient=()=>{
-    me=new Peer(OPTS);
-    me.on('open',pid=>{myPeer=pid;hostConn=me.connect(id,{reliable:true});
-      setTimeout(()=>{if(!hostConn.open)fail({type:'webrtc'})},13000);
-      hostConn.on('open',()=>{hostConn.send(JSON.stringify({t:'pres',p:pres}));ok()});
-      hostConn.on('data',d=>{try{const m=JSON.parse(d);if(m.t==='peers'){list=m.p;fire()}}catch(e){}});
-      hostConn.on('close',()=>{list=list.filter(x=>x.peer===myPeer);fire()});
+  /* friend: get an id, then keep trying to reach the host's room */
+  const connectHost=()=>{
+    if(left||!myPeer)return;
+    const c=me.connect(id,{reliable:true});hostConn=c;let opened=false;
+    c.on('open',()=>{opened=true;try{c.send(JSON.stringify({t:'pres',p:pres}))}catch(e){}});
+    c.on('data',d=>{try{const m=JSON.parse(d);if(m.t==='peers'&&hostConn===c){list=m.p;fire()}}catch(e){}});
+    c.on('close',()=>{if(hostConn!==c)return;list=[];fire();later(connectHost,1500)});
+    c.on('error',()=>{});
+    setTimeout(()=>{if(hostConn===c&&!opened){try{c.close()}catch(e){}later(connectHost,500)}},12000);
+  };
+  const startClient=()=>{
+    me=new Peer(OPTS);keepAlive();
+    me.on('open',pid=>{myPeer=pid;ok();connectHost()});
+    me.on('error',e=>{
+      const t=e&&e.type;
+      if(t==='peer-unavailable'){if(hostConn&&!hostConn.open){hostConn=null}later(connectHost,2500);return}
+      if(!done)return fail(e);
+      if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed')later(()=>{try{me.reconnect()}catch(x){}},2000);
     });
-    me.on('disconnected',()=>{try{me.reconnect()}catch(e){}});
-    me.on('error',e=>{if(!done)fail(e)});
   };
   setTimeout(()=>fail({type:'timeout'}),20000);
-  asHost();
+  asHostRole?startHost():startClient();
 })};
 window.claude={use:async n=>n==='room'&&window.Peer?ROOM:null};
 })();
@@ -366,6 +385,7 @@ const ROLE={BAT:'Batter',WK:'Wicketkeeper',AR:'All-rounder',PACE:'Fast bowler',S
 const MODES={mega:{purse:120,min:16,max:22,os:8,keep:18,pool:999},mini:{purse:60,min:11,max:14,os:5,keep:10,pool:120}};
 const KEY='ipl27rooms';
 let S=null,L=null,tick=null,paused=false,tab='teams',open=null,screen='home',SU=null,armed=null;
+let lastOn='',seenAt={},hostT0=0;
 let RM=null,NR=null,CN=null,CS=null,cv='',cEnd=0,cTick=null,myN=0,me=null,lastPub=0,cSold=null,cdq='',cSent='';const seen={};
 const TM=Object.fromEntries(TEAMS.map(t=>[t[0],{id:t[0],name:t[1],bg:t[2],fg:t[3]}]));
 
@@ -386,6 +406,9 @@ const loadRooms=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(
 const save=()=>{try{const r=loadRooms();S.ts=Date.now();r[S.code]=S;localStorage.setItem(KEY,JSON.stringify(r))}catch(e){}};
 const delRoom=c=>{try{const r=loadRooms();delete r[c];localStorage.setItem(KEY,JSON.stringify(r))}catch(e){}};
 const toast=m=>{const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)};
+const active=v=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('ipl27active')||'null');if(v===null)localStorage.removeItem('ipl27active');else localStorage.setItem('ipl27active',JSON.stringify(v))}catch(e){return null}};
+let wl=null;const keepAwake=()=>{try{if(navigator.wakeLock&&!wl)navigator.wakeLock.request('screen').then(l=>{wl=l;l.addEventListener('release',()=>{wl=null})}).catch(()=>{})}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(NR||CN||screen==='auction'))keepAwake()});
 const stop=()=>{clearInterval(tick);tick=null;L=null;paused=false};
 const phaseLabel=r=>r.phase==='lobby'?'Online lobby':r.phase==='pre'?(r.start==='ret'?'Retention':'Draft'):r.phase==='ready'?'Ready to start':r.phase==='auction'?`Lot ${r.lot+1} of ${r.order.length}`:'Finished';
 const app=(h,keep)=>{$('#app').innerHTML=h;if(!keep)window.scrollTo(0,0);pub()};
@@ -443,7 +466,7 @@ function createRoom(){
     teams:TEAMS.map(([id,name,bg,fg])=>({id,name,bg,fg,human:SU.humans[id]!==undefined,owner:(SU.humans[id]||'').trim(),purse,squad:[],aggr:rnd(.85,1.2)})),
     phase:SU.play==='online'?'lobby':SU.start==='none'?'ready':'pre',online:SU.play==='online',seats:{},order:[],setOf:{},lot:0,unsold:[],accel:false,log:[],ret:{},ts:Date.now()};
   if(S.start==='draft'&&!S.online)S.draft={order:shuffle(TEAMS.map(t=>t[0])),i:0,picks:{}};
-  save();toast(`Room ${code} created`);route();
+  save();active({role:'host',code});keepAwake();toast(`Room ${code} created`);route();
 }
 function route(){
   if(S.online&&!NR&&RM&&S.phase!=='done')return hostJoin().then(routeIn);
@@ -552,7 +575,8 @@ function startLot(){
   const p=P[S.order[S.lot]],vals={},now=Date.now();
   S.teams.forEach(t=>{if(!t.human)vals[t.id]=value(t,p)});
   L={p,seq:S.lot,price:0,leader:null,vals,passed:new Set(),endAt:now+S.cfg.timer*1000+1500,nextAi:now+rnd(1200,2400)*sf(),feed:[],done:false};
-  renderAuction();
+  if(NR)NR.peers().forEach(x=>{if(!x.sameTab&&x.presence&&x.presence.c){const n=String(x.presence.name||'').trim().slice(0,18);(seen[n]=seen[n]||{}).n=x.presence.bid?x.presence.bid.n:undefined}});
+  renderAuction();keepAwake();
   if(!tick)tick=setInterval(loop,150);
 }
 function renderAuction(){
@@ -565,7 +589,7 @@ function renderAuction(){
   <div class="timer"><i id="tbar"></i></div><p class="call" id="call"></p></div></section></div>
   <section class="wrap"><div class="bids" id="bids"></div><div class="feed" id="feed"></div>
   <div class="tabs">${[['teams','Teams'],['next','Up next'],['sold','Sold']].map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>
-  <div id="tabc" style="padding-bottom:40px"></div></section>${paused?pauseBox():''}`);
+  <div id="tabc" style="padding-bottom:40px"></div></section>${paused?pauseBox():''}`,true);
   renderBids();renderTab();
 }
 function renderBids(){
@@ -575,7 +599,7 @@ function renderBids(){
   const ld=L.leader?tm(L.leader):null;
   $('#lead').innerHTML=ld?`${badge(ld)} ${esc(ld.human?(ld.owner||ld.name):ld.name)} leads`:'Waiting for an opening bid';
   const on=onlineNames();
-  $('#bids').innerHTML=S.teams.filter(t=>t.remote).map(t=>`<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${t.id} · ${esc(t.owner)}</b><span>${on.has(t.owner)?'on their phone':'offline'}${L.passed.has(t.id)?' · passed':''}${L.leader===t.id?' · leading':''}</span></div></div>`).join('')+S.teams.filter(t=>t.human&&!t.remote).map(t=>{
+  $('#bids').innerHTML=S.teams.filter(t=>t.remote).map(t=>`<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${t.id} · ${esc(t.owner)}</b><span>${on.has(t.owner)?'on their phone':'reconnecting…'}${L.passed.has(t.id)?' · passed':''}${L.leader===t.id?' · leading':''}</span></div></div>`).join('')+S.teams.filter(t=>t.human&&!t.remote).map(t=>{
     const lead=L.leader===t.id,out=L.passed.has(t.id),ok=canBid(t,nb,L.p),okJ=canBid(t,stepUp(nb,4),L.p);
     return `<div class="bidc" style="background:${t.bg};color:${t.fg}"><div class="row"><b>${t.id} · ${esc(t.owner||'You')}</b><span>${money(t.purse)} · ${t.squad.length}/${S.cfg.max} · OS ${osCount(t)}/${S.cfg.os}</span></div>
     <div class="btns"><button class="go" data-a="bid" data-t="${t.id}" ${lead||out||!ok?'disabled':''}>${lead?'Leading':out?'Out':ok?'Bid '+money(nb):'Can\'t bid'}</button>
@@ -592,7 +616,8 @@ function loop(){
   if(!L||L.done||paused||screen!=='auction')return;
   const now=Date.now(),nb=nextBid();
   const on=onlineNames();
-  const live=S.teams.some(t=>t.human&&!L.passed.has(t.id)&&(!t.remote||on.has(t.owner))&&(L.leader===t.id||canBid(t,nb,L.p)));
+  const grace=n=>on.has(n)||Date.now()-Math.max(seenAt[n]||0,hostT0)<20000;
+  const live=S.teams.some(t=>t.human&&!L.passed.has(t.id)&&(!t.remote||grace(t.owner))&&(L.leader===t.id||canBid(t,nb,L.p)));
   if(now-lastPub>1000)pub();
   if(!live)return quick();
   if(now>=L.nextAi){const c=aiCands();if(c.length)bid(c[Math.floor(Math.random()*c.length)],0);L.nextAi=Date.now()+(aiCands().length>1?rnd(300,900):rnd(700,1600))*sf()}
@@ -684,8 +709,8 @@ function pub(){
   NR.presence({host:1,s:o}).catch(()=>{});
 }
 async function hostJoin(){
-  try{NR=await RM.join('ipl-'+S.code.toLowerCase())}catch(e){NR=null;toast('Could not open the online room');return false}
-  NR.onPeers(hostPeers);
+  try{NR=await (window.PEER_ROOM?RM.join('ipl-'+S.code.toLowerCase(),{host:true}):RM.join('ipl-'+S.code.toLowerCase()))}catch(e){NR=null;toast('Could not open the online room');return false}
+  hostT0=Date.now();NR.onPeers(hostPeers);
   pub();return true;
 }
 function hostPeers(ch){
@@ -709,9 +734,13 @@ function hostPeers(ch){
     if(L&&!L.done&&screen==='auction'&&!paused){
       if(pr.pass&&pr.pass.q===L.seq&&!L.passed.has(tid)){L.passed.add(tid);changed=true;renderBids()}
       if(pr.bid&&pr.bid.q===L.seq&&pr.bid.n!==st.n){st.n=pr.bid.n;const a=+pr.bid.a,nb=nextBid();
-        if(L.leader!==tid&&!L.passed.has(tid)&&a>=nb&&a<=stepUp(nb,4)&&canBid(t,a,L.p)){bidAt(t,a);changed=false}}
+        const amt=a>=nb&&a<=stepUp(nb,4)?a:(a<nb&&nb<=stepUp(a,2)?nb:0);
+        if(amt&&L.leader!==tid&&!L.passed.has(tid)&&canBid(t,amt,L.p)){bidAt(t,amt);changed=false}}
     }
   }
+  const on=onlineNames(),onKey=[...on].sort().join('|');on.forEach(n=>{seenAt[n]=Date.now()});
+  if(onKey!==lastOn){lastOn=onKey;if(screen==='auction'&&L)renderBids();changed=true}
+  if(changed)save();
   if(screen==='lobby'&&(changed||ch.joined.length||ch.left.length))lobby(true);
   else if(changed||ch.joined.length||ch.left.length){if(screen==='auction')renderBids();pub()}
 }
@@ -739,20 +768,21 @@ function joinScreen(){
   leaveAll();screen='join';let nm='';try{nm=localStorage.getItem('ipl27name')||''}catch(e){}
   app(`<div class="turf"><div class="wrap bar"><b>Join online room</b><button data-a="home">Back</button></div></div>
   <section class="wrap sec">${RM?'':'<p style="color:var(--acc);font-weight:700">Online play could not load. Check your internet connection and reload the page.</p>'}
-  <div class="field"><label for="jc">Room code</label><input id="jc" type="text" class="search" maxlength="5" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;font-size:24px;letter-spacing:.2em"></div>
+  <div class="field"><label for="jc">Room code</label><input id="jc" type="text" class="search" value="${esc((active()||{}).code||'')}" maxlength="5" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;font-size:24px;letter-spacing:.2em"></div>
   <div class="field"><label for="jn">Your name</label><input id="jn" type="text" class="search" maxlength="18" value="${esc(nm)}"></div>
   <button class="big" data-a="cjoin" style="width:100%" ${RM?'':'disabled'}>Join</button></section>`);
 }
-async function doJoin(){
-  const code=($('#jc').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,''),name=($('#jn').value||'').trim().slice(0,18);
+async function doJoin(rc,rn,want){
+  const code=String(rc||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,''),name=String(rn||'').trim().slice(0,18);
   if(code.length<4||!name)return toast('Enter the room code and your name');
   try{localStorage.setItem('ipl27name',name)}catch(e){}
   if(!RM)return toast('Online play is not available in this view');
   const jb=$('[data-a=cjoin]');if(jb){jb.disabled=true;jb.textContent='Connecting…'}
   try{CN=await RM.join('ipl-'+code.toLowerCase())}catch(e){CN=null;if(jb){jb.disabled=false;jb.textContent='Join'}
     const t=e&&e.type;return toast(t==='peer-unavailable'?'No open room with that code. Check the code and keep the host on the lobby screen.':t==='timeout'||t==='webrtc'?'Could not connect to the host. Try switching between Wi-Fi and mobile data, then join again.':'Could not join that room. Try again.')}
-  me={name,code,want:null};CS=null;cv='';cSold=null;screen='client';
-  CN.presence({c:1,name,want:null,bid:null,pass:null,ret:null,dp:null}).catch(()=>{});
+  me={name,code,want:want||null};CS=null;cv='';cSold=null;screen='client';
+  active({role:'client',code,name,want:me.want});keepAwake();
+  CN.presence({c:1,name,want:me.want,bid:null,pass:null,ret:null,dp:null}).catch(()=>{});
   CN.onPeers(()=>clientUpdate());
   if(!cTick)cTick=setInterval(cTimer,200);
   clientUpdate();
@@ -767,7 +797,7 @@ function clientUpdate(force){
   if(screen!=='client'&&screen!=='results'||!CN)return;
   const h=CN.peers().find(p=>p.presence&&p.presence.host&&p.presence.s&&p.presence.s.code===me.code);
   if(!h){CS=null;if(cv!=='wait'){cv='wait';screen='client';app(`<div class="turf"><div class="wrap bar"><b>Room ${esc(me.code)}</b><button data-a="cleave">Leave</button></div>
-    <div class="wrap stage"><h2 style="font-size:48px">Looking for the host…</h2><p>Ask the host to open room ${esc(me.code)} and keep the game on screen. This updates by itself.</p></div></div>`)}return}
+    <div class="wrap stage"><h2 style="font-size:48px">Looking for the host…</h2><p>Connecting to room ${esc(me.code)}. This reconnects by itself, so you don't need to reload. If it takes more than 20 seconds, ask the host to keep the game open on screen, or switch between Wi-Fi and mobile data.</p></div></div>`)}return}
   const s=h.presence.s,prev=CS;CS=s;
   if(s!==prev)cEnd=Date.now()+(s.lot?s.lot.left:0);
   if(s.sold&&cSold!==s.sold.k){if(cSold!==null&&s.ph==='auction'){const p=P[s.sold.pid];if(p){const st=stampShow(p,s.sold.team?TM[s.sold.team]:null,s.sold.price);setTimeout(()=>{st.hidden=true},1500)}}cSold=s.sold.k}
@@ -821,7 +851,7 @@ function cAuction(){
   <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${p.b<=30?'uncapped':'capped'} · rating ${p.r} · 2026: ${p.t==='-'?'unsold':p.t}</p>
   <div class="price"><span>Base ${money(p.b)}</span><strong id="cur"></strong><span class="lead" id="lead"></span></div>
   <div class="timer"><i id="tbar"></i></div><p class="call" id="call"></p></div></section></div>
-  <section class="wrap"><div class="bids" id="bids"></div><div class="feed" id="feed"></div><div id="tabc" style="padding-bottom:40px"></div></section>`);
+  <section class="wrap"><div class="bids" id="bids"></div><div class="feed" id="feed"></div><div id="tabc" style="padding-bottom:40px"></div></section>`,true);
   cUpd();
 }
 function cUpd(){
@@ -852,15 +882,28 @@ function cResults(){
   S.teams.forEach(t=>t.squad.forEach(q=>S.log.push({pid:q.pid,team:t.id,price:q.price})));
   results();screen='results';
 }
+let rmReady=false,bootA=null;
+function resumeActive(a){
+  if(a.role==='host'){const r=loadRooms()[a.code];if(!r){active(null);return home()}S=r;keepAwake();route()}
+  else{screen='join';doJoin(a.code,a.name,a.want).then(()=>{if(screen==='join')joinScreen()})}
+}
+function boot(){
+  const a=active();if(!a)return home();
+  bootA=a;screen='boot';
+  app(`<div class="turf"><div class="wrap stage"><p class="set">Room ${esc(a.code)}</p><h2 style="font-size:48px">Getting you back in…</h2><p>Reconnecting where you left off.</p><button data-a="home">Back to home</button></div></div>`);
+  if(rmReady)resumeActive(a);else setTimeout(()=>{if(screen==='boot'){rmReady=true;resumeActive(a)}},9000);
+}
 (async()=>{try{RM=window.claude&&window.claude.use?await window.claude.use('room'):null}catch(e){RM=null}
+  rmReady=true;
+  if(screen==='boot'&&bootA)return resumeActive(bootA);
   if(RM&&screen==='setup')setup();if(RM&&screen==='join')joinScreen();})();
 
 /* ---------- Events ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,tid=b.dataset.t;
   if(a==='new')return newSetup();
-  if(a==='home')return home();
-  if(a==='resume'){S=loadRooms()[b.dataset.c];if(S){if(S.phase==='auction')S.lot=Math.min(S.lot,S.order.length);route()}return}
+  if(a==='home'){active(null);return home()}
+  if(a==='resume'){S=loadRooms()[b.dataset.c];if(S){active({role:'host',code:S.code});keepAwake();if(S.phase==='auction')S.lot=Math.min(S.lot,S.order.length);route()}return}
   if(a==='del'){if(armed!==b.dataset.c){armed=b.dataset.c;b.textContent='Tap again';return}delRoom(armed);armed=null;return home()}
   if(a==='mode'){SU.mode=v;SU.cfg={...MODES[v]};return setup()}
   if(a==='start'){SU.start=v;return setup()}
@@ -870,9 +913,9 @@ document.addEventListener('click',e=>{
   if(a==='lstart')return lobbyStart();
   if(a==='dauto'){const t=tm(S.draft.order[S.draft.i]);const o=owned();const av=P.filter(p=>!o.has(p.id)).sort((x,y)=>y.r-x.r);if(t&&av[0])draftPick(t,av[0].id);return}
   if(a==='join')return joinScreen();
-  if(a==='cjoin')return doJoin();
-  if(a==='cleave')return home();
-  if(a==='cwant'){me.want=tid;CN&&CN.presence({want:tid}).catch(()=>{});return clientUpdate(true)}
+  if(a==='cjoin')return doJoin(($('#jc').value||''),($('#jn').value||''),null);
+  if(a==='cleave'){active(null);return home()}
+  if(a==='cwant'){me.want=tid;active({role:'client',code:me.code,name:me.name,want:tid});CN&&CN.presence({want:tid}).catch(()=>{});return clientUpdate(true)}
   if(a==='cret'){CN&&CN.presence({ret:+b.dataset.p}).catch(()=>{});cSent='ret';return}
   if(a==='cdp'){if(CS&&CS.dr){CN.presence({dp:{i:CS.dr.i,pid:+b.dataset.p}}).catch(()=>{});b.textContent='Sent';b.disabled=true}return}
   if(a==='cbid'||a==='cjump'){const l=CS&&CS.lot;if(!l)return;myN++;const amt=+b.dataset.m;CN.presence({bid:{q:l.q,a:amt,n:myN}}).catch(()=>{});b.textContent='Sent…';b.disabled=true;return}
@@ -897,7 +940,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.dataset.f==='timer'&&SU)SU.timer=+e.target.value});
 document.addEventListener('keydown',e=>{if(screen==='auction'&&e.code==='Space'&&e.target===document.body){e.preventDefault();const h=S.teams.find(t=>t.human);if(h&&L&&!L.done&&!paused&&L.leader!==h.id&&!L.passed.has(h.id)&&canBid(h,nextBid(),L.p))bid(h,0)}});
-home();
+boot();
 }
 </script>
 </body>
