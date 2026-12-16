@@ -890,7 +890,7 @@ function results(keep){
    <p class="note" style="margin:8px 0 0">${an.gaps.length?'Short on '+an.gaps.join(' and ')+'.':'Well balanced squad.'}</p></div></div></div>
   <h2 style="margin-top:24px">Predicted points table</h2><p class="note" style="margin-top:0">Expected points over 14 league games from each team's rating. Top 4 make the playoffs.</p>
   <table><thead><tr><th>#</th><th>Team</th><th>Rating</th><th>Pts</th></tr></thead><tbody>${pred.map((x,i)=>`<tr style="${i===3?'border-bottom:3px solid var(--acc)':''}"><td>${i+1}</td><td>${badge(x.t)}</td><td>${rk.find(r=>r.t===x.t).a.rating}</td><td><b>${x.pts}</b></td></tr>`).join('')}</tbody></table>
-  <div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="big" data-a="season">${S.season?'Watch the 2027 season':'Play the 2027 season'}</button><span class="note">Every match is played automatically with full scorecards, the points table, caps and awards.${S.online?' Everyone in the room sees the same results.':''}</span></div>
+  <div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="big" data-a="season">${S.season&&S.season.started?'Watch the 2027 season':S.season&&CN&&!loadRooms()[S.code]?'Pick your XI':'Play the 2027 season'}</button><span class="note">Every match is played automatically with full scorecards, the points table, caps and awards.${S.online?' Everyone in the room sees the same results.':''}</span></div>
   <h2 style="margin-top:24px">Biggest buys</h2><table><tbody>${top.map(x=>`<tr><td>${esc(P[x.pid].n)}</td><td>${badge(tm(x.team))}</td><td><b>${money(x.price)}</b></td></tr>`).join('')||'<tr><td class="mut">No sales</td></tr>'}</tbody></table>
   <h2 style="margin-top:24px">Squads</h2><div class="cards">${rk.map(({t,a,spent})=>`<div class="tc"><header style="background:${t.bg};color:${t.fg}"><b>${esc(t.name)}</b><span>${a.rating}</span></header>
   <div style="padding:8px 14px 0;font-size:14px" class="mut">${t.human?esc(t.owner||'You'):'Computer'} · spent ${money(spent)} · left ${money(t.purse)} · ${t.squad.length} players · OS ${osCount(t)}</div>
@@ -921,7 +921,7 @@ function openHist(code){
   S={name:h.name,code:h.code,mode:h.mode,cfg:h.cfg,online:false,phase:'done',fromHist:true,log:[],
     teams:h.teams.map(r=>({...TM[r.id],human:r.human,owner:r.owner,purse:r.purse,squad:r.squad.filter(x=>P[x[0]]).map(x=>({pid:x[0],price:x[1],tag:x[2]}))}))};
   S.teams.forEach(t=>t.squad.forEach(q=>S.log.push({pid:q.pid,team:t.id,price:q.price,how:q.tag==='RTM'?'RTM':''})));
-  if(h.season)S.season=h.season;
+  if(h.season)S.season=h.season;if(S.season&&!S.season.sel)S.season.sel={};if(S.season&&S.season.started===undefined)S.season.started=true;
   resTeam=h.mine&&TM[h.mine]?h.mine:null;lastSim=null;results();
 }
 const fairV=p=>30*Math.exp((p.r-60)*.12);
@@ -984,27 +984,52 @@ function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^
 const batSk=p=>p.role==='BAT'||p.role==='WK'?p.r:p.role==='AR'?p.r-4:p.r-28;
 const bowlSk=p=>p.role==='PACE'||p.role==='SPIN'?p.r:p.role==='AR'?p.r-6:p.r-40;
 const REPL=['BAT','BAT','WK','BAT','AR','AR','PACE','SPIN','PACE','PACE','SPIN'].map((role,k)=>({id:-1-k,n:`Replacement ${k+1}`,role,r:56,c:'IND',b:30,t:'-'}));
-function lineup(t){const xi=analyse(t).xi.slice();for(const r of REPL){if(xi.length>=11)break;if(!xi.some(q=>q.role===r.role&&q.id===r.id))xi.push(r)}
-  return {t,xi,order:xi.slice().sort((a,b)=>(batSk(b)+(b.role==='BAT'||b.role==='WK'?10:0))-(batSk(a)+(a.role==='BAT'||a.role==='WK'?10:0))),bowlers:xi.slice().sort((a,b)=>bowlSk(b)-bowlSk(a)).slice(0,6)}}
-function innings(R,A,B,target){
+/* Home grounds and how they play */
+const VENUE={CSK:{n:'MA Chidambaram Stadium, Chennai',runs:.94,spin:1.25,pace:.95},MI:{n:'Wankhede Stadium, Mumbai',runs:1.08,spin:.95,pace:1.12},
+  RCB:{n:'M Chinnaswamy Stadium, Bengaluru',runs:1.16,spin:.9,pace:.95},KKR:{n:'Eden Gardens, Kolkata',runs:1.05,spin:1.12,pace:1},
+  SRH:{n:'Rajiv Gandhi International Stadium, Hyderabad',runs:1.12,spin:.95,pace:1},RR:{n:'Sawai Mansingh Stadium, Jaipur',runs:1,spin:1.12,pace:1},
+  DC:{n:'Arun Jaitley Stadium, Delhi',runs:1.1,spin:1,pace:.98},GT:{n:'Narendra Modi Stadium, Ahmedabad',runs:1.05,spin:1,pace:1.06},
+  LSG:{n:'Ekana Cricket Stadium, Lucknow',runs:.95,spin:1.15,pace:1},PBKS:{n:'Maharaja Yadavindra Singh Stadium, Mullanpur',runs:1,spin:.95,pace:1.15}};
+const NEUTRAL={n:'Narendra Modi Stadium, Ahmedabad (neutral)',runs:1.05,spin:1,pace:1.05};
+const bowlOpt=p=>p.role==='PACE'||p.role==='SPIN'||p.role==='AR';
+/* a team's playing XI and Impact Player: the friend/host pick if valid, otherwise the suggested one */
+function autoImpact(t,xi){const bench=t.squad.map(s=>P[s.pid]).filter(p=>!xi.includes(p)).sort((a,b)=>b.r-a.r),osN=xi.filter(isOS).length;return (bench.find(p=>!isOS(p)||osN<4)||{}).id}
+function pickOf(t){
+  const sq=t.squad.map(s=>P[s.pid]),sel=S.season&&S.season.sel&&S.season.sel[t.id];
+  let xi=null,imp;
+  if(sel&&Array.isArray(sel.xi)){const ps=sel.xi.map(id=>P[id]).filter(p=>p&&sq.includes(p));if(ps.length===Math.min(11,sq.length)&&ps.filter(isOS).length<=4){xi=ps;imp=sel.imp}}
+  if(!xi){xi=analyse(t).xi.slice();imp=autoImpact(t,xi)}
+  const ip=P[imp];imp=ip&&sq.includes(ip)&&!xi.includes(ip)&&(!isOS(ip)||xi.filter(isOS).length<4)?ip:null;
+  return {xi,imp};
+}
+const mkSide=(t,ps,home)=>{const xi=ps.slice();for(const r of REPL){if(xi.length>=11)break;xi.push(r)}
+  return {t,home,xi,order:xi.slice().sort((a,b)=>(batSk(b)+(b.role==='BAT'||b.role==='WK'?10:0))-(batSk(a)+(a.role==='BAT'||a.role==='WK'?10:0))),bowlers:xi.slice().sort((a,b)=>bowlSk(b)-bowlSk(a)).slice(0,6)}};
+/* Impact Player: who he replaces depends on whether the team needs runs or overs */
+function impactSwap(pk,forBowling){if(!pk.imp)return {ps:pk.xi,note:''};const imp=pk.imp,wantBowl=bowlOpt(imp);
+  if(forBowling!==wantBowl&&imp.role!=='AR')return {ps:pk.xi,note:''};
+  const cand=pk.xi.filter(p=>p.role!=='WK'||pk.xi.filter(q=>q.role==='WK').length>1);if(!cand.length)return {ps:pk.xi,note:''};
+  const out=forBowling?cand.filter(p=>!bowlOpt(p)).sort((a,b)=>batSk(a)-batSk(b))[0]||cand[0]:cand.filter(p=>p.role==='PACE'||p.role==='SPIN').sort((a,b)=>bowlSk(a)-bowlSk(b))[0]||cand[0];
+  return {ps:pk.xi.filter(p=>p!==out).concat(imp),note:`${imp.n} came in as Impact Player for ${out.n}`};
+}
+function innings(R,A,B,target,V){
+  const hb=x=>x?1:0,bS=p=>batSk(p)+hb(A.home),wS=p=>bowlSk(p)+hb(B.home);
   const bat=A.order.map(p=>({p,r:0,b:0,f:0,s:0,out:''})),bw=B.bowlers.map(p=>({p,o:0,r:0,w:0}));
   let tot=0,wk=0,balls=0,si=0,ns=1,next=2,last=-1;const hl=[];
-  if(!bat.length)return {bat,bw,tot:0,wk:10,balls:120,hl};
   for(let ov=0;ov<20&&wk<10&&!(target&&tot>=target);ov++){
     const av=bw.filter((x,i)=>i!==last&&x.o<4);
-    const b=av.sort((x,y)=>(bowlSk(y.p)-y.o*4)-(bowlSk(x.p)-x.o*4))[Math.floor(R()*Math.min(2,av.length))]||bw.find(x=>x.o<4)||bw[0];
-    last=bw.indexOf(b);const ph=ov<6?1.12:ov<15?1:1.38;
+    const b=av.sort((x,y)=>(wS(y.p)-y.o*4)-(wS(x.p)-x.o*4))[Math.floor(R()*Math.min(2,av.length))]||bw.find(x=>x.o<4)||bw[0];
+    last=bw.indexOf(b);const ph=ov<6?1.12:ov<15?1:1.38,vw=b.p.role==='SPIN'?V.spin:b.p.role==='PACE'?V.pace:1;
     for(let k=0;k<6&&wk<10;k++){
       if(target&&tot>=target)break;
       if(R()<.03){tot++;b.r++;k--;continue}
       const st=bat[si];if(!st){wk=10;break}
-      const f=(batSk(st.p)-bowlSk(b.p))/18;st.b++;balls++;
-      if(R()<.047*Math.exp(-f*.55)*(ov>=15?1.3:1)){
+      const f=(bS(st.p)-wS(b.p))/18;st.b++;balls++;
+      if(R()<.047*Math.exp(-f*.55)*(ov>=15?1.3:1)*vw){
         wk++;b.w++;const q=R(),fl=B.xi[Math.floor(R()*B.xi.length)];
         st.out=q<.58?`c ${fl.n} b ${b.p.n}`:q<.72?`lbw b ${b.p.n}`:q<.93?`b ${b.p.n}`:`run out (${fl.n})`;if(q>=.93)b.w--;
         if(b.w>=3&&!b.hl){b.hl=1;hl.push(`${b.p.n} strikes again: ${b.w} wickets`)}
         si=next++;if(si>=bat.length){wk=10;break}continue}
-      const bo=Math.exp(f*.35)*ph,y=R();let run=0;
+      const bo=Math.exp(f*.35)*ph*V.runs,y=R();let run=0;
       if(y<.072*bo){run=6;st.s++}else if(y<.072*bo+.148*bo){run=4;st.f++}else if(y<.072*bo+.148*bo+.08)run=2;else if(y<.072*bo+.148*bo+.08+.37)run=1;
       st.r+=run;b.r+=run;tot+=run;
       if(st.r>=100&&!st.h100){st.h100=1;hl.push(`Century! ${st.p.n} reaches 100`)}else if(st.r>=50&&!st.h50){st.h50=1;if(st.b<=25)hl.push(`${st.p.n} smashes a ${st.b}-ball fifty`)}
@@ -1015,33 +1040,39 @@ function innings(R,A,B,target){
   return {bat,bw,tot,wk,balls,hl};
 }
 const oversOf=b=>`${Math.floor(b/6)}${b%6?'.'+b%6:''}`;
-function playMatch(R,ta,tb,stage,no){
-  const A=lineup(ta),B=lineup(tb),tossW=R()<.5?A:B,batFirst=R()<.45?tossW:(tossW===A?B:A),bowlFirst=batFirst===A?B:A;
-  const i1=innings(R,batFirst,bowlFirst,0),i2=innings(R,bowlFirst,batFirst,i1.tot+1);
+function playMatch(R,ta,tb,stage,no,home){
+  const V=home?VENUE[home.id]:NEUTRAL,pa=pickOf(ta),pb=pickOf(tb);
+  const tossW=R()<.5?ta:tb,bf=R()<(V.runs>1.05?.38:.5)?tossW:(tossW===ta?tb:ta),cf=bf===ta?tb:ta,pBF=bf===ta?pa:pb,pCF=cf===ta?pa:pb;
+  const H=t=>!!home&&home.id===t.id;
+  const bfBat=mkSide(bf,pBF.xi,H(bf)),cfBowl=mkSide(cf,pCF.xi,H(cf));
+  const i1=innings(R,bfBat,cfBowl,0,V);
+  const bfS=impactSwap(pBF,true),cfS=impactSwap(pCF,false);
+  const i2=innings(R,mkSide(cf,cfS.ps,H(cf)),mkSide(bf,bfS.ps,H(bf)),i1.tot+1,V);
   let win,res;
-  if(i2.tot>i1.tot){win=bowlFirst.t;res=`${win.id} won by ${10-i2.wk} wicket${10-i2.wk===1?'':'s'}`}
-  else if(i1.tot>i2.tot){win=batFirst.t;res=`${win.id} won by ${i1.tot-i2.tot} run${i1.tot-i2.tot===1?'':'s'}`}
-  else{win=R()<.5?A.t:B.t;res=`Tie! ${win.id} won the Super Over`}
-  const pts=[];[[i1,batFirst,bowlFirst],[i2,bowlFirst,batFirst]].forEach(([I,X,Y])=>{I.bat.forEach(x=>pts.push({p:x.p,t:X.t,v:x.r+(x.r>=50?10:0)+x.s*2}));I.bw.forEach(x=>{const e=pts.find(q=>q.p===x.p);const v=x.w*22-(x.o?Math.max(0,x.r/x.o-8)*x.o:0);if(e)e.v+=v;else pts.push({p:x.p,t:Y.t,v})})});
-  pts.forEach(q=>{if(q.t===win)q.v*=1.15});const potm=pts.sort((a,b)=>b.v-a.v)[0];
-  return {no,stage,toss:`${tossW.t.id} won the toss and chose to ${tossW===batFirst?'bat':'bowl'}`,inn:[{t:batFirst.t,...i1},{t:bowlFirst.t,...i2}],win,res,potm:potm&&potm.p};
+  if(i2.tot>i1.tot){win=cf;res=`${win.id} won by ${10-i2.wk} wicket${10-i2.wk===1?'':'s'}`}
+  else if(i1.tot>i2.tot){win=bf;res=`${win.id} won by ${i1.tot-i2.tot} run${i1.tot-i2.tot===1?'':'s'}`}
+  else{win=R()<.5?ta:tb;res=`Tie! ${win.id} won the Super Over`}
+  const pts=[];[[i1,bf,cf],[i2,cf,bf]].forEach(([I,X,Y])=>{I.bat.forEach(x=>pts.push({p:x.p,t:X,v:x.r+(x.r>=50?10:0)+x.s*2}));I.bw.forEach(x=>{const e=pts.find(q=>q.p===x.p);const v=x.w*22-(x.o?Math.max(0,x.r/x.o-8)*x.o:0);if(e)e.v+=v;else pts.push({p:x.p,t:Y,v})})});
+  pts.forEach(q=>{if(q.t===win)q.v*=1.15});const potm=pts.filter(q=>q.p.id>=0).sort((a,b)=>b.v-a.v)[0];
+  return {no,stage,home:home?home.id:null,venue:V.n,toss:`${tossW.id} won the toss and chose to ${tossW===bf?'bat':'bowl'}`,inn:[{t:bf,...i1},{t:cf,...i2}],imp:[bfS.note,cfS.note].filter(Boolean),win,res,potm:potm&&potm.p};
 }
 function buildSeason(seed){
-  const R=rng(seed),teams=S.teams.slice(),ids=teams.map(t=>t.id);
+  const R=rng(seed),ids=S.teams.map(t=>t.id);
   for(let i=ids.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
   const rounds=[],arr=ids.slice();for(let k=0;k<9;k++){const rd=[];for(let i=0;i<5;i++)rd.push(k%2?[arr[9-i],arr[i]]:[arr[i],arr[9-i]]);rounds.push(rd);arr.splice(1,0,arr.pop())}
   const fixtures=[...rounds,...rounds.slice(0,5).map(rd=>rd.map(([a,b])=>[b,a]))].flat();
-  const M=fixtures.map(([a,b],i)=>playMatch(R,tm(a),tm(b),'League',i+1));
+  const M=fixtures.map(([a,b],i)=>playMatch(R,tm(a),tm(b),'League',i+1,tm(a)));
   const tab=tableOf(M),[a,b,c,d]=tab.map(x=>x.t);
-  const q1=playMatch(R,a,b,'Qualifier 1',71),el=playMatch(R,c,d,'Eliminator',72),q1l=q1.win===a?b:a;
-  const q2=playMatch(R,q1l,el.win,'Qualifier 2',73),fin=playMatch(R,q1.win,q2.win,'Final',74);
+  const q1=playMatch(R,a,b,'Qualifier 1',71,null),el=playMatch(R,c,d,'Eliminator',72,null),q1l=q1.win===a?b:a;
+  const q2=playMatch(R,q1l,el.win,'Qualifier 2',73,null),fin=playMatch(R,q1.win,q2.win,'Final',74,null);
   return {seed,M:[...M,q1,el,q2,fin],champ:fin.win};
 }
 function tableOf(ms){
-  const T=new Map(S.teams.map(t=>[t.id,{t,p:0,w:0,l:0,pts:0,rf:0,bf:0,ra:0,ba:0}]));
+  const T=new Map(S.teams.map(t=>[t.id,{t,p:0,w:0,l:0,pts:0,rf:0,bf:0,ra:0,ba:0,hw:0,hl:0,aw:0,al:0}]));
   ms.filter(m=>m.stage==='League').forEach(m=>{const [x,y]=m.inn;const X=T.get(x.t.id),Y=T.get(y.t.id);
     [[X,x,y],[Y,y,x]].forEach(([Z,me,op])=>{Z.p++;Z.rf+=me.tot;Z.bf+=me.wk>=10?120:me.balls;Z.ra+=op.tot;Z.ba+=op.wk>=10?120:op.balls});
-    const W=T.get(m.win.id),Lz=W===X?Y:X;W.w++;W.pts+=2;Lz.l++});
+    const W=T.get(m.win.id),Lz=W===X?Y:X;W.w++;W.pts+=2;Lz.l++;
+    if(m.home){if(W.t.id===m.home){W.hw++;Lz.al++}else{W.aw++;Lz.hl++}}});
   return [...T.values()].map(z=>({...z,nrr:z.bf&&z.ba?z.rf/(z.bf/6)-z.ra/(z.ba/6):0})).sort((a,b)=>b.pts-a.pts||b.nrr-a.nrr);
 }
 function statsOf(ms){/* replacements never show in the caps */
@@ -1052,15 +1083,71 @@ function statsOf(ms){/* replacements never show in the caps */
   return [...st.values()];
 }
 let SEA=null,seaIdx=0,seaTimer=null,seaSpeed=1,seaTab='table',seaOpen=null;
+/* ---------- Season start: pick playing XI + Impact Player, then play ---------- */
+const seaKey=()=>S.season.seed+'|'+JSON.stringify(S.season.sel||{});
 function startSeason(){
-  if(!S.season){S.season={seed:Math.floor(Math.random()*2**31)};if(!S.fromHist&&S.code&&loadRooms()[S.code]){save();pub()}}
-  saveHistSeason();
-  openSeason();
+  const had=!!S.season,hostDev=!S.fromHist&&S.code&&loadRooms()[S.code];
+  if(CN&&!hostDev&&!had)return toast('Waiting for the host to start the season');
+  if(!S.season)S.season={seed:Math.floor(Math.random()*2**31),sel:{},started:false};
+  if(!S.season.sel)S.season.sel={};
+  const host=!S.fromHist&&S.code&&loadRooms()[S.code];
+  if(S.season.started||S.fromHist&&S.season.seed)return openSeason();
+  if(host){save();pub()}
+  if(CN&&!host){const mt=myTeam();if(mt)return xiScreen(mt,true);return toast('Waiting for the host to start the season')}
+  const mine=S.teams.filter(t=>t.human&&!t.remote&&!S.season.sel[t.id]);
+  if(mine.length)return xiScreen(mine[0].id,false);
+  xiLobby();
 }
-function saveHistSeason(){try{const h=loadHist(),e=h.find(x=>x.code===S.code);if(e&&S.season&&!e.season){e.season=S.season;localStorage.setItem(HKEY,JSON.stringify(h))}}catch(e){}}
+function beginSeason(){S.season.started=true;const host=!S.fromHist&&S.code&&loadRooms()[S.code];if(host){save();pub()}saveHistSeason();openSeason()}
+function saveHistSeason(){try{const h=loadHist(),e=h.find(x=>x.code===S.code);if(e&&S.season){e.season=S.season;localStorage.setItem(HKEY,JSON.stringify(h))}}catch(e){}}
 function openSeason(){
-  if(!SEA||SEA.seed!==S.season.seed||SEA.code!==S.code){SEA=buildSeason(S.season.seed);SEA.code=S.code;seaIdx=0}
+  if(!SEA||SEA.key!==seaKey()||SEA.code!==S.code){SEA=buildSeason(S.season.seed);SEA.key=seaKey();SEA.code=S.code;seaIdx=0}
   screen='season';seaRender(false);seaPlay(true);
+}
+let XS=null;
+function xiCheck(t,xi,imp){
+  const sq=t.squad.map(s=>P[s.pid]),ps=xi.map(id=>P[id]),need=Math.min(11,sq.length),msgs=[];
+  if(ps.length!==need)msgs.push(`Pick ${need} players (${ps.length} picked)`);
+  if(ps.filter(isOS).length>4)msgs.push('Max 4 overseas players in the XI');
+  if(sq.some(p=>p.role==='WK')&&!ps.some(p=>p.role==='WK'))msgs.push('Pick a wicketkeeper');
+  const warn=ps.length&&ps.filter(bowlOpt).length<5?'Fewer than 5 bowling options: part-timers will bowl':'';
+  const ip=P[imp];if(ip&&isOS(ip)&&ps.filter(isOS).length>=4)msgs.push('Impact Player cannot be overseas when the XI already has 4');
+  return {ok:!msgs.length,msgs,warn};
+}
+function xiScreen(tid,remote){
+  screen='xi';const t=tm(tid);
+  if(!XS||XS.tid!==tid){const pk=pickOf(t);XS={tid,remote,xi:pk.xi.filter(p=>p.id>=0).map(p=>p.id),imp:pk.imp?pk.imp.id:null}}
+  const sq=t.squad.map(s=>P[s.pid]).sort((a,b)=>({WK:0,BAT:1,AR:2,PACE:3,SPIN:4}[a.role]-{WK:0,BAT:1,AR:2,PACE:3,SPIN:4}[b.role])||b.r-a.r),c=xiCheck(t,XS.xi,XS.imp);
+  const xiP=XS.xi.map(id=>P[id]);
+  app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · Team selection</b>${sndBtn()}<button data-a="${remote?'xiback':'sback'}">Back</button></div>
+  <div class="wrap stage" style="padding-top:6px"><p class="set">${badge(t)} ${esc(t.owner||t.name)}</p><h2 style="font-size:clamp(36px,8vw,56px)">Pick your playing XI</h2>
+  <p style="margin:4px 0 0">${xiP.length}/${Math.min(11,sq.length)} picked · ${xiP.filter(isOS).length}/4 overseas · ${xiP.filter(bowlOpt).length} bowling options${XS.imp?` · Impact Player: ${esc(P[XS.imp].n)}`:''}</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="big" data-a="xiok" ${c.ok?'':'disabled'}>Confirm XI</button><button data-a="xisug" style="min-height:52px">Suggested XI</button></div>
+  ${c.msgs.length?`<p class="call" style="margin-top:8px">${c.msgs.map(esc).join(' · ')}</p>`:c.warn?`<p class="call" style="margin-top:8px">${esc(c.warn)}</p>`:''}</div></div>
+  <section class="wrap sec"><p class="note" style="margin-top:0">Tap a player to put him in or take him out of the XI. Then choose an Impact Player from the bench: he comes in during each match, to bowl if your team bats first, or to bat if you chase.</p>
+  <table class="stack"><thead><tr><th>Player</th><th>Role</th><th>Rating</th><th>XI</th><th>Impact</th></tr></thead><tbody>${sq.map(p=>{const inXI=XS.xi.includes(p.id),isImp=XS.imp===p.id;
+   return `<tr><td><b>${esc(p.n)}</b>${isOS(p)?' <span class="mut">· OS</span>':''}${ST26[p.n]?`<div class="note">${esc(stat26(p).replace('IPL 2026: ',''))}</div>`:''}</td><td>${ROLE[p.role]}</td><td>${p.r}</td>
+   <td><button data-a="xit" data-p="${p.id}" style="min-width:90px;${inXI?`background:${t.bg};color:${t.fg};border-color:${t.bg}`:''}">${inXI?'In XI':'Bench'}</button></td>
+   <td>${inXI?'':isOS(p)&&xiP.filter(isOS).length>=4?'<span class="note">Overseas limit</span>':`<button data-a="xiimp" data-p="${p.id}" style="${isImp?'border:2px solid var(--acc);font-weight:700':''}">${isImp?'Impact ✓':'Make Impact'}</button>`}</td></tr>`}).join('')}</tbody></table></section>`);
+}
+function xiFix(){const t=tm(XS.tid),ps=XS.xi.map(id=>P[id]),ip=P[XS.imp];if(ip&&(XS.xi.includes(XS.imp)||isOS(ip)&&ps.filter(isOS).length>=4))XS.imp=null}
+function xiToggle(pid){const t=tm(XS.tid),need=Math.min(11,t.squad.length);if(XS.xi.includes(pid))XS.xi=XS.xi.filter(x=>x!==pid);else{if(XS.xi.length>=need)return toast(`Your XI already has ${need}. Take someone out first.`);XS.xi.push(pid);if(XS.imp===pid)XS.imp=null}xiFix();xiScreen(XS.tid,XS.remote)}
+function xiConfirm(){
+  const t=tm(XS.tid),c=xiCheck(t,XS.xi,XS.imp);if(!c.ok)return toast(c.msgs[0]);
+  const pick={xi:XS.xi.slice(),imp:XS.imp};
+  if(XS.remote){CN&&CN.presence({xi:pick}).catch(()=>{});toast('XI sent to the host');XS=null;return results(true)}
+  S.season.sel[t.id]=pick;XS=null;const host=!S.fromHist&&S.code&&loadRooms()[S.code];if(host){save();pub()}
+  const next=S.teams.find(x=>x.human&&!x.remote&&!S.season.sel[x.id]);if(next)return xiScreen(next.id,false);
+  xiLobby();
+}
+function xiLobby(){
+  const rem=S.teams.filter(t=>t.remote);
+  if(!rem.length)return beginSeason();
+  screen='xilobby';const on=onlineNames();
+  app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · Team selection</b><button data-a="sback">Back</button></div>
+  <div class="wrap stage" style="padding-top:6px"><h2 style="font-size:clamp(36px,8vw,56px)">Waiting for team sheets</h2><p style="margin:4px 0 12px">Friends are picking their XI and Impact Player on their phones. Anyone who hasn't picked gets the suggested XI.</p>
+  <button class="big" data-a="xistart">Start the season</button></div></div>
+  <section class="wrap sec"><table><tbody>${S.teams.filter(t=>t.human).map(t=>`<tr><td>${badge(t)}</td><td>${esc(t.owner||'You')}</td><td>${S.season.sel[t.id]?'<b>XI ready</b>':t.remote?(on.has(t.owner)?'Picking…':'Offline'):'Picking…'}</td></tr>`).join('')}</tbody></table></section>`,true);
 }
 function seaPlay(on){clearInterval(seaTimer);seaTimer=null;if(on&&seaIdx<SEA.M.length)seaTimer=setInterval(seaStep,seaSpeed===1?1500:350)}
 function seaStep(){if(screen!=='season'){seaPlay(false);return}seaIdx=Math.min(SEA.M.length,seaIdx+1);seaAnnounce(SEA.M[seaIdx-1]);seaRender(true);if(seaIdx>=SEA.M.length)seaPlay(false)}
@@ -1072,16 +1159,17 @@ const scoreStr=I=>`${I.tot}/${Math.min(I.wk,10)} (${oversOf(I.wk>=10&&!I.balls?1
 function matchCard(m,big){
   const [a,b]=m.inn;
   return `<div class="tc" style="cursor:pointer" data-a="smatch" data-n="${m.no}"><div style="padding:12px 14px;display:grid;gap:6px">
-   <p class="note" style="margin:0">${m.stage==='League'?'Match '+m.no:m.stage} · ${esc(m.toss)}</p>
+   <p class="note" style="margin:0">${m.stage==='League'?'Match '+m.no:m.stage} · ${esc(m.venue||'')}${m.home?' · '+m.home+' at home':''}</p><p class="note" style="margin:0">${esc(m.toss)}</p>
    ${[a,b].map(I=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;${I.t===m.win?'font-weight:700':''}">${badge(I.t)}<span style="flex:1">${esc(I.t.name)}</span><span style="font-family:Teko,sans-serif;font-size:${big?30:24}px">${scoreStr(I)}</span></div>`).join('')}
    <p style="margin:0;font-weight:700">${esc(m.res)}</p>
    ${m.potm?`<p class="note" style="margin:0">Player of the match: ${esc(m.potm.n)}</p>`:''}
-   ${big&&(a.hl.length||b.hl.length)?`<p class="note" style="margin:0">${[...a.hl,...b.hl].slice(0,3).map(esc).join(' · ')}</p>`:''}</div></div>`;
+   ${big&&(a.hl.length||b.hl.length)?`<p class="note" style="margin:0">${[...a.hl,...b.hl].slice(0,3).map(esc).join(' · ')}</p>`:''}
+   ${big&&m.imp&&m.imp.length?`<p class="note" style="margin:0">Impact: ${m.imp.map(esc).join(' · ')}</p>`:''}</div></div>`;
 }
 function scorecardHTML(m){
   return `<div class="pause" id="scm" style="overflow:auto;padding:16px;background:rgba(0,0,0,.92);place-items:start center"><div style="max-width:640px;width:100%;background:var(--card);color:var(--ink);border-radius:14px;padding:16px">
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${m.stage==='League'?'Match '+m.no:m.stage}</b><button data-a="scclose">Close</button></div>
-  <p class="note">${esc(m.toss)} · <b>${esc(m.res)}</b>${m.potm?' · Player of the match: '+esc(m.potm.n):''}</p>
+  <p class="note">${esc(m.venue||'')} · ${esc(m.toss)} · <b>${esc(m.res)}</b>${m.potm?' · Player of the match: '+esc(m.potm.n):''}${m.imp&&m.imp.length?'<br>Impact: '+m.imp.map(esc).join(' · '):''}</p>
   ${m.inn.map((I,k)=>`<h3 style="font-size:28px;margin-top:12px">${esc(I.t.name)} ${scoreStr(I)}</h3>
    <div class="scroll"><table><thead><tr><th>Batter</th><th></th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead><tbody>${I.bat.filter(x=>x.b||x.out).map(x=>`<tr><td>${esc(x.p.n)}</td><td class="mut" style="font-size:13px">${esc(x.out||'not out')}</td><td><b>${x.r}</b></td><td>${x.b}</td><td>${x.f}</td><td>${x.s}</td></tr>`).join('')}</tbody></table></div>
    <div class="scroll"><table><thead><tr><th>Bowler (${esc(m.inn[1-k].t.id)})</th><th>O</th><th>R</th><th>W</th><th>Econ</th></tr></thead><tbody>${I.bw.filter(x=>x.o).map(x=>`<tr><td>${esc(x.p.n)}</td><td>${x.o}</td><td>${x.r}</td><td><b>${x.w}</b></td><td>${(x.r/x.o).toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`).join('')}
@@ -1106,7 +1194,7 @@ function seaRender(keep){
   ${aw}
   <div class="tabs">${[['table','Points table'],['caps','Caps'],['mine',mine?esc(mine.id)+' fixtures':'Results'],['all','All results']].map(([k,l])=>`<button data-a="stab" data-v="${k}" class="${seaTab===k?'on':''}">${l}</button>`).join('')}</div>
   <div style="padding:10px 0 40px">${
-   seaTab==='table'?`<table><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>Pts</th><th>NRR</th></tr></thead><tbody>${tab.map((z,i)=>`<tr style="${i===3?'border-bottom:3px solid var(--acc)':''}${z.t.human?';font-weight:700':''}"><td>${i+1}</td><td>${badge(z.t)}</td><td>${z.p}</td><td>${z.w}</td><td>${z.l}</td><td><b>${z.pts}</b></td><td>${(z.nrr>=0?'+':'')+z.nrr.toFixed(3)}</td></tr>`).join('')}</tbody></table><p class="note">Top 4 go to the playoffs.</p>`
+   seaTab==='table'?`<div class="scroll"><table><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>Pts</th><th>NRR</th><th>Home</th><th>Away</th></tr></thead><tbody>${tab.map((z,i)=>`<tr style="${i===3?'border-bottom:3px solid var(--acc)':''}${z.t.human?';font-weight:700':''}"><td>${i+1}</td><td>${badge(z.t)}</td><td>${z.p}</td><td>${z.w}</td><td>${z.l}</td><td><b>${z.pts}</b></td><td>${(z.nrr>=0?'+':'')+z.nrr.toFixed(3)}</td><td>${z.hw}-${z.hl}</td><td>${z.aw}-${z.al}</td></tr>`).join('')}</tbody></table></div><p class="note">Top 4 go to the playoffs. Each team plays 7 games at its home ground and 7 away; the playoffs are at a neutral venue.</p>`
    :seaTab==='caps'?`<div class="cards"><div class="tc"><header style="background:#f58220;color:#111"><b>Orange Cap</b><span>runs</span></header><ul>${orange.map(z=>`<li><span>${esc(z.p.n)} <span class="mut">· ${z.t.id}</span></span><b>${z.r}</b></li>`).join('')||'<li class="mut">No matches yet</li>'}</ul></div>
      <div class="tc"><header style="background:#6a1b9a;color:#fff"><b>Purple Cap</b><span>wickets</span></header><ul>${purple.map(z=>`<li><span>${esc(z.p.n)} <span class="mut">· ${z.t.id}</span></span><b>${z.w}</b></li>`).join('')||'<li class="mut">No matches yet</li>'}</ul></div></div>`
    :`<div class="cards">${(seaTab==='mine'&&mine?shown.filter(m=>m.inn.some(I=>I.t===mine)):shown).slice().reverse().map(m=>matchCard(m,false)).join('')||'<p class="mut">No matches played yet.</p>'}</div>`
@@ -1170,6 +1258,8 @@ function hostPeers(ch){
     if(!tid)continue;
     const t=tm(tid),st=(seen[nm]=seen[nm]||{});
     if(S.phase==='pre'&&S.start==='ret'&&S.ret&&Array.isArray(pr.ret)){const arr=[...new Set(pr.ret.map(Number))].filter(id=>P[id]&&P[id].t===tid);if(JSON.stringify(arr)!==JSON.stringify(S.ret[tid]||[])&&retCheck(arr).ok){S.ret[tid]=arr;changed=true;if(screen==='ret')retention()}}
+    if(S.phase==='done'&&S.season&&!S.season.started&&pr.xi&&Array.isArray(pr.xi.xi)){const pk={xi:pr.xi.xi.map(Number).filter(id=>t.squad.some(q=>q.pid===id)),imp:Number.isInteger(pr.xi.imp)&&t.squad.some(q=>q.pid===pr.xi.imp)?pr.xi.imp:null};
+      if(JSON.stringify(pk)!==JSON.stringify(S.season.sel[tid])&&xiCheck(t,pk.xi,pk.imp).ok){S.season.sel[tid]=pk;changed=true;if(screen==='xilobby')xiLobby()}}
     if(S.phase==='pre'&&S.start==='draft'&&S.draft&&pr.dp&&pr.dp.i===S.draft.i&&S.draft.order[S.draft.i]===tid){const pid=+pr.dp.pid;if(P[pid]&&!owned().has(pid)){draftPick(t,pid);continue}}
     if(L&&!L.done&&screen==='auction'&&!paused){
       if(pr.tie&&pr.tie.q===L.seq)joinTie(t);
@@ -1239,8 +1329,9 @@ const cOS=r=>cPids(r).filter(id=>isOS(P[id])).length;
 const cCan=(r,amt,p)=>(!CS.cfg.cap||amt<=CS.cfg.cap)&&cLen(r)<CS.cfg.max&&!(isOS(p)&&cOS(r)>=CS.cfg.os)&&amt<=r[2];
 const myTeam=()=>CS&&me?Object.keys(CS.seats||{}).find(k=>CS.seats[k]===me.name):null;
 function clientUpdate(force){
-  if(screen!=='client'&&screen!=='results'||!CN)return;
+  if(!CN||!['client','results','xi','season'].includes(screen))return;
   const h=CN.peers().find(p=>p.presence&&p.presence.host&&p.presence.s&&p.presence.s.code===me.code);
+  if(!h&&screen!=='client')return;
   if(!h){CS=null;if(cv!=='wait'){cv='wait';screen='client';app(`<div class="turf"><div class="wrap bar"><b>Room ${esc(me.code)}</b><button data-a="cleave">Leave</button></div>
     <div class="wrap stage"><h2 style="font-size:48px">Looking for the host…</h2><p>Connecting to room ${esc(me.code)}. This reconnects by itself, so you don't need to reload. If it takes more than 20 seconds, ask the host to keep the game open on screen, or switch between Wi-Fi and mobile data.</p></div></div>`)}return}
   const s=h.presence.s,prev=CS;CS=s;
@@ -1255,7 +1346,9 @@ function clientUpdate(force){
   else if(s.ph==='pre'&&s.start!=='draft')cRet(true);
   else if(s.ph==='ready')cReady(true);
   else if(s.ph==='pre'&&s.start==='draft')cDraftHead();
-  else if(s.ph==='done'&&s.season&&S&&(!S.season||S.season.seed!==s.season.seed)){S.season=s.season;saveHistSeason();toast('The host started the 2027 season');if(screen==='results')results(true)}
+  else if(s.ph==='done'&&s.season&&S&&JSON.stringify(S.season)!==JSON.stringify(s.season)){const was=S.season;S.season=JSON.parse(JSON.stringify(s.season));saveHistSeason();
+    if(s.season.started&&!(was&&was.started)){toast('The host started the 2027 season');if(screen==='results'||screen==='xi')openSeason()}
+    else if(!s.season.started&&!was){toast('Pick your playing XI for the season');if(screen==='results'&&myTeam())startSeason();else if(screen==='results')results(true)}}
 }
 const cFree=()=>{const s=CS;if(!s||myTeam()||s.ph==='done')return '';const fr=s.t.filter(r=>!r[4]&&!(s.seats||{})[r[0]]);return fr.length?`<div style="padding:10px 0"><p class="lab" style="margin:0 0 6px">Take a computer team and play</p><div class="chips">${fr.map(r=>`<button class="chip" data-a="cwant" data-t="${r[0]}">${r[0]}</button>`).join('')}</div>${me.want?'<p class="note">Asking the host…</p>':''}</div>`:''};
 const cBar=()=>`<div class="wrap bar"><b>${esc(CS.name)}</b><span>${esc(CS.code)} · ${esc(me.name)}${myTeam()?' · '+myTeam():' · watching'}</span>${sndBtn()}<button data-a="cleave">Leave</button></div>`;
@@ -1347,7 +1440,7 @@ function cResults(){
   S={name:s.name,code:s.code,mode:s.mode,cfg:s.cfg,online:false,phase:'done',log:[],
     teams:s.t.map(r=>({...TM[r[0]],human:!!r[4],owner:r[1],purse:r[2],squad:(Array.isArray(r[3])?r[3]:[]).map(x=>Array.isArray(x)?{pid:x[0],price:x[1],tag:x[2]||''}:{pid:x,price:0,tag:''})}))};
   S.teams.forEach(t=>t.squad.forEach(q=>S.log.push({pid:q.pid,team:t.id,price:q.price})));
-  if(s.season)S.season=s.season;
+  if(s.season)S.season=JSON.parse(JSON.stringify(s.season));
   results();screen='results';
 }
 let rmReady=false,bootA=null;
@@ -1409,6 +1502,12 @@ document.addEventListener('click',e=>{
   if(a==='snd')return toggleSound();
   if(a==='card')return shareCard();
   if(a==='season')return startSeason();
+  if(a==='xit')return xiToggle(+b.dataset.p);
+  if(a==='xiimp'){XS.imp=XS.imp===+b.dataset.p?null:+b.dataset.p;return xiScreen(XS.tid,XS.remote)}
+  if(a==='xisug'){const t=tm(XS.tid),xi=analyse(t).xi;XS.xi=xi.map(p=>p.id);XS.imp=autoImpact(t,xi)||null;return xiScreen(XS.tid,XS.remote)}
+  if(a==='xiok')return xiConfirm();
+  if(a==='xistart')return beginSeason();
+  if(a==='xiback'){XS=null;return results(true)}
   if(a==='splay'){seaPlay(!seaTimer);return seaRender(true)}
   if(a==='sstep'){seaPlay(false);return seaStep()}
   if(a==='sspeed'){seaSpeed=seaSpeed===1?3:1;if(seaTimer)seaPlay(true);return seaRender(true)}
@@ -1416,7 +1515,7 @@ document.addEventListener('click',e=>{
   if(a==='stab'){seaTab=v;return seaRender(true)}
   if(a==='smatch'){seaOpen=+b.dataset.n;return seaRender(true)}
   if(a==='scclose'){seaOpen=null;return seaRender(true)}
-  if(a==='sback'){seaPlay(false);return results(true)}
+  if(a==='sback'){seaPlay(false);XS=null;return results(true)}
   if(a==='cshare')return doShareCard();
   if(a==='cdl')return dlCard();
   if(a==='cclose'){$('#cardm')?.remove();return}
