@@ -443,6 +443,7 @@ function home(){
   <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="big" data-a="new">Create room</button><button data-a="join" style="min-height:52px;font-size:18px">Join online room</button></div></div>${PADDLE}</div></header>
   <section class="wrap sec">${rooms.length?`<h2>Saved rooms</h2>`+rooms.map(r=>`<div class="room"><div><b>${esc(r.name)}</b><span>${esc(r.code)} · ${r.mode==='mega'?'Mega':'Mini'} auction · ${esc(phaseLabel(r))}</span></div>
   <button data-a="resume" data-c="${esc(r.code)}">Open</button><button data-a="del" data-c="${esc(r.code)}">Delete</button></div>`).join(''):`<p class="mut">Rooms you create are saved in this browser so you can pick up where you left off.</p>`}
+  ${histSection()}
   <p class="note">Player list, 2026 teams and ratings are a game snapshot, not official IPL data.</p></section>`);
 }
 
@@ -864,16 +865,18 @@ function simSeason(rk){
 let resTeam=null,lastSim=null;
 function results(keep){
   screen='results';
+  if(!keep)saveHist(S.fromHist?null:(myTeam&&CS?myTeam():null)||((S.teams.find(t=>t.human&&!t.remote)||{}).id||null));
   const rk=S.teams.map(t=>({t,a:analyse(t),spent:S.cfg.purse-t.purse})).sort((x,y)=>y.a.rating-x.a.rating);
   const top=S.log.filter(x=>x.team).sort((a,b)=>b.price-a.price).slice(0,5);
   const mx=rk[0].a.rating||1,mn=Math.min(...rk.map(r=>r.a.rating))-3,pred=predictTable(rk);
   if(!resTeam||!rk.some(r=>r.t.id===resTeam))resTeam=(S.teams.find(t=>t.human)||rk[0].t).id;
   const sel=rk.find(r=>r.t.id===resTeam),st=sel.t,an=sel.a;
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b><span>${S.code}</span><button data-a="home">Rooms</button></div>
-  <div class="wrap stage" style="padding-top:6px"><p class="set">Auction complete</p><h2 style="font-size:clamp(40px,9vw,64px)">${esc(rk[0].t.name)} built the strongest squad</h2>
+  <div class="wrap stage" style="padding-top:6px"><p class="set">${S.fromHist?'Past auction':'Auction complete'}</p><h2 style="font-size:clamp(40px,9vw,64px)">${esc(rk[0].t.name)} built the strongest squad</h2>
   <p style="margin:4px 0 0">Team rating ${rk[0].a.rating} · ${S.log.filter(x=>x.team).length} players sold for ${money(S.log.reduce((a,x)=>a+x.price,0))}</p>
   <div class="rank">${rk.map(r=>`<div>${badge(r.t)}<span><i style="width:${Math.max(4,(r.a.rating-mn)/(mx-mn)*100)}%;background:${r.t.bg};outline:1px solid rgba(255,255,255,.4)"></i></span><b>${r.a.rating}</b></div>`).join('')}</div></div></div>
-  <section class="wrap sec"><h2>Squad analysis</h2><div class="chips" style="margin-bottom:12px">${rk.map(r=>`<button class="chip" data-a="rteam" data-t="${r.t.id}" style="${r.t.id===resTeam?`background:${r.t.bg};color:${r.t.fg};border-color:${r.t.bg}`:''}">${r.t.id}</button>`).join('')}</div>
+  <section class="wrap sec"><h2>Awards</h2>${awardsHTML(awards())}
+  <h2 style="margin-top:24px">Squad analysis</h2><div class="chips" style="margin-bottom:12px">${rk.map(r=>`<button class="chip" data-a="rteam" data-t="${r.t.id}" style="${r.t.id===resTeam?`background:${r.t.bg};color:${r.t.fg};border-color:${r.t.bg}`:''}">${r.t.id}</button>`).join('')}</div>
   <div class="cards"><div class="tc"><header style="background:${st.bg};color:${st.fg}"><b>Best XI · ${esc(st.name)}</b><span>${an.rating}</span></header>
    <ul>${an.xi.map((p,i)=>`<li><span>${i+1}. ${esc(p.n)} <span class="mut">· ${ROLE[p.role]}${isOS(p)?' · OS':''}</span></span><span>${p.r}</span></li>`).join('')||'<li class="mut">No players</li>'}</ul>
    ${an.bench.length?`<p class="note" style="padding:0 14px 12px;margin:0">Bench: ${an.bench.map(p=>esc(p.n)).join(', ')}</p>`:''}</div>
@@ -887,7 +890,7 @@ function results(keep){
   <h2 style="margin-top:24px">Squads</h2><div class="cards">${rk.map(({t,a,spent})=>`<div class="tc"><header style="background:${t.bg};color:${t.fg}"><b>${esc(t.name)}</b><span>${a.rating}</span></header>
   <div style="padding:8px 14px 0;font-size:14px" class="mut">${t.human?esc(t.owner||'You'):'Computer'} · spent ${money(spent)} · left ${money(t.purse)} · ${t.squad.length} players · OS ${osCount(t)}</div>
   <ul>${t.squad.map(s=>`<li><span>${esc(P[s.pid].n)} <span class="mut">· ${ROLE[P[s.pid].role]}${s.tag?' · '+s.tag:''}</span></span><span>${money(s.price)}</span></li>`).join('')||'<li class="mut">No players</li>'}</ul></div>`).join('')}</div>
-  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:20px"><button class="big" data-a="copy">Copy summary</button><button data-a="new">New room</button></div></section>`,!!keep);
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:20px"><button class="big" data-a="card">Share result card</button><button data-a="copy">Copy summary</button><button data-a="new">New room</button></div></section>`,!!keep);
 }
 function simHTML(r){
   const T=id=>tm(id)||TM[id],ch=T(r.champ);
@@ -896,9 +899,81 @@ function simHTML(r){
   <div style="display:grid;gap:6px;margin-top:12px">${r.po.map(([n,a,b,w])=>`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px"><b style="min-width:100px">${n}</b>${badge(T(a))} v ${badge(T(b))}<span class="mut">→ ${esc(T(w).id)} win</span></div>`).join('')}</div></div></div>`;
 }
 
+/* ---------- Auction history, awards, result card ---------- */
+const HKEY='ipl27history';
+const loadHist=()=>{try{return JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){return []}};
+function saveHist(mine){
+  if(!S||S.fromHist)return;
+  try{const h=loadHist().filter(x=>x.code!==S.code);
+    h.unshift({code:S.code,name:S.name,mode:S.mode,ts:Date.now(),mine:mine||null,
+      cfg:{purse:S.cfg.purse,min:S.cfg.min,max:S.cfg.max,os:S.cfg.os,cap:S.cfg.cap||0,rtm:S.cfg.rtm||0,timer:S.cfg.timer},
+      teams:S.teams.map(t=>({id:t.id,owner:t.owner||'',human:!!t.human,purse:t.purse,squad:t.squad.map(s=>[s.pid,s.price,s.tag||''])}))});
+    localStorage.setItem(HKEY,JSON.stringify(h.slice(0,20)))}catch(e){}
+}
+function openHist(code){
+  const h=loadHist().find(x=>x.code===code);if(!h)return home();
+  S={name:h.name,code:h.code,mode:h.mode,cfg:h.cfg,online:false,phase:'done',fromHist:true,log:[],
+    teams:h.teams.map(r=>({...TM[r.id],human:r.human,owner:r.owner,purse:r.purse,squad:r.squad.filter(x=>P[x[0]]).map(x=>({pid:x[0],price:x[1],tag:x[2]}))}))};
+  S.teams.forEach(t=>t.squad.forEach(q=>S.log.push({pid:q.pid,team:t.id,price:q.price,how:q.tag==='RTM'?'RTM':''})));
+  resTeam=h.mine&&TM[h.mine]?h.mine:null;lastSim=null;results();
+}
+const fairV=p=>30*Math.exp((p.r-60)*.12);
+function awards(){
+  const sold=[];S.teams.forEach(t=>t.squad.forEach(s=>{if(s.price>0&&s.tag!=='Retained'&&s.tag!=='Drafted')sold.push({p:P[s.pid],t,price:s.price,tag:s.tag})}));
+  if(!sold.length)return [];
+  const A=[],spentAt=t=>t.squad.filter(s=>s.tag!=='Retained'&&s.tag!=='Drafted').reduce((a,s)=>a+s.price,0);
+  const big=sold.slice().sort((a,b)=>b.price-a.price)[0];A.push(['Most expensive buy',big.p.n,big.t,money(big.price)]);
+  const steal=sold.filter(x=>x.p.r>=78).sort((a,b)=>fairV(b.p)/b.price-fairV(a.p)/a.price)[0];
+  if(steal)A.push(['Steal of the auction',steal.p.n,steal.t,`${money(steal.price)} for a ${steal.p.r}-rated ${ROLE[steal.p.role].toLowerCase()}`]);
+  const gam=sold.filter(x=>x.price>=200&&x!==big).sort((a,b)=>b.price/fairV(b.p)-a.price/fairV(a.p))[0];
+  if(gam)A.push(['Biggest gamble',gam.p.n,gam.t,`${money(gam.price)} for a ${gam.p.r}-rated player`]);
+  const sp=S.teams.slice().sort((a,b)=>spentAt(b)-spentAt(a))[0];A.push(['Biggest spender',sp.name,sp,`${money(spentAt(sp))} at the auction`]);
+  const val=S.teams.map(t=>({t,r:analyse(t).rating,c:Math.max(100,S.cfg.purse-t.purse)})).sort((a,b)=>b.r/b.c-a.r/a.c)[0];
+  A.push(['Smartest auction',val.t.name,val.t,`Rating ${val.r} for ${money(S.cfg.purse-val.t.purse)}`]);
+  const left=S.teams.slice().sort((a,b)=>b.purse-a.purse)[0];A.push(['Most money left',left.name,left,`${money(left.purse)} unspent`]);
+  const rt=S.teams.map(t=>({t,n:t.squad.filter(s=>s.tag==='RTM').length})).sort((a,b)=>b.n-a.n)[0];
+  if(rt.n)A.push(['RTM king',rt.t.name,rt.t,`${rt.n} player${rt.n>1?'s':''} matched back`]);
+  const os=sold.filter(x=>isOS(x.p)&&x!==big).sort((a,b)=>b.price-a.price)[0];if(os)A.push(['Top overseas buy',os.p.n,os.t,money(os.price)]);
+  return A;
+}
+const awardsHTML=A=>A.length?`<div class="cards">${A.map(([k,who,t,why])=>`<div class="tc" style="border-left:6px solid ${t.bg}"><div style="padding:12px 14px"><p class="note" style="margin:0">${k}</p><p style="margin:2px 0;font-family:Teko,sans-serif;font-size:28px;line-height:1.05">${esc(who)}</p><p style="margin:0;font-size:14px">${badge(t)} <span class="mut">${esc(why)}</span></p></div></div>`).join('')}</div>`:'<p class="mut">No players were bought.</p>';
+function cardCanvas(){
+  const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');if(!x)return null;
+  const rk=S.teams.map(t=>({t,a:analyse(t)})).sort((p,q)=>q.a.rating-p.a.rating),sel=rk.find(r=>r.t.id===resTeam)||rk[0],t=sel.t,A=awards().slice(0,4);
+  for(let i=0;i<1080;i+=120){x.fillStyle=(i/120)%2?'#125639':'#0f4a33';x.fillRect(i,0,120,1350)}
+  const F=(sz,w)=>`${w||600} ${sz}px Teko, Impact, "Arial Narrow", sans-serif`,T=(s,X,Y,sz,col,w)=>{x.font=F(sz,w);x.fillStyle=col||'#f7f5ee';x.fillText(s,X,Y)};
+  T('IPL 2027 AUCTION',70,110,64);x.font='500 30px Inter, Arial, sans-serif';x.fillStyle='rgba(247,245,238,.85)';x.fillText(`${S.name} · ${S.mode==='mega'?'Mega':'Mini'} auction · room ${S.code}`,70,155);
+  x.fillStyle=t.bg;x.fillRect(70,195,940,150);T(t.name,100,280,64,t.fg);x.font='600 30px Inter, Arial, sans-serif';x.fillStyle=t.fg;x.fillText(`${t.owner?t.owner+' · ':''}Team rating ${sel.a.rating} · #${rk.indexOf(sel)+1} of 10`,100,325);
+  const buys=t.squad.slice().sort((a,b)=>b.price-a.price).slice(0,7);
+  x.font='600 34px Inter, Arial, sans-serif';buys.forEach((s,i)=>{const y=410+i*56;x.fillStyle='#f7f5ee';x.fillText(P[s.pid].n+(s.tag?` (${s.tag})`:''),90,y);x.textAlign='right';x.fillText(money(s.price),990,y);x.textAlign='left'});
+  T('AWARDS',70,850,52);x.font='500 30px Inter, Arial, sans-serif';
+  A.forEach(([k,who,tt,why],i)=>{const y=905+i*95;x.fillStyle=tt.bg;x.fillRect(70,y-38,12,78);x.fillStyle='rgba(247,245,238,.75)';x.fillText(k,100,y-8);x.font='600 34px Inter, Arial, sans-serif';x.fillStyle='#f7f5ee';x.fillText(`${who} · ${tt.id}`,100,y+30);x.font='500 30px Inter, Arial, sans-serif'});
+  x.fillStyle='rgba(247,245,238,.7)';x.fillText(`Strongest squad: ${rk[0].t.name} (${rk[0].a.rating})`,70,1300);
+  return c;
+}
+async function shareCard(){
+  try{if(document.fonts&&document.fonts.load)await Promise.all([document.fonts.load('600 40px Teko'),document.fonts.load('600 30px Inter')])}catch(e){}
+  const c=cardCanvas();if(!c){copySum();return}
+  const url=c.toDataURL('image/png');let file=null;
+  try{const blob=await new Promise(r=>c.toBlob(r,'image/png'));file=new File([blob],'ipl-2027-auction.png',{type:'image/png'})}catch(e){}
+  const canShare=!!(file&&navigator.canShare&&(()=>{try{return navigator.canShare({files:[file]})}catch(e){return false}})());
+  document.querySelector('#cardm')?.remove();
+  document.body.insertAdjacentHTML('beforeend',`<div class="pause" id="cardm" style="overflow:auto;padding:16px;background:rgba(0,0,0,.9)"><div style="max-width:420px;width:100%">
+   <img src="${url}" alt="Auction result card" style="width:100%;border-radius:12px;display:block">
+   <p style="margin:10px 0">Press and hold the image to save it, or use the buttons.</p>
+   <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${canShare?'<button class="big" data-a="cshare">Share</button>':''}<a class="big" href="${url}" download="ipl-2027-auction.png" style="display:inline-flex;align-items:center;border-radius:10px;text-decoration:none;font-weight:600">Download</a><button data-a="cclose" style="min-height:52px">Close</button></div></div></div>`);
+  window.__cardFile=file;
+}
+async function doShareCard(){try{await navigator.share({files:[window.__cardFile],title:'IPL 2027 auction'})}catch(e){if(!e||e.name!=='AbortError')toast('Sharing was blocked here. Press and hold the image to save it.')}}
+function histSection(){
+  const h=loadHist();if(!h.length)return '';
+  return `<h2 style="margin-top:28px">Past auctions</h2>${h.map(x=>{const date=new Date(x.ts).toLocaleDateString(undefined,{day:'numeric',month:'short'}),mine=x.teams.find(t=>t.id===x.mine);
+    return `<div class="room"><div><b>${esc(x.name)}</b><span>${esc(date)} · ${x.mode==='mega'?'Mega':'Mini'} · ${esc(x.code)}${mine?` · you were ${esc(mine.id)}`:''}</span></div><button data-a="hview" data-c="${esc(x.code)}">View</button><button data-a="hdel" data-c="${esc(x.code)}">Delete</button></div>`}).join('')}`;
+}
+
 function copySum(){
   const txt=`${S.name} (${S.code}) · IPL 2027 ${S.mode} auction\n\n`+S.teams.map(t=>`${t.id} · rating ${analyse(t).rating} · left ${money(t.purse)}\n`+t.squad.map(s=>`  ${P[s.pid].n} ${money(s.price)}${s.tag?' ('+s.tag+')':''}`).join('\n')).join('\n\n');
-  navigator.clipboard.writeText(txt).then(()=>toast('Summary copied'),()=>toast('Copy was blocked here'));
+  try{navigator.clipboard.writeText(txt).then(()=>toast('Summary copied'),()=>toast('Copy was blocked here'))}catch(e){toast('Copy was blocked here')}
 }
 
 /* ---------- Online: host ---------- */
@@ -1187,6 +1262,11 @@ document.addEventListener('click',e=>{
   if(a==='end'){if(armed!=='end'){armed='end';b.textContent='Tap to confirm';setTimeout(()=>{armed=null;const x=$('#endb');if(x)x.textContent='End'},3000);return}armed=null;return finish()}
   if(a==='copy')return copySum();
   if(a==='snd')return toggleSound();
+  if(a==='card')return shareCard();
+  if(a==='cshare')return doShareCard();
+  if(a==='cclose'){$('#cardm')?.remove();return}
+  if(a==='hview')return openHist(b.dataset.c);
+  if(a==='hdel'){if(armed!=='h'+b.dataset.c){armed='h'+b.dataset.c;b.textContent='Tap again';return}armed=null;try{localStorage.setItem(HKEY,JSON.stringify(loadHist().filter(x=>x.code!==b.dataset.c)))}catch(e){}return home()}
   if(a==='rteam'){resTeam=tid;return results(true)}
   if(a==='sim'){const rk=S.teams.map(t=>({t,a:analyse(t)}));lastSim=simSeason(rk);const ch=tm(lastSim.champ);drama.sold&&SFX.cheer();say(`${ch.name} win the 2027 title!`,true);confetti([ch.bg,ch.fg,'#fff']);results(true);const so=$('#simout');if(so)so.scrollIntoView({block:'start'});return}
 });

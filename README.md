@@ -10,6 +10,7 @@ A browser game for running an IPL 2027 player auction with friends, live, each o
 - **Auction drama**: an auctioneer voice calls each player, every bid, "going once, going twice" and SOLD, with bid sounds, a hammer, and confetti for big buys and RTM steals. A Sound on/off button sits in the top bar.
 - **Real IPL 2026 stats** on each player card for the season's top 16 run-scorers and top 17 wicket-takers (Orange and Purple Cap included).
 - **Squad analysis**: Best XI (max 4 overseas, a keeper, 5 bowling options), role balance, team rating, a predicted points table, and a **Simulate the 2027 season** button with playoffs and a champion.
+- **Awards and history**: Steal of the auction, Most expensive buy, Biggest gamble, Biggest spender, Smartest auction, RTM king and more. Every finished auction is saved under **Past auctions** on each phone, and **Share result card** makes an image of your squad and the awards for WhatsApp or Instagram.
 - **Same-device mode**: pass one phone around instead.
 
 ## Play
