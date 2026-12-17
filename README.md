@@ -13,6 +13,7 @@ A browser game for running an IPL 2027 player auction with friends, live, each o
 - **Trade window**: after the auction, swap players and cash with other teams. Computer teams accept only for more value; friends accept or reject on their own phones. Closes when the season starts.
 - **Injuries, form and captains**: players' form rises and falls with their performances, injuries keep players out for 1–4 matches (bench players step in), captains get a small boost, and a news feed and season highlights cover it all.
 - **Awards and history**: Steal of the auction, Most expensive buy, Biggest gamble, Biggest spender, Smartest auction, RTM king and more. Every finished auction is saved under **Past auctions** on each phone, and **Share result card** makes an image of your squad and the awards for WhatsApp or Instagram.
+- **Any number of teams**: set each franchise to You, Computer or Off. Play a full 10-team auction or a 2–9 team league with just your friends; the draft, trades and the season adjust (14 league games per team, playoffs for 4+ teams, a final for 2–3).
 - **Same-device mode**: pass one phone around instead.
 
 ## Play

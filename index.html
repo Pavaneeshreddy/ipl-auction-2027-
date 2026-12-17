@@ -452,7 +452,7 @@ function home(){
 }
 
 /* ---------- Setup ---------- */
-function newSetup(){SU={name:'Friday night auction',play:'local',mode:'mega',start:'ret',humans:{RCB:'Player 1'},cfg:{...MODES.mega},timer:10};setup()}
+function newSetup(){SU={name:'Friday night auction',play:'local',mode:'mega',start:'ret',humans:{RCB:'Player 1'},off:{},cfg:{...MODES.mega},timer:10};setup()}
 function retRuleText(mode,cfg){return mode==='mega'
   ?`Keep up to ${cfg.maxRet} players from your 2026 squad: at most 5 capped and 2 uncapped. Capped players cost ₹18, 14, 11, 18 and 14 Cr (best player first), uncapped ₹4 Cr.${cfg.rtm?' Every slot you leave unused becomes a Right to Match (RTM) card for the auction.':''}`
   :`Keep up to ${cfg.maxRet} of your 2026 players at their contract price. Everyone else goes into the auction. There's no RTM in a mini auction, and overseas players are paid at most ₹18 Cr.`}
@@ -471,8 +471,12 @@ function setup(){
    <button data-a="start" data-v="ret" class="${SU.start==='ret'?'on':''}">${mega?'Retentions + RTM':'Keep squads'}<small>${mega?'IPL rules: up to 6 from your 2026 squad, slab prices, unused slots become RTM cards':'Keep up to '+(c.maxRet||15)+' of your 2026 players at contract prices'}</small></button>
    <button data-a="start" data-v="draft" class="${SU.start==='draft'?'on':''}">Draft<small>Snake draft from the whole pool, 1–6 rounds, retention slab prices</small></button>
    <button data-a="start" data-v="none" class="${SU.start==='none'?'on':''}">Fresh start<small>Every team starts empty${mega&&+c.rtm?' (6 RTM cards each)':''}</small></button></div></div>
-  <div class="field"><span class="lab">Teams you'll control${SU.play==='online'?' on this device':''}</span><p class="note" style="margin-top:0">Tap to toggle. ${SU.play==='online'?'Friends claim their own teams when they join. Teams nobody takes are played by the computer.':'Untapped teams are played by the computer. Pick none to just watch.'}</p>
-   <div class="chips">${TEAMS.map(([id,,bg,fg])=>`<button class="chip" data-a="hum" data-t="${id}" style="${SU.humans[id]!==undefined?`background:${bg};color:${fg};border-color:${bg}`:''}">${id}</button>`).join('')}</div></div>
+  <div class="field"><span class="lab">Teams in this room</span><p class="note" style="margin-top:0">Set each team to You (played on this device), Computer${SU.play==='online'?' (friends can take these when they join)':''} or Off (not in the game). Fewer people? Turn teams off for a smaller league. At least 2 teams must play.</p>
+   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px"><button data-a="tmall" data-v="cpu">All computer</button><button data-a="tmall" data-v="offcpu">Turn off computer teams</button><button data-a="tmall" data-v="on">All teams on</button></div>
+   <div style="display:grid;gap:6px">${TEAMS.map(([id,name,bg,fg])=>{const st=SU.off[id]?'off':SU.humans[id]!==undefined?'you':'cpu';
+    return `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;opacity:${st==='off'?.55:1}"><span class="badge" style="background:${bg};color:${fg}">${id}</span><span style="flex:1 1 140px;font-size:14px">${name}</span>
+    ${[['you',SU.play==='online'?'You (host)':'You'],['cpu',SU.play==='online'?'Computer / friend':'Computer'],['off','Off']].map(([v,l])=>`<button data-a="tmset" data-t="${id}" data-v="${v}" style="min-height:40px;padding:0 10px;${st===v?(v==='off'?'background:var(--ink);color:var(--bg);border-color:var(--ink)':`background:${bg};color:${fg};border-color:${bg}`):''}">${l}</button>`).join('')}</div>`}).join('')}</div>
+   <p class="note">${TEAMS.filter(t=>!SU.off[t[0]]).length} teams playing</p></div>
   ${hs.length?`<div class="field"><span class="lab">Owner names</span><div class="grid2">${hs.map(id=>`<div><label class="note" for="o${id}">${id}</label><input id="o${id}" type="text" data-f="own" data-t="${id}" value="${esc(SU.humans[id])}" maxlength="18" class="search"></div>`).join('')}</div></div>`:''}
   <div class="field"><span class="lab">Rules</span><div class="grid2">
    ${[['purse','Purse (₹ Cr)'],['min','Min squad'],['max','Max squad'],['os','Max overseas'],['maxRet',mega?'Retentions + RTM (max 6)':'Max players kept'],['cap','Max bid on one player (₹ Cr, 0 = no limit)'],...(SU.start==='draft'?[['rounds','Draft rounds (1–6)']]:[])].map(([k,l])=>`<div><label class="note" for="c${k}">${l}</label><input id="c${k}" class="search" type="number" inputmode="decimal" data-f="cfg" data-k="${k}" value="${esc(c[k])}"></div>`).join('')}
@@ -483,12 +487,13 @@ function setup(){
   <button class="big" data-a="create" style="width:100%;margin-top:8px">Create room</button></section>`);
 }
 function createRoom(){
+  if(TEAMS.filter(t=>!SU.off[t[0]]).length<2)return toast('At least 2 teams must play');
   const c=SU.cfg,cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));
   const purse=cl(c.purse,10,300)*100,min=Math.max(5,cl(c.min,5,25)),max=Math.max(min,cl(c.max,5,30)),os=cl(c.os,0,max);
   const maxRet=SU.mode==='mega'?cl(c.maxRet,0,6):cl(c.maxRet,0,max),cap=cl(c.cap,0,200)*100,rounds=Math.max(1,cl(c.rounds,1,6)),rtm=SU.mode==='mega'&&+c.rtm?1:0;
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<5;i++)code+=A[Math.floor(Math.random()*A.length)];
   S={code,name:SU.name.trim()||'IPL 2027 room',mode:SU.mode,start:SU.start,cfg:{purse,min,max,os,maxRet,cap,rounds,rtm,timer:+SU.timer,pool:MODES[SU.mode].pool},
-    teams:TEAMS.map(([id,name,bg,fg])=>({id,name,bg,fg,human:SU.humans[id]!==undefined,owner:(SU.humans[id]||'').trim(),purse,squad:[],aggr:rnd(.85,1.2)})),
+    teams:TEAMS.filter(([id])=>!SU.off[id]).map(([id,name,bg,fg])=>({id,name,bg,fg,human:SU.humans[id]!==undefined,owner:(SU.humans[id]||'').trim(),purse,squad:[],aggr:rnd(.85,1.2)})),
     phase:SU.play==='online'?'lobby':SU.start==='none'?'ready':'pre',online:SU.play==='online',seats:{},order:[],setOf:{},lot:0,unsold:[],accel:false,log:[],ret:{},ts:Date.now()};
   if(S.start==='draft'&&!S.online)draftInit();
   save();active({role:'host',code});keepAwake();toast(`Room ${code} created`);route();
@@ -557,8 +562,8 @@ function lockRet(){
 
 /* ---------- Draft ---------- */
 let dq='';
-function draftInit(){const R=S.cfg.rounds||1,ids=shuffle(TEAMS.map(t=>t[0])),order=[];for(let r=0;r<R;r++)order.push(...(r%2?ids.slice().reverse():ids));S.draft={order,i:0,log:[]}}
-function draftLog(d){const b=Math.floor(d.i/10)*10;return d.order.slice(b,b+10).map((id,k)=>{const idx=b+k,pk=d.log.find(x=>x[2]===idx);return `${idx===d.i?'<b>':''}${id}${pk?': '+esc(P[pk[1]].n):''}${idx===d.i?'</b>':''}`}).join(' · ')}
+function draftInit(){const R=S.cfg.rounds||1,ids=shuffle(S.teams.map(t=>t.id)),order=[];for(let r=0;r<R;r++)order.push(...(r%2?ids.slice().reverse():ids));S.draft={order,i:0,log:[],n:ids.length}}
+function draftLog(d){const N=d.n||10,b=Math.floor(d.i/N)*N;return d.order.slice(b,b+N).map((id,k)=>{const idx=b+k,pk=d.log.find(x=>x[2]===idx);return `${idx===d.i?'<b>':''}${id}${pk?': '+esc(P[pk[1]].n):''}${idx===d.i?'</b>':''}`}).join(' · ')}
 const draftedOf=(d,tid)=>d.log.filter(x=>x[0]===tid).map(x=>P[x[1]]);
 const draftCostOf=(d,tid,p)=>isCapped(p)?(SLABS[draftedOf(d,tid).filter(isCapped).length]||1400):400;
 function draftOkOf(d,tid,p,purse,len,os,cfg){const dr=draftedOf(d,tid),cap=dr.filter(isCapped).length;if(isCapped(p)?cap>=5:dr.length-cap>=2)return false;if(isOS(p)&&os>=cfg.os)return false;return draftCostOf(d,tid,p)<=purse}
@@ -566,9 +571,9 @@ const draftOk=(t,p)=>draftOkOf(S.draft,t.id,p,t.purse,t.squad.length,osCount(t),
 function draftScreen(){
   screen='draft';const d=S.draft;
   if(d.i>=d.order.length){S.phase='ready';delete S.draft;rtmInit();save();return ready()}
-  const t=tm(d.order[d.i]),R=d.order.length/10;
+  const t=tm(d.order[d.i]),R=d.order.length/(d.n||10);
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · Draft</b><span>${S.code}</span><button data-a="home">Rooms</button></div>
-  <div class="wrap stage" style="padding-top:6px"><p class="set">Round ${Math.floor(d.i/10)+1} of ${R} · pick ${d.i%10+1} of 10 · snake order · capped ₹18, 14, 11, 18, 14 Cr, uncapped ₹4 Cr</p><h2 style="font-size:48px">${esc(t.id)} ${t.human?'on the clock':'is picking…'}</h2>
+  <div class="wrap stage" style="padding-top:6px"><p class="set">Round ${Math.floor(d.i/(d.n||10))+1} of ${R} · pick ${d.i%(d.n||10)+1} of ${d.n||10} · snake order · capped ₹18, 14, 11, 18, 14 Cr, uncapped ₹4 Cr</p><h2 style="font-size:48px">${esc(t.id)} ${t.human?'on the clock':'is picking…'}</h2>
   <p style="margin:0">${draftLog(d)}</p></div></div>
   <section class="wrap sec">${t.remote?`<p>Waiting for <b>${esc(t.owner)}</b> to pick on their device.</p><button data-a="dauto">Pick for them</button>`:t.human?`<input class="search" id="dq" type="search" placeholder="Search players" value="${esc(dq)}" aria-label="Search players"><div id="dlist"></div><button data-a="dskip" style="margin-top:10px">Skip this pick</button>`:'<p class="mut">Computer is choosing…</p>'}</section>`);
   if(t.remote){}
@@ -857,7 +862,7 @@ function analyse(t){
   return {xi,bench,rating,roles,gaps,os:sq.filter(isOS).length};
 }
 const winP=(a,b)=>1/(1+Math.exp(-(a-b)/2.2));
-function predictTable(rk){return rk.map(r=>({t:r.t,w:14/9*rk.filter(o=>o!==r).reduce((s,o)=>s+winP(r.a.rating,o.a.rating),0)})).map(x=>({...x,pts:Math.round(x.w*2)})).sort((a,b)=>b.pts-a.pts)}
+function predictTable(rk){return rk.map(r=>({t:r.t,w:14/Math.max(1,rk.length-1)*rk.filter(o=>o!==r).reduce((s,o)=>s+winP(r.a.rating,o.a.rating),0)})).map(x=>({...x,pts:Math.round(x.w*2)})).sort((a,b)=>b.pts-a.pts)}
 function simSeason(rk){
   const ids=rk.map(r=>r.t.id),R=Object.fromEntries(rk.map(r=>[r.t.id,r.a.rating])),rec=Object.fromEntries(ids.map(i=>[i,{w:0,l:0,nrr:0}]));
   const rounds=[],arr=shuffle(ids.slice());for(let k=0;k<9;k++){const rd=[];for(let i=0;i<5;i++)rd.push([arr[i],arr[9-i]]);rounds.push(rd);arr.splice(1,0,arr.pop())}
@@ -889,8 +894,8 @@ function results(keep){
   <div class="tc"><header><b>Role balance</b><span class="mut">${st.squad.length} players · ${an.os} overseas</span></header><div style="padding:6px 14px 14px">
    ${Object.keys(IDEAL).map(r=>{const n=an.roles[r],pct=Math.min(100,n/IDEAL[r]*100),low=n<Math.ceil(IDEAL[r]*.6);return `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:14px;margin:6px 0"><span>${ROLE[r]}s</span><span style="background:var(--line);border-radius:4px;height:12px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:${low?'var(--acc)':st.bg}"></i></span><b>${n}/${IDEAL[r]}</b></div>`}).join('')}
    <p class="note" style="margin:8px 0 0">${an.gaps.length?'Short on '+an.gaps.join(' and ')+'.':'Well balanced squad.'}</p></div></div></div>
-  <h2 style="margin-top:24px">Predicted points table</h2><p class="note" style="margin-top:0">Expected points over 14 league games from each team's rating. Top 4 make the playoffs.</p>
-  <table><thead><tr><th>#</th><th>Team</th><th>Rating</th><th>Pts</th></tr></thead><tbody>${pred.map((x,i)=>`<tr style="${i===3?'border-bottom:3px solid var(--acc)':''}"><td>${i+1}</td><td>${badge(x.t)}</td><td>${rk.find(r=>r.t===x.t).a.rating}</td><td><b>${x.pts}</b></td></tr>`).join('')}</tbody></table>
+  <h2 style="margin-top:24px">Predicted points table</h2><p class="note" style="margin-top:0">Expected points over 14 league games from each team's rating. ${pred.length>=4?'Top 4 make the playoffs.':'Top 2 meet in the final.'}</p>
+  <table><thead><tr><th>#</th><th>Team</th><th>Rating</th><th>Pts</th></tr></thead><tbody>${pred.map((x,i)=>`<tr style="${i===(pred.length>=4?3:1)?'border-bottom:3px solid var(--acc)':''}"><td>${i+1}</td><td>${badge(x.t)}</td><td>${rk.find(r=>r.t===x.t).a.rating}</td><td><b>${x.pts}</b></td></tr>`).join('')}</tbody></table>
   <div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="big" data-a="season">${S.season&&S.season.started?'Watch the 2027 season':S.season&&CN&&!loadRooms()[S.code]?'Pick your XI':'Play the 2027 season'}</button><span class="note">Every match is played automatically with full scorecards, the points table, caps and awards.${S.online?' Everyone in the room sees the same results.':''}</span></div>
   <h2 style="margin-top:24px">Biggest buys</h2><table><tbody>${top.map(x=>`<tr><td>${esc(P[x.pid].n)}</td><td>${badge(tm(x.team))}</td><td><b>${money(x.price)}</b></td></tr>`).join('')||'<tr><td class="mut">No sales</td></tr>'}</tbody></table>
   <h2 style="margin-top:24px">Squads</h2><div class="cards">${rk.map(({t,a,spent})=>`<div class="tc"><header style="background:${t.bg};color:${t.fg}"><b>${esc(t.name)}</b><span>${a.rating}</span></header>
@@ -951,7 +956,7 @@ function cardCanvas(){
   for(let i=0;i<1080;i+=120){x.fillStyle=(i/120)%2?'#125639':'#0f4a33';x.fillRect(i,0,120,1350)}
   const F=(sz,w)=>`${w||600} ${sz}px Teko, Impact, "Arial Narrow", sans-serif`,T=(s,X,Y,sz,col,w)=>{x.font=F(sz,w);x.fillStyle=col||'#f7f5ee';x.fillText(s,X,Y)};
   T('IPL 2027 AUCTION',70,110,64);x.font='500 30px Inter, Arial, sans-serif';x.fillStyle='rgba(247,245,238,.85)';x.fillText(`${S.name} · ${S.mode==='mega'?'Mega':'Mini'} auction · room ${S.code}`,70,155);
-  x.fillStyle=t.bg;x.fillRect(70,195,940,150);T(t.name,100,280,64,t.fg);x.font='600 30px Inter, Arial, sans-serif';x.fillStyle=t.fg;x.fillText(`${t.owner?t.owner+' · ':''}Team rating ${sel.a.rating} · #${rk.indexOf(sel)+1} of 10`,100,325);
+  x.fillStyle=t.bg;x.fillRect(70,195,940,150);T(t.name,100,280,64,t.fg);x.font='600 30px Inter, Arial, sans-serif';x.fillStyle=t.fg;x.fillText(`${t.owner?t.owner+' · ':''}Team rating ${sel.a.rating} · #${rk.indexOf(sel)+1} of ${rk.length}`,100,325);
   const buys=t.squad.slice().sort((a,b)=>b.price-a.price).slice(0,7);
   x.font='600 34px Inter, Arial, sans-serif';buys.forEach((s,i)=>{const y=410+i*56;x.fillStyle='#f7f5ee';x.fillText(P[s.pid].n+(s.tag?` (${s.tag})`:''),90,y);x.textAlign='right';x.fillText(money(s.price),990,y);x.textAlign='left'});
   T('AWARDS',70,850,52);x.font='500 30px Inter, Arial, sans-serif';
@@ -1079,16 +1084,23 @@ function playMatch(R,ta,tb,stage,no,home,st){
   const snap={};[ta,tb].forEach(t=>{snap[t.id]=t.squad.map(s=>[s.pid,Math.round((st.form.get(s.pid)||0)*10)/10,st.inj.get(s.pid)||0])});
   return {no,stage,home:home?home.id:null,venue:V.n,toss:`${tossW.id} won the toss and chose to ${tossW===bf?'bat':'bowl'}`,inn:[{t:bf,...i1},{t:cf,...i2}],imp:[bfS.note,cfS.note].filter(Boolean),win,res,potm:potm&&potm.p,news,snap};
 }
+function fixturesFor(ids){
+  const list=ids.slice();if(list.length%2)list.push(null);const n=list.length,rounds=[],arr=list.slice();
+  for(let k=0;k<n-1;k++){const rd=[];for(let i=0;i<n/2;i++){const a=arr[i],b=arr[n-1-i];if(a&&b)rd.push(k%2?[b,a]:[a,b])}rounds.push(rd);arr.splice(1,0,arr.pop())}
+  /* keep adding rounds until every team has 14 league games (odd leagues have a bye each round) */
+  const out=[],g=Object.fromEntries(ids.map(x=>[x,0]));let r=0;
+  while(Object.values(g).some(v=>v<14)&&r<60){const c=Math.floor(r/rounds.length),rd=rounds[r%rounds.length].filter(([a,b])=>g[a]<14&&g[b]<14);rd.forEach(([a,b])=>{g[a]++;g[b]++});out.push(c%2?rd.map(([a,b])=>[b,a]):rd);r++}
+  return out.flat();
+}
 function buildSeason(seed){
   const R=rng(seed),ids=S.teams.map(t=>t.id),st={form:new Map(),inj:new Map()};
   for(let i=ids.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
-  const rounds=[],arr=ids.slice();for(let k=0;k<9;k++){const rd=[];for(let i=0;i<5;i++)rd.push(k%2?[arr[9-i],arr[i]]:[arr[i],arr[9-i]]);rounds.push(rd);arr.splice(1,0,arr.pop())}
-  const fixtures=[...rounds,...rounds.slice(0,5).map(rd=>rd.map(([a,b])=>[b,a]))].flat();
-  const M=fixtures.map(([a,b],i)=>playMatch(R,tm(a),tm(b),'League',i+1,tm(a),st));
-  const tab=tableOf(M),[a,b,c,d]=tab.map(x=>x.t);
-  const q1=playMatch(R,a,b,'Qualifier 1',71,null,st),el=playMatch(R,c,d,'Eliminator',72,null,st),q1l=q1.win===a?b:a;
-  const q2=playMatch(R,q1l,el.win,'Qualifier 2',73,null,st),fin=playMatch(R,q1.win,q2.win,'Final',74,null,st);
-  return {seed,M:[...M,q1,el,q2,fin],champ:fin.win};
+  const M=fixturesFor(ids).map(([a,b],i)=>playMatch(R,tm(a),tm(b),'League',i+1,tm(a),st)),L0=M.length;
+  const tab=tableOf(M),T=tab.map(x=>x.t),po=[];
+  if(T.length>=4){const [a,b,c,d]=T;const q1=playMatch(R,a,b,'Qualifier 1',L0+1,null,st),el=playMatch(R,c,d,'Eliminator',L0+2,null,st),q1l=q1.win===a?b:a;
+    const q2=playMatch(R,q1l,el.win,'Qualifier 2',L0+3,null,st),fin=playMatch(R,q1.win,q2.win,'Final',L0+4,null,st);po.push(q1,el,q2,fin)}
+  else po.push(playMatch(R,T[0],T[1],'Final',L0+1,null,st));
+  return {seed,M:[...M,...po],champ:po[po.length-1].win,league:L0};
 }
 function highlights(ms){
   const H=[];let bestBat=null,bestBowl=null,hiTot=null,close=null,big=null;
@@ -1223,14 +1235,14 @@ function seaRender(keep){
     aw=`<h2 style="margin-top:20px">Season awards</h2>${awardsHTML(A.map(([k,z,why])=>[k,z.p.n,z.t,why]))}<h2 style="margin-top:20px">Season highlights</h2>${awardsHTML(highlights(shown))}`}
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · IPL 2027 season</b>${sndBtn()}<button data-a="sback">Back to results</button></div>
   <div class="wrap stage" style="padding-top:6px">
-   ${done?`<p class="set">Champions</p><h2 style="font-size:clamp(44px,10vw,80px)">${esc(ch.name)} win IPL 2027</h2>`:`<p class="set">${nm?(nm.stage==='League'?`League · match ${nm.no} of 70 next`:nm.stage+' next'):''}</p><h2 style="font-size:clamp(36px,8vw,56px)">${seaIdx?`${seaIdx} of 74 matches played`:'Season about to start'}</h2>`}
+   ${done?`<p class="set">Champions</p><h2 style="font-size:clamp(44px,10vw,80px)">${esc(ch.name)} win IPL 2027</h2>`:`<p class="set">${nm?(nm.stage==='League'?`League · match ${nm.no} of ${SEA.league} next`:nm.stage+' next'):''}</p><h2 style="font-size:clamp(36px,8vw,56px)">${seaIdx?`${seaIdx} of ${SEA.M.length} matches played`:'Season about to start'}</h2>`}
    <div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">${done?'':`<button class="big" data-a="splay">${seaTimer?'Pause':'Play'}</button><button data-a="sstep" style="min-height:52px">Next match</button><button data-a="sspeed" style="min-height:52px">${seaSpeed===1?'Speed: normal':'Speed: fast'}</button><button data-a="send" style="min-height:52px">Skip to the end</button>`}</div>
    ${last?matchCard(last,true):''}</div></div>
   <section class="wrap sec">
   ${aw}
   <div class="tabs">${[['table','Points table'],['caps','Caps'],['news','News'],['mine',mine?esc(mine.id)+' squad':'Results'],['all','All results']].map(([k,l])=>`<button data-a="stab" data-v="${k}" class="${seaTab===k?'on':''}">${l}</button>`).join('')}</div>
   <div style="padding:10px 0 40px">${
-   seaTab==='table'?`<div class="scroll"><table><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>Pts</th><th>NRR</th><th>Home</th><th>Away</th></tr></thead><tbody>${tab.map((z,i)=>`<tr style="${i===3?'border-bottom:3px solid var(--acc)':''}${z.t.human?';font-weight:700':''}"><td>${i+1}</td><td>${badge(z.t)}</td><td>${z.p}</td><td>${z.w}</td><td>${z.l}</td><td><b>${z.pts}</b></td><td>${(z.nrr>=0?'+':'')+z.nrr.toFixed(3)}</td><td>${z.hw}-${z.hl}</td><td>${z.aw}-${z.al}</td></tr>`).join('')}</tbody></table></div><p class="note">Top 4 go to the playoffs. Each team plays 7 games at its home ground and 7 away; the playoffs are at a neutral venue.</p>`
+   seaTab==='table'?`<div class="scroll"><table><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>Pts</th><th>NRR</th><th>Home</th><th>Away</th></tr></thead><tbody>${tab.map((z,i)=>`<tr style="${i===(tab.length>=4?3:1)?'border-bottom:3px solid var(--acc)':''}${z.t.human?';font-weight:700':''}"><td>${i+1}</td><td>${badge(z.t)}</td><td>${z.p}</td><td>${z.w}</td><td>${z.l}</td><td><b>${z.pts}</b></td><td>${(z.nrr>=0?'+':'')+z.nrr.toFixed(3)}</td><td>${z.hw}-${z.hl}</td><td>${z.aw}-${z.al}</td></tr>`).join('')}</tbody></table></div><p class="note">${tab.length>=4?'Top 4 go to the playoffs':'Top 2 meet in the final'}. Each team plays 14 league games, half at its home ground and half away; the playoffs are at a neutral venue.</p>`
    :seaTab==='caps'?`<div class="cards"><div class="tc"><header style="background:#f58220;color:#111"><b>Orange Cap</b><span>runs</span></header><ul>${orange.map(z=>`<li><span>${esc(z.p.n)} <span class="mut">· ${z.t.id}</span></span><b>${z.r}</b></li>`).join('')||'<li class="mut">No matches yet</li>'}</ul></div>
      <div class="tc"><header style="background:#6a1b9a;color:#fff"><b>Purple Cap</b><span>wickets</span></header><ul>${purple.map(z=>`<li><span>${esc(z.p.n)} <span class="mut">· ${z.t.id}</span></span><b>${z.w}</b></li>`).join('')||'<li class="mut">No matches yet</li>'}</ul></div></div>`
    :seaTab==='news'?(()=>{const N=shown.flatMap(m=>m.news.map(n=>[m,n])).reverse();return N.length?`<table><tbody>${N.slice(0,60).map(([m,n])=>`<tr><td class="note" style="white-space:nowrap">${m.stage==='League'?'After match '+m.no:m.stage}</td><td>${esc(n)}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">No news yet. Injuries and form swings show up here.</p>'})()
@@ -1330,7 +1342,7 @@ function snap(){
     seats:S.seats||{},ht:S.teams.filter(t=>t.human&&!t.remote).map(t=>t.id),
     t:S.teams.map(t=>[t.id,t.owner||'',t.purse,done?t.squad.map(x=>[x.pid,x.price,x.tag||'']):t.squad.map(x=>x.pid),t.human?1:0,t.rtm?[t.rtm.n,t.rtm.c,t.rtm.u]:null])};
   if(S.ret)o.ret=S.ret;
-  if(S.draft)o.dr={order:S.draft.order,i:S.draft.i,log:S.draft.log};
+  if(S.draft)o.dr={order:S.draft.order,i:S.draft.i,log:S.draft.log,n:S.draft.n||10};
   if(L&&screen==='auction'&&!done)o.lot={q:L.seq,pid:L.p.id,set:S.setOf[L.p.id]||'',pr:L.leader?L.price:0,ld:L.leader,left:Math.max(0,Math.round(L.endAt-Date.now())),n:Math.min(S.lot+1,S.order.length),N:S.order.length,ps:[...L.passed],f:L.feed.slice(0,6).map(f=>f.m?[f.id,f.amt,f.m]:[f.id,f.amt]),done:L.done?1:0,pz:paused?1:0,st:L.stage,rt:L.rt,w:L.w,tie:[...L.tie],fl:stageFull(L.stage==='done'?'bid':L.stage)};
   if(S.lastSold)o.sold=S.lastSold;
   if(S.season)o.season=S.season;
@@ -1471,7 +1483,7 @@ let cLast={},cTrKey='',cSeenNews=new Set();
 function cLobby(keep){
   const s=CS,mt=myTeam();
   app(`<div class="turf">${cBar()}<div class="wrap stage" style="padding-top:6px"><h2 style="font-size:48px">${mt?`You're ${esc(TM[mt].name)}`:'Pick your team'}</h2><p style="margin:0">The host starts the auction when everyone is in.</p></div></div>
-  <section class="wrap sec"><div class="cards">${TEAMS.map(([id])=>{const t=TM[id],host=s.ht.includes(id),who=s.seats[id];const mine=who===me.name;
+  <section class="wrap sec"><div class="cards">${s.t.map(([id])=>{const t=TM[id],host=s.ht.includes(id),who=s.seats[id];const mine=who===me.name;
    return `<div class="tc"><header style="${mine?`background:${t.bg};color:${t.fg}`:''}">${badge(t)}<span style="flex:1">${host?'Host':who?esc(who):'<span class="mut">Free</span>'}</span>${!host&&!who?`<button data-a="cwant" data-t="${id}">Take</button>`:mine?'<b>You</b>':''}</header></div>`}).join('')}</div>
   ${me.want&&!mt?'<p class="note">Asking the host for that team…</p>':''}</section>`,keep);
 }
@@ -1487,7 +1499,7 @@ function cDraftHead(){const el=$('#cdh');if(el&&CS.dr)el.innerHTML=draftLog(CS.d
 function cDraft(){
   const s=CS,d=s.dr;if(!d)return cReady();
   const cur=d.order[d.i],mt=myTeam(),mine=cur&&cur===mt;
-  app(`<div class="turf">${cBar()}<div class="wrap stage" style="padding-top:6px"><p class="set">Round ${Math.floor(d.i/10)+1} of ${d.order.length/10} · pick ${d.i%10+1} of 10 · capped ₹18, 14, 11, 18, 14 Cr, uncapped ₹4 Cr</p><h2 style="font-size:48px">${mine?'Your pick':esc(cur||'')+' is picking…'}</h2><p style="margin:0" id="cdh"></p></div></div>
+  app(`<div class="turf">${cBar()}<div class="wrap stage" style="padding-top:6px"><p class="set">Round ${Math.floor(d.i/(d.n||10))+1} of ${d.order.length/(d.n||10)} · pick ${d.i%(d.n||10)+1} of ${d.n||10} · capped ₹18, 14, 11, 18, 14 Cr, uncapped ₹4 Cr</p><h2 style="font-size:48px">${mine?'Your pick':esc(cur||'')+' is picking…'}</h2><p style="margin:0" id="cdh"></p></div></div>
   <section class="wrap sec">${mine?`<input class="search" id="cq" type="search" placeholder="Search players" aria-label="Search players" value="${esc(cdq)}"><div id="clist"></div>`:mt?'':cFree()}</section>`);
   cDraftHead();
   if(mine){const draw=()=>{const o=new Set(s.t.flatMap(cPids)),q=cdq.toLowerCase(),t=TM[cur],r=cRow(cur);
@@ -1584,7 +1596,9 @@ document.addEventListener('click',e=>{
   if(a==='del'){if(armed!==b.dataset.c){armed=b.dataset.c;b.textContent='Tap again';return}delRoom(armed);armed=null;return home()}
   if(a==='mode'){SU.mode=v;SU.cfg={...MODES[v]};return setup()}
   if(a==='start'){SU.start=v;return setup()}
-  if(a==='hum'){if(SU.humans[tid]!==undefined)delete SU.humans[tid];else SU.humans[tid]='Player '+(Object.keys(SU.humans).length+1);return setup()}
+  if(a==='tmset'){if(v==='off'){if(TEAMS.filter(t=>!SU.off[t[0]]&&t[0]!==tid).length<2)return toast('At least 2 teams must play');SU.off[tid]=1;delete SU.humans[tid]}
+    else{delete SU.off[tid];if(v==='you'){if(SU.humans[tid]===undefined)SU.humans[tid]='Player '+(Object.keys(SU.humans).length+1)}else delete SU.humans[tid]}return setup()}
+  if(a==='tmall'){if(v==='cpu'){SU.humans={};SU.off={}}else if(v==='on')SU.off={};else{const keep=Object.keys(SU.humans);if(SU.play!=='online'&&keep.length<2)return toast('Set at least 2 teams to You first');TEAMS.forEach(([id])=>{if(SU.humans[id]===undefined&&SU.play!=='online')SU.off[id]=1})}return setup()}
   if(a==='create')return createRoom();
   if(a==='play'){if(v==='online'&&!RM)return;SU.play=v;return setup()}
   if(a==='lstart')return lobbyStart();
