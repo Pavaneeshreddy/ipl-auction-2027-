@@ -480,6 +480,7 @@ function setup(){
   ${hs.length?`<div class="field"><span class="lab">Owner names</span><div class="grid2">${hs.map(id=>`<div><label class="note" for="o${id}">${id}</label><input id="o${id}" type="text" data-f="own" data-t="${id}" value="${esc(SU.humans[id])}" maxlength="18" class="search"></div>`).join('')}</div></div>`:''}
   <div class="field"><span class="lab">Rules</span><div class="grid2">
    ${[['purse','Purse (₹ Cr)'],['min','Min squad'],['max','Max squad'],['os','Max overseas'],['maxRet',mega?'Retentions + RTM (max 6)':'Max players kept'],['cap','Max bid on one player (₹ Cr, 0 = no limit)'],...(SU.start==='draft'?[['rounds','Draft rounds (1–6)']]:[])].map(([k,l])=>`<div><label class="note" for="c${k}">${l}</label><input id="c${k}" class="search" type="number" inputmode="decimal" data-f="cfg" data-k="${k}" value="${esc(c[k])}"></div>`).join('')}
+   <div><label class="note" for="cord">Player order</label><select id="cord" class="search" data-f="cfg" data-k="order"><option value="sets" ${(c.order||'sets')==='sets'?'selected':''}>IPL sets, shuffled each time</option><option value="random" ${c.order==='random'?'selected':''}>Completely random</option></select></div>
    ${mega?`<div><label class="note" for="crtm">Right to Match cards</label><select id="crtm" class="search" data-f="cfg" data-k="rtm"><option value="1" ${+c.rtm?'selected':''}>On</option><option value="0" ${+c.rtm?'':'selected'}>Off</option></select></div>`:''}
    <div><label class="note" for="ctm">Bid timer</label><select id="ctm" class="search" data-f="timer">${[[10,'Normal · 10s'],[6,'Fast · 6s'],[3,'Turbo · 3s']].map(([v,l])=>`<option value="${v}" ${SU.timer==v?'selected':''}>${l}</option>`).join('')}</select></div>
   </div></div>
@@ -492,7 +493,7 @@ function createRoom(){
   const purse=cl(c.purse,10,300)*100,min=Math.max(5,cl(c.min,5,25)),max=Math.max(min,cl(c.max,5,30)),os=cl(c.os,0,max);
   const maxRet=SU.mode==='mega'?cl(c.maxRet,0,6):cl(c.maxRet,0,max),cap=cl(c.cap,0,200)*100,rounds=Math.max(1,cl(c.rounds,1,6)),rtm=SU.mode==='mega'&&+c.rtm?1:0;
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<5;i++)code+=A[Math.floor(Math.random()*A.length)];
-  S={code,name:SU.name.trim()||'IPL 2027 room',mode:SU.mode,start:SU.start,cfg:{purse,min,max,os,maxRet,cap,rounds,rtm,timer:+SU.timer,pool:MODES[SU.mode].pool},
+  S={code,name:SU.name.trim()||'IPL 2027 room',mode:SU.mode,start:SU.start,cfg:{purse,min,max,os,maxRet,cap,rounds,rtm,order:c.order==='random'?'random':'sets',timer:+SU.timer,pool:MODES[SU.mode].pool},
     teams:TEAMS.filter(([id])=>!SU.off[id]).map(([id,name,bg,fg])=>({id,name,bg,fg,human:SU.humans[id]!==undefined,owner:(SU.humans[id]||'').trim(),purse,squad:[],aggr:rnd(.85,1.2)})),
     phase:SU.play==='online'?'lobby':SU.start==='none'?'ready':'pre',online:SU.play==='online',seats:{},order:[],setOf:{},lot:0,unsold:[],accel:false,log:[],ret:{},ts:Date.now()};
   if(S.start==='draft'&&!S.online)draftInit();
@@ -601,14 +602,24 @@ function ready(){
 
 /* ---------- Auction ---------- */
 function buildOrder(){
-  const o=owned();let av=P.filter(p=>!o.has(p.id)).sort((a,b)=>b.r-a.r);
-  if(S.mode==='mini')av=av.slice(0,S.cfg.pool);
-  const sets=[{label:'Marquee set',ids:shuffle(av.slice(0,10).map(p=>p.id))}],rest=av.slice(10);
-  const roles=['BAT','WK','AR','PACE','SPIN'],plural={BAT:'Batters',WK:'Wicketkeepers',AR:'All-rounders',PACE:'Fast bowlers',SPIN:'Spinners'};
-  const capped=roles.map(r=>rest.filter(p=>p.b>30&&p.role===r));let n=1;
-  while(capped.some(a=>a.length)){roles.forEach((r,i)=>{const ch=capped[i].splice(0,8);if(ch.length)sets.push({label:`${plural[r]} · set ${n}`,ids:shuffle(ch.map(p=>p.id))})});n++}
-  const unc=rest.filter(p=>p.b<=30);if(unc.length)sets.push({label:'Uncapped players',ids:shuffle(unc.map(p=>p.id))});
-  S.order=[];S.setOf={};sets.forEach(s=>s.ids.forEach(id=>{S.order.push(id);S.setOf[id]=s.label}));S.lot=0;
+  const o=owned(),av=P.filter(p=>!o.has(p.id)),mode=S.cfg.order||'sets';
+  const plural={BAT:'Batters',WK:'Wicketkeepers',AR:'All-rounders',PACE:'Fast bowlers',SPIN:'Spinners'};
+  let sets=[];
+  if(mode==='random')sets=[{label:'Random order',ids:shuffle(av.map(p=>p.id))}];
+  else{
+    /* IPL-style sets, different every auction: marquee drawn from the top 20, set members jittered, role order shuffled each round, uncapped sets mixed in */
+    const jit=p=>p.r+rnd(-5,5),byJ=arr=>arr.map(p=>[jit(p),p]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+    const capAll=byJ(av.filter(isCapped)),top=capAll.slice(0,20),mq=shuffle(top.slice()).slice(0,Math.min(top.length,Math.round(rnd(8,12))));
+    sets.push({label:'Marquee set',ids:shuffle(mq.map(p=>p.id))});
+    const rest=capAll.filter(p=>!mq.includes(p)),roles=Object.keys(plural);
+    const pools=Object.fromEntries(roles.map(r=>[r,byJ(rest.filter(p=>p.role===r))])),unc=byJ(av.filter(p=>!isCapped(p)));
+    let n=1;while(roles.some(r=>pools[r].length)){
+      shuffle(roles.slice()).forEach(r=>{const ch=pools[r].splice(0,Math.round(rnd(6,9)));if(ch.length)sets.push({label:`${plural[r]} · set ${n}`,ids:shuffle(ch.map(p=>p.id))})});
+      if(n>=2&&unc.length){const ch=unc.splice(0,Math.round(rnd(8,12)));sets.push({label:`Uncapped · set ${n-1}`,ids:shuffle(ch.map(p=>p.id))})}
+      n++}
+    if(unc.length)sets.push({label:'Uncapped · final set',ids:shuffle(unc.map(p=>p.id))});
+  }
+  S.order=[];S.setOf={};sets.forEach(x=>x.ids.forEach(id=>{S.order.push(id);S.setOf[id]=x.label}));S.lot=0;
 }
 function value(t,p){
   if(t.squad.length>=S.cfg.max||(isOS(p)&&osCount(t)>=S.cfg.os))return 0;
