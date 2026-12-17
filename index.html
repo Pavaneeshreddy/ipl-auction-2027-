@@ -18,7 +18,7 @@ const OPTS={debug:0,config:{iceServers:[
   {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478','turn:eu-0.turn.peerjs.com:3478?transport=tcp','turn:us-0.turn.peerjs.com:3478?transport=tcp'],username:'peerjs',credential:'peerjsp'},
   ...EXTRA_ICE]}};
 const ROOM={join:(name,o)=>new Promise((res,rej)=>{
-  const id='ipl27auction-'+name,asHostRole=!!(o&&o.host);
+  const id='ipl27auction-'+name,asHostRole=!!(o&&o.host),anyRole=!!(o&&o.any);
   let done=false,left=false,me=null,myPeer=null,pres={},isRelay=false,hostConn=null,tmr=null,retry=null,cache=Object.freeze([]),list=[];
   const hs=[],members=new Map(),conns=new Map();
   const fire=()=>{cache=Object.freeze(list.map(x=>Object.freeze({peer:x.peer,by:null,isMe:x.peer===myPeer,sameTab:x.peer===myPeer,kind:'viewer',guest:false,presence:Object.freeze(x.presence||{}),updatedAt:Date.now()})));hs.slice().forEach(h=>{try{h({peers:cache,joined:[],left:[],updated:cache})}catch(e){console.error(e)}})};
@@ -46,8 +46,9 @@ const ROOM={join:(name,o)=>new Promise((res,rej)=>{
     });
     me.on('error',e=>{
       if(isRelay)return;
-      ok(); /* the game keeps running on this device while the room id is reclaimed */
       try{me.destroy()}catch(x){}
+      if(anyRole&&e&&e.type==='unavailable-id')return startClient(); /* someone else holds the directory: join it */
+      ok(); /* the game keeps running on this device while the room id is reclaimed */
       later(startHost,e&&e.type==='unavailable-id'?3000:4000);
     });
   };
@@ -57,7 +58,8 @@ const ROOM={join:(name,o)=>new Promise((res,rej)=>{
     const c=me.connect(id,{reliable:true});hostConn=c;let opened=false;
     c.on('open',()=>{opened=true;try{c.send(JSON.stringify({t:'pres',p:pres}))}catch(e){}});
     c.on('data',d=>{try{const m=JSON.parse(d);if(m.t==='peers'&&hostConn===c){list=m.p;fire()}}catch(e){}});
-    c.on('close',()=>{if(hostConn!==c)return;list=[];fire();later(connectHost,1500)});
+    c.on('close',()=>{if(hostConn!==c)return;list=[];fire();
+      if(anyRole)later(()=>{try{me.destroy()}catch(x){}isRelay=false;hostConn=null;startHost()},800+Math.random()*1500);else later(connectHost,1500)});
     c.on('error',()=>{});
     setTimeout(()=>{if(hostConn===c&&!opened){try{c.close()}catch(e){}later(connectHost,500)}},12000);
   };
@@ -66,13 +68,13 @@ const ROOM={join:(name,o)=>new Promise((res,rej)=>{
     me.on('open',pid=>{myPeer=pid;ok();connectHost()});
     me.on('error',e=>{
       const t=e&&e.type;
-      if(t==='peer-unavailable'){if(hostConn&&!hostConn.open){hostConn=null}later(connectHost,2500);return}
+      if(t==='peer-unavailable'){if(hostConn&&!hostConn.open){hostConn=null}if(anyRole)return later(()=>{try{me.destroy()}catch(x){}startHost()},600+Math.random()*1200);later(connectHost,2500);return}
       if(!done)return fail(e);
       if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed')later(()=>{try{me.reconnect()}catch(x){}},2000);
     });
   };
   setTimeout(()=>fail({type:'timeout'}),20000);
-  asHostRole?startHost():startClient();
+  asHostRole||anyRole?startHost():startClient();
 })};
 window.claude={use:async n=>n==='room'&&window.Peer?ROOM:null};
 })();
@@ -444,7 +446,7 @@ function home(){
   const rooms=Object.values(loadRooms()).sort((a,b)=>b.ts-a.ts);
   app(`<header class="hero turf"><div class="wrap"><div><p style="margin:0;font-weight:600">Local room · one device</p><h1>IPL 2027 Auction</h1>
   <p>Run a mega or mini auction for all ten franchises. Play one team or pass the phone around for several; the rest bid on their own.</p>
-  <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="big" data-a="new">Create room</button><button data-a="join" style="min-height:52px;font-size:18px">Join online room</button></div></div>${PADDLE}</div></header>
+  <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="big" data-a="new">Create room</button><button data-a="join" style="min-height:52px;font-size:18px">Join with a code</button><button data-a="pubrooms" style="min-height:52px;font-size:18px">Public rooms</button></div></div>${PADDLE}</div></header>
   <section class="wrap sec">${rooms.length?`<h2>Saved rooms</h2>`+rooms.map(r=>`<div class="room"><div><b>${esc(r.name)}</b><span>${esc(r.code)} · ${r.mode==='mega'?'Mega':'Mini'} auction · ${esc(phaseLabel(r))}</span></div>
   <button data-a="resume" data-c="${esc(r.code)}">Open</button><button data-a="del" data-c="${esc(r.code)}">Delete</button></div>`).join(''):`<p class="mut">Rooms you create are saved in this browser so you can pick up where you left off.</p>`}
   ${histSection()}
@@ -464,6 +466,9 @@ function setup(){
   <div class="field"><span class="lab">Where is everyone playing?</span><div class="seg">
    <button data-a="play" data-v="local" class="${SU.play==='local'?'on':''}">This device<small>Pass one phone or laptop around</small></button>
    <button data-a="play" data-v="online" class="${SU.play==='online'?'on':''}" ${RM?'':'disabled'}>Online, live<small>${RM?'Friends join with a room code and bid from their own phones':'Needs an internet connection'}</small></button></div></div>
+  ${SU.play==='online'?`<div class="field"><span class="lab">Room type</span><div class="seg">
+   <button data-a="pubset" data-v="0" class="${SU.pub?'':'on'}">Private<small>Only people you give the code to can join</small></button>
+   <button data-a="pubset" data-v="1" class="${SU.pub?'on':''}">Public<small>Listed under Public rooms so anyone with the game's link can join</small></button></div></div>`:''}
   <div class="field"><span class="lab">Auction type</span><div class="seg">
    <button data-a="mode" data-v="mega" class="${mega?'on':''}">Mega auction<small>Squad reset. ₹120 Cr purse, 18–25 players, up to 6 retentions incl. RTM</small></button>
    <button data-a="mode" data-v="mini" class="${!mega?'on':''}">Mini auction<small>Teams keep most of their 2026 squad and fill the gaps. No RTM</small></button></div></div>
@@ -493,7 +498,7 @@ function createRoom(){
   const purse=cl(c.purse,10,300)*100,min=Math.max(5,cl(c.min,5,25)),max=Math.max(min,cl(c.max,5,30)),os=cl(c.os,0,max);
   const maxRet=SU.mode==='mega'?cl(c.maxRet,0,6):cl(c.maxRet,0,max),cap=cl(c.cap,0,200)*100,rounds=Math.max(1,cl(c.rounds,1,6)),rtm=SU.mode==='mega'&&+c.rtm?1:0;
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<5;i++)code+=A[Math.floor(Math.random()*A.length)];
-  S={code,name:SU.name.trim()||'IPL 2027 room',mode:SU.mode,start:SU.start,cfg:{purse,min,max,os,maxRet,cap,rounds,rtm,order:c.order==='random'?'random':'sets',timer:+SU.timer,pool:MODES[SU.mode].pool},
+  S={code,pub:SU.play==='online'&&!!SU.pub,name:SU.name.trim()||'IPL 2027 room',mode:SU.mode,start:SU.start,cfg:{purse,min,max,os,maxRet,cap,rounds,rtm,order:c.order==='random'?'random':'sets',timer:+SU.timer,pool:MODES[SU.mode].pool},
     teams:TEAMS.filter(([id])=>!SU.off[id]).map(([id,name,bg,fg])=>({id,name,bg,fg,human:SU.humans[id]!==undefined,owner:(SU.humans[id]||'').trim(),purse,squad:[],aggr:rnd(.85,1.2)})),
     phase:SU.play==='online'?'lobby':SU.start==='none'?'ready':'pre',online:SU.play==='online',seats:{},order:[],setOf:{},lot:0,unsold:[],accel:false,log:[],ret:{},ts:Date.now()};
   if(S.start==='draft'&&!S.online)draftInit();
@@ -1338,6 +1343,7 @@ function copySum(){
 
 /* ---------- Online: host ---------- */
 function leaveAll(){
+  if(LB){LB.leave().catch(()=>{});LB=null;lastAnn=''}
   if(NR){NR.leave().catch(()=>{});NR=null}
   if(CN){CN.leave().catch(()=>{});CN=null}
   clearInterval(cTick);cTick=null;CS=null;cv='';me=null;
@@ -1366,6 +1372,7 @@ function pub(){
   let o=snap();
   if(!window.PEER_ROOM&&new TextEncoder().encode(JSON.stringify({host:1,s:o})).length>4000){o.t.forEach(x=>{x[3]=x[3].length});if(o.lot)o.lot.f=o.lot.f.slice(0,2)}
   NR.presence({host:1,s:o}).catch(()=>{});
+  announce();
 }
 async function hostJoin(){
   try{NR=await (window.PEER_ROOM?RM.join('ipl-'+S.code.toLowerCase(),{host:true}):RM.join('ipl-'+S.code.toLowerCase()))}catch(e){NR=null;toast('Could not open the online room');return false}
@@ -1419,6 +1426,7 @@ function lobby(keep){
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · Online lobby</b><button data-a="home">Rooms</button></div>
   <div class="wrap stage" style="padding-top:6px"><p class="set">Room code</p><h2 style="font-size:clamp(64px,16vw,104px);letter-spacing:.08em">${S.code}</h2>
   <p style="margin:0 0 14px">Friends open this game's link, tap <b>Join online room</b> and type this code. Keep this screen open: this device runs the auction.</p>
+  <p style="margin:0 0 12px">${S.pub?'<b>Public room</b>: listed under Public rooms, so anyone with the game\'s link can join.':'<b>Private room</b>: only people with the code can join.'} <button data-a="pubtog" style="min-height:40px;margin-left:6px">${S.pub?'Make private':'Make public'}</button></p>
   <button class="big" data-a="lstart">Start with ${Object.keys(S.seats).length+S.teams.filter(t=>t.human).length} players</button></div></div>
   <section class="wrap sec">${NR?'':'<p style="color:var(--acc);font-weight:700">The online room could not open here, so friends cannot join. You can still start and play on this device.</p>'}
   <table><thead><tr><th>Team</th><th>Played by</th></tr></thead><tbody>${S.teams.map(t=>`<tr><td>${badge(t)}</td><td>${t.human?esc(t.owner||'You')+' <span class="mut">· this device</span>':S.seats[t.id]?esc(S.seats[t.id])+` <span class="mut">· ${on.has(S.seats[t.id])?'joined':'offline'}</span>`:'<span class="mut">Computer, free seat</span>'}</td></tr>`).join('')}</tbody></table>
@@ -1433,6 +1441,29 @@ function lobbyStart(){
   save();routeIn();
 }
 
+/* ---------- Public room directory ---------- */
+let LB=null,LBjoining=false,lastAnn='',PUB=null;
+async function lobbyRoom(){if(LB)return LB;if(!RM||LBjoining)return null;LBjoining=true;try{LB=await (window.PEER_ROOM?RM.join('ipl-lobby',{any:true}):RM.join('ipl-lobby'))}catch(e){LB=null}LBjoining=false;return LB}
+function annInfo(){const host=S.teams.find(t=>t.human&&!t.remote),free=S.teams.filter(t=>!t.human&&!(S.seats||{})[t.id]).length;
+  return {code:S.code,name:String(S.name).slice(0,40),mode:S.mode,host:host?String(host.owner||'Host').slice(0,18):'Host',teams:S.teams.length,free,players:onlineNames().size+S.teams.filter(t=>t.human&&!t.remote).length,ph:S.phase,ts:Date.now()}}
+async function announce(force){
+  if(!S||!S.online||!S.code)return;
+  const want=S.pub&&S.phase!=='done';
+  if(!want){if(LB&&lastAnn){LB.presence({pub:null}).catch(()=>{});lastAnn=''}return}
+  const r=await lobbyRoom();if(!r)return;const info=annInfo(),k=JSON.stringify({...info,ts:0});
+  if(force||k!==lastAnn||Date.now()-(r.__t||0)>20000){r.__t=Date.now();lastAnn=k;r.presence({pub:info}).catch(()=>{})}
+}
+function publicScreen(){
+  leaveAll();screen='public';
+  const draw=()=>{if(screen!=='public')return;const rooms=(LB?LB.peers():[]).map(p=>p.presence&&p.presence.pub).filter(x=>x&&typeof x.code==='string'&&/^[A-Z0-9]{4,6}$/.test(x.code)&&x.ph!=='done');
+    const ph=x=>x.ph==='lobby'?'In the lobby':x.ph==='auction'?'Auction live':x.ph==='pre'?'Retentions':x.ph==='ready'?'About to start':'Open';
+    $('#plist').innerHTML=rooms.length?rooms.map(x=>`<div class="room"><div><b>${esc(x.name)}</b><span>${x.mode==='mega'?'Mega':'Mini'} · host ${esc(x.host)} · ${+x.players||0} in the room · ${+x.free||0} of ${+x.teams||0} teams free · ${ph(x)}</span></div><button class="big" data-a="pjoin" data-c="${esc(x.code)}" ${+x.free?'':'disabled'}>${+x.free?'Join':'Full'}</button></div>`).join('')
+      :`<p class="mut">${LB?'No public rooms right now. Create one and set Room type to Public, or ask a friend for a private code.':'Connecting…'}</p>`};
+  app(`<div class="turf"><div class="wrap bar"><b>Public rooms</b><button data-a="home">Back</button></div>
+  <div class="wrap stage" style="padding-top:6px"><h2 style="font-size:clamp(40px,9vw,64px)">Join a public auction</h2><p style="margin:4px 0 0">Rooms hosts have made public. Tap Join and pick a free team. This list updates live.</p></div></div>
+  <section class="wrap sec">${RM?'<div id="plist"></div>':'<p style="color:var(--acc);font-weight:700">Online play is not available in this view.</p>'}</section>`);
+  if(!RM)return;draw();lobbyRoom().then(r=>{if(!r||screen!=='public')return;r.onPeers(draw);draw()});
+}
 /* ---------- Online: friend's device ---------- */
 function joinScreen(){
   leaveAll();screen='join';let nm='';try{nm=localStorage.getItem('ipl27name')||''}catch(e){}
@@ -1611,6 +1642,10 @@ document.addEventListener('click',e=>{
     else{delete SU.off[tid];if(v==='you'){if(SU.humans[tid]===undefined)SU.humans[tid]='Player '+(Object.keys(SU.humans).length+1)}else delete SU.humans[tid]}return setup()}
   if(a==='tmall'){if(v==='cpu'){SU.humans={};SU.off={}}else if(v==='on')SU.off={};else{const keep=Object.keys(SU.humans);if(SU.play!=='online'&&keep.length<2)return toast('Set at least 2 teams to You first');TEAMS.forEach(([id])=>{if(SU.humans[id]===undefined&&SU.play!=='online')SU.off[id]=1})}return setup()}
   if(a==='create')return createRoom();
+  if(a==='pubset'){SU.pub=v==='1';return setup()}
+  if(a==='pubtog'){S.pub=!S.pub;save();announce(true);toast(S.pub?'Room is now public':'Room is now private');return lobby(true)}
+  if(a==='pubrooms')return publicScreen();
+  if(a==='pjoin'){if(LB){LB.leave().catch(()=>{});LB=null}const nm=(()=>{try{return localStorage.getItem('ipl27name')||''}catch(e){return ''}})();if(nm)return doJoin(b.dataset.c,nm,null);active({role:'client',code:b.dataset.c,name:'',want:null});return joinScreen()}
   if(a==='play'){if(v==='online'&&!RM)return;SU.play=v;return setup()}
   if(a==='lstart')return lobbyStart();
   if(a==='dauto'){const t=tm(S.draft.order[S.draft.i]);if(t)draftAuto(t);return}

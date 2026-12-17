@@ -6,6 +6,7 @@ A browser game for running an IPL 2027 player auction with friends, live, each o
 - **Mini auction (IPL 2026 mini-auction rules)**: teams keep most of their 2026 squad at contract prices and fill the gaps. No RTM, and overseas players are paid at most ₹18 Cr; anything bid above that goes to the BCCI player welfare fund.
 - **Max bid per player** (₹25 Cr by default in mega): when bidding hits it, every team that matches goes into a tie-break draw.
 - **Draft option**: snake draft from the whole pool, 1–6 rounds, at retention slab prices.
+- **Public and private rooms**: private rooms are code-only; public rooms are listed under **Public rooms** on the home screen so anyone with the link can browse and join. The host can switch between them in the lobby.
 - **Online rooms**: the host creates a room and shares a 5-letter code. Anyone with the link joins, takes a team and bids, retains, uses RTM and raises live from their own phone. Teams nobody takes are played by the computer.
 - **Auction drama**: an auctioneer voice calls each player, every bid, "going once, going twice" and SOLD, with bid sounds, a hammer, and confetti for big buys and RTM steals. A Sound on/off button sits in the top bar.
 - **Real IPL 2026 stats** on each player card for the season's top 16 run-scorers and top 17 wicket-takers (Orange and Purple Cap included).
