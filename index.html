@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>IPL 2027 auction</title>
+<meta property="og:title" content="IPL 2027 Auction: bid live with friends">
+<meta property="og:description" content="Free IPL-style auction game. Create a room, invite friends, retain players, use RTM, trade, then play the full season with scorecards and a champion.">
+<meta property="og:image" content="https://raw.githubusercontent.com/Pavaneeshreddy/ipl-auction-2027-/main/og.png">
+<meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Free IPL-style auction game you can play live with friends: retentions, RTM, trades and a full simulated season.">
 <meta name="claude:search" content="A playable IPL 2027 player auction game, on one device or live online with friends using a room code. Create a room, choose a mega or mini auction, start with one retained or drafted player per team or none, then bid against computer franchises lot by lot with a live timer. Styled like a mown cricket outfield with franchise colours; similar to an IPL auction simulator or fantasy cricket auction.">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>/* Online rooms over PeerJS. The host's device holds the room id and relays everyone's state;
@@ -466,9 +471,10 @@ function setup(){
   <div class="field"><span class="lab">Where is everyone playing?</span><div class="seg">
    <button data-a="play" data-v="local" class="${SU.play==='local'?'on':''}">This device<small>Pass one phone or laptop around</small></button>
    <button data-a="play" data-v="online" class="${SU.play==='online'?'on':''}" ${RM?'':'disabled'}>Online, live<small>${RM?'Friends join with a room code and bid from their own phones':'Needs an internet connection'}</small></button></div></div>
-  ${SU.play==='online'?`<div class="field"><span class="lab">Room type</span><div class="seg">
-   <button data-a="pubset" data-v="0" class="${SU.pub?'':'on'}">Private<small>Only people you give the code to can join</small></button>
-   <button data-a="pubset" data-v="1" class="${SU.pub?'on':''}">Public<small>Listed under Public rooms so anyone with the game's link can join</small></button></div></div>`:''}
+  <div class="field"><span class="lab">Room type</span><div class="seg">
+   <button data-a="pubset" data-v="0" class="${SU.play==='online'&&!SU.pub?'on':''}" ${RM?'':'disabled'}>Private room<small>Online. Only people you invite or give the code to can join</small></button>
+   <button data-a="pubset" data-v="1" class="${SU.play==='online'&&SU.pub?'on':''}" ${RM?'':'disabled'}>Public room<small>Online. Listed under Public rooms so anyone with the game's link can join</small></button></div>
+   ${SU.play==='online'?'':'<p class="note" style="margin:6px 0 0">Room type is for online games. Picking one switches this room to Online, live.</p>'}</div>
   <div class="field"><span class="lab">Auction type</span><div class="seg">
    <button data-a="mode" data-v="mega" class="${mega?'on':''}">Mega auction<small>Squad reset. ₹120 Cr purse, 18–25 players, up to 6 retentions incl. RTM</small></button>
    <button data-a="mode" data-v="mini" class="${!mega?'on':''}">Mini auction<small>Teams keep most of their 2026 squad and fill the gaps. No RTM</small></button></div></div>
@@ -600,7 +606,7 @@ function ready(){
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b><span>Room ${S.code}</span><button data-a="home">Rooms</button></div>
   <div class="wrap stage" style="padding-top:6px"><h2 style="font-size:52px">${S.mode==='mega'?'Mega':'Mini'} auction ready</h2>
   <p style="margin:4px 0 14px">${S.cfg.min}–${S.cfg.max} players · max ${S.cfg.os} overseas${S.cfg.cap?' · max bid '+money(S.cfg.cap)+' per player':''}${S.mode==='mega'&&S.cfg.rtm?' · RTM on':''}${S.mode==='mini'?' · overseas paid max ₹18 Cr':''} · ${S.cfg.timer}s bid timer</p>
-  <button class="big" data-a="go">Start the auction</button></div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="big" data-a="go">Start the auction</button>${S.online?'<button data-a="invite" style="min-height:52px">Invite friends</button>':''}</div></div></div>
   <section class="wrap sec"><div class="cards">${S.teams.map(t=>`<div class="tc"><header>${badge(t)}<span class="mut" style="flex:1">${t.human?esc(t.owner||'You'):'Computer'}${t.rtm&&t.rtm.n?' · RTM '+t.rtm.n:''}</span><b>${money(t.purse)}</b></header>
   <ul>${t.squad.length?t.squad.map(s=>`<li><span>${esc(P[s.pid].n)} <span class="mut">· ${s.tag}</span></span><span>${money(s.price)}</span></li>`).join(''):'<li><span class="mut">Starts empty</span></li>'}</ul></div>`).join('')}</div></section>`);
 }
@@ -673,7 +679,7 @@ function startLot(){
 }
 function renderAuction(){
   const p=L.p;
-  app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b><span>${S.code}</span><span>Lot ${S.lot+1} / ${S.order.length}</span>${sndBtn()}<button data-a="pause">Pause</button><button data-a="end" id="endb">End</button></div>
+  app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b><span>${S.code}</span><span>Lot ${S.lot+1} / ${S.order.length}</span>${S.online?'<button data-a="invite">Invite</button>':''}${sndBtn()}<button data-a="pause">Pause</button><button data-a="end" id="endb">End</button></div>
   <section class="stage"><div class="wrap"><p class="set">${esc(S.setOf[p.id]||'')} · ${S.mode==='mega'?'Mega':'Mini'} auction${S.cfg.cap?' · max bid '+money(S.cfg.cap):''}</p>
   <h2 class="pname">${esc(p.n)}</h2>
   <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${isCapped(p)?'capped':'uncapped'} · rating ${p.r} · 2026: ${p.t==='-'?'unsold':p.t}${S.mode==='mega'&&S.cfg.rtm&&TM[p.t]?' (RTM possible)':''}</p>
@@ -1003,7 +1009,7 @@ function histSection(){
 
 /* ---------- Automated season: every match simulated ball by ball from the auction squads ---------- */
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const batSk=p=>p.role==='BAT'||p.role==='WK'?p.r:p.role==='AR'?p.r-4:p.r-28;
+const batSk=p=>p.role==='BAT'||p.role==='WK'?p.r:p.role==='AR'?p.r-4:p.r-EP.tail;
 const bowlSk=p=>p.role==='PACE'||p.role==='SPIN'?p.r:p.role==='AR'?p.r-6:p.r-40;
 const REPL=['BAT','BAT','WK','BAT','AR','AR','PACE','SPIN','PACE','PACE','SPIN'].map((role,k)=>({id:-1-k,n:`Replacement ${k+1}`,role,r:56,c:'IND',b:30,t:'-'}));
 /* Home grounds and how they play */
@@ -1033,26 +1039,37 @@ function impactSwap(pk,forBowling){if(!pk.imp)return {ps:pk.xi,note:''};const im
   const out=forBowling?cand.filter(p=>!bowlOpt(p)).sort((a,b)=>batSk(a)-batSk(b))[0]||cand[0]:cand.filter(p=>p.role==='PACE'||p.role==='SPIN').sort((a,b)=>bowlSk(a)-bowlSk(b))[0]||cand[0];
   return {ps:pk.xi.filter(p=>p!==out).concat(imp),note:`${imp.n} came in as Impact Player for ${out.n}`};
 }
+/* engine parameters, tuned by simulating thousands of matches against IPL 2026 season numbers */
+const EP={w:.0464,wf:.55,wd:1.3,p6:.0721,p4:.1185,p2:.08,p1:.454,bf:.35,pp:1.12,dth:1.49,wide:.03,chase:.045,sk:38,rg:.022,rs:25,tail:20,dv:.3,rv:.06};
+/* batting style: real 2026 strike rate where we have it, otherwise from role and rating */
+const aggOf=p=>{const s=ST26[p.n];if(s&&s.sr)return Math.max(.85,Math.min(1.45,s.sr/158));return p.role==='BAT'||p.role==='WK'?1+(p.r-80)*.008:p.role==='AR'?.98:.82};
+/* bowling style: real 2026 economy and strike where we have it */
+const ecoOf=p=>{const s=ST26[p.n];return s&&s.ec?Math.max(.78,Math.min(1.12,s.ec/9.9)):1};
+const wktOf=p=>{const s=ST26[p.n];return s&&s.w?Math.max(.85,Math.min(1.35,(s.w/s.m)/1.25)):1};
 function innings(R,A,B,target,V){
-  const hb=x=>x?1:0,bS=p=>batSk(p)+hb(A.home),wS=p=>bowlSk(p)+hb(B.home);
-  const bat=A.order.map(p=>({p,r:0,b:0,f:0,s:0,out:''})),bw=B.bowlers.map(p=>({p,o:0,r:0,w:0}));
+  const hb=x=>x?1:0,bS=p=>batSk(p)+hb(A.home)+(A.day||0),wS=p=>bowlSk(p)+hb(B.home)+(B.day||0);/* day stays 0: innings luck below does the job */
+  const bat=A.order.map(p=>({p,r:0,b:0,f:0,s:0,out:'',ag:aggOf(p)})),bw=B.bowlers.map(p=>({p,o:0,r:0,w:0,ec:ecoOf(p),wk:wktOf(p)}));
   let tot=0,wk=0,balls=0,si=0,ns=1,next=2,last=-1;const hl=[];
+  /* innings luck: collapse days and flat-track days hit the whole batting side */
+  const iw=Math.exp((R()-.5)*2*EP.dv),ir=Math.exp((R()-.5)*2*EP.rv);
   for(let ov=0;ov<20&&wk<10&&!(target&&tot>=target);ov++){
-    const av=bw.filter((x,i)=>i!==last&&x.o<4);
-    const b=av.sort((x,y)=>(wS(y.p)-y.o*4)-(wS(x.p)-x.o*4))[Math.floor(R()*Math.min(2,av.length))]||bw.find(x=>x.o<4)||bw[0];
-    last=bw.indexOf(b);const ph=ov<6?1.12:ov<15?1:1.38,vw=b.p.role==='SPIN'?V.spin:b.p.role==='PACE'?V.pace:1;
+    const av=bw.filter((x,i)=>i!==last&&x.o<4),fit=x=>x.p.role==='SPIN'?(ov>=6&&ov<15?6:-3):x.p.role==='PACE'?(ov<6||ov>=16?5:0):0;
+    const b=av.sort((x,y)=>(wS(y.p)+fit(y)-y.o*4)-(wS(x.p)+fit(x)-x.o*4))[Math.floor(R()*Math.min(2,av.length))]||bw.find(x=>x.o<4)||bw[0];
+    last=bw.indexOf(b);const ph=ov<6?EP.pp:ov<15?1:EP.dth,vw=b.p.role==='SPIN'?V.spin:b.p.role==='PACE'?V.pace:1;
     for(let k=0;k<6&&wk<10;k++){
       if(target&&tot>=target)break;
-      if(R()<.03){tot++;b.r++;k--;continue}
+      if(R()<EP.wide){tot++;b.r++;k--;continue}
       const st=bat[si];if(!st){wk=10;break}
-      const f=(bS(st.p)-wS(b.p))/18;st.b++;balls++;
-      if(R()<.047*Math.exp(-f*.55)*(ov>=15?1.3:1)*vw){
+      /* chasing teams take more risk when the asking rate climbs; set teams go harder late with wickets in hand */
+      let pm=1;if(target){const rrr=(target-tot)*6/Math.max(1,120-balls);pm=Math.max(.8,Math.min(1.55,1+(rrr-9.9)*EP.chase))}else if(ov>=15&&wk<=4)pm=1.08;
+      const f=(bS(st.p)-wS(b.p))/EP.sk;st.b++;balls++;
+      if(R()<EP.w*Math.exp(-f*EP.wf)*(ov>=15?EP.wd:1)*vw*b.wk*Math.sqrt(st.ag*pm)*(1+Math.max(0,st.b-EP.rs)*EP.rg)*iw){
         wk++;b.w++;const q=R(),fl=B.xi[Math.floor(R()*B.xi.length)];
         st.out=q<.58?`c ${fl.n} b ${b.p.n}`:q<.72?`lbw b ${b.p.n}`:q<.93?`b ${b.p.n}`:`run out (${fl.n})`;if(q>=.93)b.w--;
         if(b.w>=3&&!b.hl){b.hl=1;hl.push(`${b.p.n} strikes again: ${b.w} wickets`)}
         si=next++;if(si>=bat.length){wk=10;break}continue}
-      const bo=Math.exp(f*.35)*ph*V.runs,y=R();let run=0;
-      if(y<.072*bo){run=6;st.s++}else if(y<.072*bo+.148*bo){run=4;st.f++}else if(y<.072*bo+.148*bo+.08)run=2;else if(y<.072*bo+.148*bo+.08+.37)run=1;
+      const bo=Math.min(Math.exp(f*EP.bf)*ph*V.runs*st.ag*pm*b.ec*ir,.55/(EP.p6+EP.p4)),y=R();let run=0;
+      if(y<EP.p6*bo){run=6;st.s++}else if(y<EP.p6*bo+EP.p4*bo){run=4;st.f++}else if(y<EP.p6*bo+EP.p4*bo+EP.p2)run=2;else if(y<EP.p6*bo+EP.p4*bo+EP.p2+EP.p1)run=1;
       st.r+=run;b.r+=run;tot+=run;
       if(st.r>=100&&!st.h100){st.h100=1;hl.push(`Century! ${st.p.n} reaches 100`)}else if(st.r>=50&&!st.h50){st.h50=1;if(st.b<=25)hl.push(`${st.p.n} smashes a ${st.b}-ball fifty`)}
       if(run%2)[si,ns]=[ns,si];
@@ -1078,10 +1095,10 @@ function matchPick(t,st){
 function playMatch(R,ta,tb,stage,no,home,st){
   const V=home?VENUE[home.id]:NEUTRAL,pa=matchPick(ta,st),pb=matchPick(tb,st);
   const tossW=R()<.5?ta:tb,bf=R()<(V.runs>1.05?.38:.5)?tossW:(tossW===ta?tb:ta),cf=bf===ta?tb:ta,pBF=bf===ta?pa:pb,pCF=cf===ta?pa:pb;
-  const H=t=>!!home&&home.id===t.id;
-  const i1=innings(R,mkSide(bf,pBF.xi,H(bf)),mkSide(cf,pCF.xi,H(cf)),0,V);
+  const H=t=>!!home&&home.id===t.id,day={[ta.id]:0,[tb.id]:0},side=(t,ps)=>({...mkSide(t,ps,H(t)),day:day[t.id]});
+  const i1=innings(R,side(bf,pBF.xi),side(cf,pCF.xi),0,V);
   const bfS=impactSwap(pBF,true),cfS=impactSwap(pCF,false);
-  const i2=innings(R,mkSide(cf,cfS.ps,H(cf)),mkSide(bf,bfS.ps,H(bf)),i1.tot+1,V);
+  const i2=innings(R,side(cf,cfS.ps),side(bf,bfS.ps),i1.tot+1,V);
   let win,res;
   if(i2.tot>i1.tot){win=cf;res=`${win.id} won by ${10-i2.wk} wicket${10-i2.wk===1?'':'s'}`}
   else if(i1.tot>i2.tot){win=bf;res=`${win.id} won by ${i1.tot-i2.tot} run${i1.tot-i2.tot===1?'':'s'}`}
@@ -1425,8 +1442,9 @@ function lobby(keep){
   screen='lobby';const on=onlineNames();
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · Online lobby</b><button data-a="home">Rooms</button></div>
   <div class="wrap stage" style="padding-top:6px"><p class="set">Room code</p><h2 style="font-size:clamp(64px,16vw,104px);letter-spacing:.08em">${S.code}</h2>
-  <p style="margin:0 0 14px">Friends open this game's link, tap <b>Join online room</b> and type this code. Keep this screen open: this device runs the auction.</p>
+  <p style="margin:0 0 14px">Friends open this game’s link, tap <b>Join online room</b> and type this code. Keep this screen open: this device runs the auction.</p>
   <p style="margin:0 0 12px">${S.pub?'<b>Public room</b>: listed under Public rooms, so anyone with the game\'s link can join.':'<b>Private room</b>: only people with the code can join.'} <button data-a="pubtog" style="min-height:40px;margin-left:6px">${S.pub?'Make private':'Make public'}</button></p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"><button class="big" data-a="invite" style="background:#25d366">Invite friends</button></div>
   <button class="big" data-a="lstart">Start with ${Object.keys(S.seats).length+S.teams.filter(t=>t.human).length} players</button></div></div>
   <section class="wrap sec">${NR?'':'<p style="color:var(--acc);font-weight:700">The online room could not open here, so friends cannot join. You can still start and play on this device.</p>'}
   <table><thead><tr><th>Team</th><th>Played by</th></tr></thead><tbody>${S.teams.map(t=>`<tr><td>${badge(t)}</td><td>${t.human?esc(t.owner||'You')+' <span class="mut">· this device</span>':S.seats[t.id]?esc(S.seats[t.id])+` <span class="mut">· ${on.has(S.seats[t.id])?'joined':'offline'}</span>`:'<span class="mut">Computer, free seat</span>'}</td></tr>`).join('')}</tbody></table>
@@ -1441,6 +1459,26 @@ function lobbyStart(){
   save();routeIn();
 }
 
+/* ---------- Invite friends ---------- */
+function inviteLink(){try{if(window.PEER_ROOM&&/^https?:$/.test(location.protocol))return location.origin+location.pathname+'#join-'+S.code}catch(e){}return ''}
+function inviteText(){const l=inviteLink();return `Join my IPL 2027 auction "${S.name}"! Room code: ${S.code}.${l?' Tap to join: '+l:' Open the game, tap "Join with a code" and enter the code.'}`}
+function inviteSheet(){
+  const txt=inviteText(),l=inviteLink(),e=encodeURIComponent,canShare=!!navigator.share;
+  const apps=[['WhatsApp',`https://wa.me/?text=${e(txt)}`,'#25d366','#fff'],['Telegram',`https://t.me/share/url?url=${e(l||' ')}&text=${e(txt)}`,'#229ed9','#fff'],['SMS',`sms:?&body=${e(txt)}`,'#34c759','#fff'],['Email',`mailto:?subject=${e('Join my IPL 2027 auction')}&body=${e(txt)}`,'#5b6b63','#fff'],['X (Twitter)',`https://twitter.com/intent/tweet?text=${e(txt)}`,'#111','#fff'],['Messenger',`fb-messenger://share/?link=${e(l||'')}`,'#0084ff','#fff']].filter(a=>a[0]!=='Messenger'||l);
+  document.querySelector('#invm')?.remove();
+  document.body.insertAdjacentHTML('beforeend',`<div class="pause" id="invm" style="background:rgba(0,0,0,.9);overflow:auto;padding:16px"><div style="max-width:440px;width:100%;background:var(--card);color:var(--ink);border-radius:14px;padding:18px;text-align:left">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:36px">Invite friends</h2><button data-a="invclose">Close</button></div>
+   <p style="margin:6px 0 4px">Room code</p><p style="margin:0 0 12px;font-family:Teko,sans-serif;font-size:56px;line-height:1;letter-spacing:.12em">${esc(S.code)}</p>
+   <div style="display:grid;gap:8px">${canShare?'<button class="big" data-a="invshare">Share…</button>':''}
+    ${apps.map(([n,h,bg,fg])=>`<a href="${h}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;background:${bg};color:${fg};font-weight:700;text-decoration:none">${n}</a>`).join('')}
+    <button data-a="invcopy">${l?'Copy invite link':'Copy invite message'}</button><button data-a="invcode">Copy room code</button></div>
+   <p class="note" style="margin:12px 0 0">Instagram doesn't accept links from websites: copy the invite and paste it into a DM or your story.${l?'':' Friends open this game’s link, tap Join with a code and enter the code.'}</p>
+   <p class="note" style="margin:6px 0 0;word-break:break-word">${esc(txt)}</p></div></div>`);
+}
+async function copyTxt(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast('Copy was blocked here. Press and hold the text in the box to copy it.')}}
+/* a #join-CODE link opens the join screen with the code filled in */
+function joinFromLink(){try{const m=(location.hash||'').match(/^#join-([A-Za-z0-9]{4,6})$/);if(!m)return false;const code=m[1].toUpperCase();try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  const a=active();if(a&&a.role==='host'&&a.code===code)return false;active({role:'client',code,name:'',want:null});joinScreen();return true}catch(e){return false}}
 /* ---------- Public room directory ---------- */
 let LB=null,LBjoining=false,lastAnn='',PUB=null;
 async function lobbyRoom(){if(LB)return LB;if(!RM||LBjoining)return null;LBjoining=true;try{LB=await (window.PEER_ROOM?RM.join('ipl-lobby',{any:true}):RM.join('ipl-lobby'))}catch(e){LB=null}LBjoining=false;return LB}
@@ -1619,6 +1657,7 @@ function resumeActive(a){
   else{screen='join';doJoin(a.code,a.name,a.want).then(()=>{if(screen==='join')joinScreen()})}
 }
 function boot(){
+  if(joinFromLink())return;
   const a=active();if(!a)return home();
   bootA=a;screen='boot';
   app(`<div class="turf"><div class="wrap stage"><p class="set">Room ${esc(a.code)}</p><h2 style="font-size:48px">Getting you back in…</h2><p>Reconnecting where you left off.</p><button data-a="home">Back to home</button></div></div>`);
@@ -1642,9 +1681,14 @@ document.addEventListener('click',e=>{
     else{delete SU.off[tid];if(v==='you'){if(SU.humans[tid]===undefined)SU.humans[tid]='Player '+(Object.keys(SU.humans).length+1)}else delete SU.humans[tid]}return setup()}
   if(a==='tmall'){if(v==='cpu'){SU.humans={};SU.off={}}else if(v==='on')SU.off={};else{const keep=Object.keys(SU.humans);if(SU.play!=='online'&&keep.length<2)return toast('Set at least 2 teams to You first');TEAMS.forEach(([id])=>{if(SU.humans[id]===undefined&&SU.play!=='online')SU.off[id]=1})}return setup()}
   if(a==='create')return createRoom();
-  if(a==='pubset'){SU.pub=v==='1';return setup()}
+  if(a==='pubset'){if(!RM)return;SU.pub=v==='1';SU.play='online';return setup()}
   if(a==='pubtog'){S.pub=!S.pub;save();announce(true);toast(S.pub?'Room is now public':'Room is now private');return lobby(true)}
   if(a==='pubrooms')return publicScreen();
+  if(a==='invite')return inviteSheet();
+  if(a==='invclose'){$('#invm')?.remove();return}
+  if(a==='invshare'){const l=inviteLink();navigator.share({title:'IPL 2027 auction',text:inviteText(),...(l?{url:l}:{})}).catch(()=>{});return}
+  if(a==='invcopy')return copyTxt(inviteLink()||inviteText(),'Invite copied');
+  if(a==='invcode')return copyTxt(S.code,'Room code copied');
   if(a==='pjoin'){if(LB){LB.leave().catch(()=>{});LB=null}const nm=(()=>{try{return localStorage.getItem('ipl27name')||''}catch(e){return ''}})();if(nm)return doJoin(b.dataset.c,nm,null);active({role:'client',code:b.dataset.c,name:'',want:null});return joinScreen()}
   if(a==='play'){if(v==='online'&&!RM)return;SU.play=v;return setup()}
   if(a==='lstart')return lobbyStart();
