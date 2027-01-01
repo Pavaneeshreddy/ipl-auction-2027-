@@ -120,6 +120,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .sec{padding-top:24px;padding-bottom:24px}
 @media(max-width:640px){table.xit thead{display:none}table.xit,table.xit tbody{display:block}table.xit tr{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:'n n' 'r g' 'x c';gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}table.xit td{border:0;padding:0}table.xit td:nth-child(1){grid-area:n}table.xit td:nth-child(2){grid-area:r;color:var(--mut,#666);font-size:14px}table.xit td:nth-child(3){grid-area:g;font-size:14px;text-align:right}table.xit td:nth-child(3)::before{content:'Rating '}table.xit td:nth-child(4){grid-area:x}table.xit td:nth-child(5){grid-area:c}table.xit td button{width:100%;min-height:44px}}
 .btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:600;text-decoration:none}
+.autob{width:100%;margin-top:8px;min-height:44px;background:rgba(255,255,255,.55);border:1px dashed currentColor;color:inherit;font-weight:600}
 .sec h2{font-size:32px;margin-bottom:8px}
 .field{margin:18px 0}
 .field>label,.lab{display:block;font-weight:700;margin-bottom:6px}
@@ -415,9 +416,11 @@ const tm=id=>S.teams.find(t=>t.id===id);
 const isOS=p=>p.c!=='IND';
 const osCount=t=>t.squad.filter(s=>isOS(P[s.pid])).length;
 /* only computer teams hold money back to fill their squads; players can spend their whole purse */
-const reserve=t=>t.human?0:Math.max(0,S.cfg.min-t.squad.length-1)*30;
+const reserve=t=>HU(t)?0:Math.max(0,S.cfg.min-t.squad.length-1)*30;
 const canBid=(t,amt,p)=>(!S.cfg.cap||amt<=S.cfg.cap)&&t.squad.length<S.cfg.max&&!(isOS(p)&&osCount(t)>=S.cfg.os)&&amt<=t.purse-reserve(t);
 const sf=()=>S.cfg.timer/10;
+const HU=t=>t.human&&!t.auto, AIT=t=>!t.human||!!t.auto;
+const turbo=()=>!!(S&&S.teams.some(t=>t.auto)&&S.teams.every(t=>!t.human||t.auto));
 /* len: squad size, os: overseas count, purse, cfg -> {max, why, note} */
 function bidLimit(len,os,purse,cfg,p,amt){
   const max=purse;
@@ -468,18 +471,19 @@ function home(){
   <p class="note">Fan-made game. Player list, 2026 teams and ratings are a game snapshot, not official IPL data.</p></section>`);
 }
 /* Quick play: pick a team, straight into a mega auction against the computer */
-let QM='mega';
+let QM='mega',QA=false;
 function quickScreen(){
   screen='quick';
   app(`<div class="turf"><div class="wrap bar"><b>Quick play vs computer</b><button data-a="home">Back</button></div>
   <div class="wrap stage" style="padding-top:6px"><h2 style="font-size:clamp(40px,9vw,60px)">Pick your team</h2><p style="margin:4px 0 12px">The computer runs the other 9 teams. Tap a team to start the auction right away.</p>
    <div class="seg" style="max-width:460px"><button data-a="qmode" data-v="mega" class="${QM==='mega'?'on':''}" style="color:var(--ink)">Mega auction<small>₹120 Cr, build a squad from scratch</small></button><button data-a="qmode" data-v="mini" class="${QM==='mini'?'on':''}" style="color:var(--ink)">Mini auction<small>Keep your 2026 core, fill the gaps</small></button></div></div></div>
-  <section class="wrap sec"><div class="cards">${TEAMS.map(([id,name,bg,fg])=>`<button data-a="qgo" data-t="${id}" style="min-height:72px;background:${bg};color:${fg};border:0;display:flex;align-items:center;gap:12px;text-align:left;font-size:18px"><span class="badge" style="background:${fg};color:${bg}">${id}</span>${name}</button>`).join('')}</div>
+  <section class="wrap sec"><div class="seg" style="max-width:460px;margin-bottom:14px"><button data-a="qauto" data-v="0" class="${QA?'':'on'}">I'll bid myself<small>Tap Bid against 9 computer teams</small></button><button data-a="qauto" data-v="1" class="${QA?'on':''}">Auto play<small>Computer bids for me, done in seconds</small></button></div><div class="cards">${TEAMS.map(([id,name,bg,fg])=>`<button data-a="qgo" data-t="${id}" style="min-height:72px;background:${bg};color:${fg};border:0;display:flex;align-items:center;gap:12px;text-align:left;font-size:18px"><span class="badge" style="background:${fg};color:${bg}">${id}</span>${name}</button>`).join('')}</div>
   <p class="note">Want retentions, RTM, a draft, price caps or fewer teams? Use Custom room on the home screen.</p></section>`);
 }
 function quickGo(tid){
   SU={name:'Quick play',play:'local',mode:QM,start:QM==='mini'?'ret':'none',humans:{[tid]:'You'},off:{},cfg:{...MODES[QM],rtm:0},timer:10};
   createRoom();toast('Auction starting');
+  if(S&&QA)S.teams.forEach(t=>{if(t.human&&!t.remote)t.auto=true});
   if(S&&S.phase==='pre'&&S.start==='ret'){const t=S.teams.find(x=>x.id===tid);S.ret[tid]=aiRet(t);lockRet();toast('Your 2026 core is retained')}
   if(S&&S.phase==='ready'){screen='auction';startLot()}
 }
@@ -585,12 +589,12 @@ function retention(){
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · ${mega?'Retentions':'Squads'}</b><span>${S.code}</span><button data-a="home">Rooms</button></div>
   <div class="wrap stage" style="padding-top:6px"><h2 style="font-size:44px">${mega?'Retentions and RTM':'Keep your squad'}</h2><p style="margin:4px 0 0">${esc(retRuleText(S.mode,S.cfg))} Computer teams decide for themselves.</p></div></div>
   <section class="wrap sec">${hs.length?hs.map(retBlock).join(''):'<p>All teams are computer-controlled. They will choose now.</p>'}
-  <button class="big" data-a="rdone" style="width:100%">Lock retentions</button></section>`,true);
+  <button class="big" data-a="rdone" style="width:100%">Lock retentions</button><button class="autob" data-a="autoon" style="color:var(--ink)">Auto play: computer retains for me and runs the whole auction</button></section>`,true);
 }
 function rToggle(arr,pid){return arr.includes(pid)?arr.filter(x=>x!==pid):[...arr,pid]}
 function lockRet(){
   S.teams.forEach(t=>{
-    let pids=t.human?(S.ret[t.id]||[]).filter(id=>P[id]&&P[id].t===t.id):aiRet(t),c=retCheck(pids);
+    let pids=HU(t)?(S.ret[t.id]||[]).filter(id=>P[id]&&P[id].t===t.id):aiRet(t),c=retCheck(pids);
     while(!c.ok&&pids.length){pids=pids.slice(0,-1);c=retCheck(pids)}
     pids.forEach(id=>{t.squad.push({pid:id,price:c.pr[id],tag:'Retained'});t.purse-=c.pr[id]});
   });
@@ -612,10 +616,10 @@ function draftScreen(){
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · Draft</b><span>${S.code}</span><button data-a="home">Rooms</button></div>
   <div class="wrap stage" style="padding-top:6px"><p class="set">Round ${Math.floor(d.i/(d.n||10))+1} of ${R} · pick ${d.i%(d.n||10)+1} of ${d.n||10} · snake order · capped ₹18, 14, 11, 18, 14 Cr, uncapped ₹4 Cr</p><h2 style="font-size:48px">${esc(t.id)} ${t.human?'on the clock':'is picking…'}</h2>
   <p style="margin:0">${draftLog(d)}</p></div></div>
-  <section class="wrap sec">${t.remote?`<p>Waiting for <b>${esc(t.owner)}</b> to pick on their device.</p><button data-a="dauto">Pick for them</button>`:t.human?`<input class="search" id="dq" type="search" placeholder="Search players" value="${esc(dq)}" aria-label="Search players"><div id="dlist"></div><button data-a="dskip" style="margin-top:10px">Skip this pick</button>`:'<p class="mut">Computer is choosing…</p>'}</section>`);
+  <section class="wrap sec">${t.remote&&!t.auto?`<p>Waiting for <b>${esc(t.owner)}</b> to pick on their device.</p><button data-a="dauto">Pick for them</button>`:HU(t)?`<input class="search" id="dq" type="search" placeholder="Search players" value="${esc(dq)}" aria-label="Search players"><div id="dlist"></div><button data-a="dskip" style="margin-top:10px">Skip this pick</button>`:'<p class="mut">Computer is choosing…</p>'}</section>`);
   if(t.remote){}
-  else if(t.human){dlist();$('#dq').addEventListener('input',e=>{dq=e.target.value;dlist()})}
-  else setTimeout(()=>{if(screen!=='draft'||S.draft!==d||d.i>=d.order.length||d.order[d.i]!==t.id)return;if(t.human)return draftScreen();draftAuto(t)},900*sf()+300);
+  else if(HU(t)){dlist();if(!$('#dautoall')){const bb=document.createElement('button');bb.id='dautoall';bb.className='autob';bb.dataset.a='autoon';bb.style.color='var(--ink)';bb.textContent='Auto play: computer drafts for me and runs the whole auction';($('#dq')||document.body).insertAdjacentElement('beforebegin',bb)}$('#dq').addEventListener('input',e=>{dq=e.target.value;dlist()})}
+  else setTimeout(()=>{if(screen!=='draft'||S.draft!==d||d.i>=d.order.length||d.order[d.i]!==t.id)return;if(HU(t))return draftScreen();draftAuto(t)},turbo()?60:900*sf()+300);
 }
 function draftAuto(t){const o=owned(),av=P.filter(p=>!o.has(p.id)&&draftOk(t,p)).sort((a,b)=>b.r-a.r).slice(0,3);if(!av.length){S.draft.i++;save();return draftScreen()}draftPick(t,av[Math.floor(Math.random()*av.length)].id)}
 function dlist(){
@@ -627,11 +631,12 @@ function draftPick(t,pid){const p=P[pid];if(!p||owned().has(pid)||!draftOk(t,p))
 
 /* ---------- Ready ---------- */
 function ready(){
+  if(S&&S.phase==='ready'&&turbo()&&isHostDev()){screen='auction';return startLot()}
   screen='ready';rtmInit();
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b><span>Room ${S.code}</span><button data-a="home">Rooms</button></div>
   <div class="wrap stage" style="padding-top:6px"><h2 style="font-size:52px">${S.mode==='mega'?'Mega':'Mini'} auction ready</h2>
   <p style="margin:4px 0 14px">${S.cfg.min}–${S.cfg.max} players · max ${S.cfg.os} overseas${S.cfg.cap?' · max bid '+money(S.cfg.cap)+' per player':''}${S.mode==='mega'&&S.cfg.rtm?' · RTM on':''}${S.mode==='mini'?' · overseas paid max ₹18 Cr':''} · ${S.cfg.timer}s bid timer</p>
-  <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="big" data-a="go">Start the auction</button>${S.online?'<button data-a="invite" style="min-height:52px">Invite friends</button>':''}</div></div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="big" data-a="go">Start the auction</button><button data-a="autoon" style="min-height:52px">Auto play the whole auction</button>${S.online?'<button data-a="invite" style="min-height:52px">Invite friends</button>':''}</div></div></div>
   <section class="wrap sec"><div class="cards">${S.teams.map(t=>`<div class="tc"><header>${badge(t)}<span class="mut" style="flex:1">${t.human?esc(t.owner||'You'):'Computer'}${t.rtm&&t.rtm.n?' · RTM '+t.rtm.n:''}</span><b>${money(t.purse)}</b></header>
   <ul>${t.squad.length?t.squad.map(s=>`<li><span>${esc(P[s.pid].n)} <span class="mut">· ${s.tag}</span></span><span>${money(s.price)}</span></li>`).join(''):'<li><span class="mut">Starts empty</span></li>'}</ul></div>`).join('')}</div></section>`);
 }
@@ -696,11 +701,12 @@ function startLot(){
     }else return finish();
   }
   const p=P[S.order[S.lot]],vals={},now=Date.now();
-  S.teams.forEach(t=>{if(!t.human)vals[t.id]=value(t,p)});
+  S.teams.forEach(t=>{if(AIT(t))vals[t.id]=value(t,p)});
   L={p,seq:S.lot,price:0,leader:null,vals,passed:new Set(),endAt:now+S.cfg.timer*1000+1500,nextAi:now+rnd(1200,2400)*sf(),feed:[],done:false,stage:'bid',tie:new Set(),rt:null,w:null,stageAt:now,aiAt:0};
   if(NR)NR.peers().forEach(x=>{if(!x.sameTab&&x.presence&&x.presence.c){const n=String(x.presence.name||'').trim().slice(0,18);(seen[n]=seen[n]||{}).n=x.presence.bid?x.presence.bid.n:undefined}});
-  renderAuction();keepAwake();drama.lot(p);L.called=0;
+  renderAuction();keepAwake();if(!turbo())drama.lot(p);L.called=0;
   if(!tick)tick=setInterval(loop,150);
+  if(turbo())setTimeout(loop,0);
 }
 function renderAuction(){
   const p=L.p;
@@ -716,12 +722,14 @@ function renderAuction(){
   renderBids();renderTab();
 }
 function raiseOpts(t){if(!t)return [];const x=L.price;return [...new Set([stepUp(x,1),stepUp(x,4),stepUp(x,10)])].filter(a=>a>x&&canBid(t,a,L.p))}
+const autoBox=(a,tb)=>`<div class="btns" style="grid-template-columns:1fr"><button data-a="${a}">Take back control</button></div><p style="margin:0;font-size:14px">Auto play is on: the computer bids for you${tb?' and runs the auction at full speed':''}.</p>`;
 function hostControls(t){
+  if(t.auto)return autoBox('autooff',turbo());
   const st=L.stage,nb=nextBid();
   if(st==='bid'){
     const lead=L.leader===t.id,out=L.passed.has(t.id),ok=nb>L.price&&canBid(t,nb,L.p),j=stepUp(nb,4),okJ=j>nb&&canBid(t,j,L.p),lim=bidLimit(t.squad.length,osCount(t),t.purse,S.cfg,L.p,nb);
     return `<div class="btns"><button class="go" data-a="bid" data-t="${t.id}" ${lead||out||!ok?'disabled':''}>${lead?'Leading':out?'Out':ok?'Bid '+money(nb):lim.why||'Can\'t bid'}</button>
-    <button data-a="jump" data-t="${t.id}" ${lead||out||!okJ?'disabled':''}>Jump</button><button data-a="pass" data-t="${t.id}" ${lead||out?'disabled':''}>Pass</button></div>${!ok&&!lead&&!out&&lim.note?`<p style="margin:0;font-size:13px">${lim.note}</p>`:''}`;
+    <button data-a="jump" data-t="${t.id}" ${lead||out||!okJ?'disabled':''}>Jump</button><button data-a="pass" data-t="${t.id}" ${lead||out?'disabled':''}>Pass</button></div><button class="autob" data-a="autoon">Auto play: let the computer finish the auction for me</button>${!ok&&!lead&&!out&&lim.note?`<p style="margin:0;font-size:13px">${lim.note}</p>`:''}`;
   }
   if(st==='tie'){const inT=L.tie.has(t.id),can=!L.passed.has(t.id)&&canBid(t,L.price,L.p);
     return `<div class="btns" style="grid-template-columns:1fr"><button class="go" data-a="tiej" data-t="${t.id}" ${inT||!can?'disabled':''}>${inT?'You are in the tie-break draw':can?'Match '+money(L.price)+' and join the draw':'Can\'t match'}</button></div>`}
@@ -760,7 +768,7 @@ function loop(){
   const now=Date.now();if(now-lastPub>1000)pub();
   if(L.stage!=='bid')return stageLoop(now);
   const nb=nextBid();
-  const live=S.teams.some(t=>t.human&&!L.passed.has(t.id)&&(!t.remote||graceOK(t.owner))&&(L.leader===t.id||(nb>L.price&&canBid(t,nb,L.p))));
+  const live=S.teams.some(t=>HU(t)&&!L.passed.has(t.id)&&(!t.remote||graceOK(t.owner))&&(L.leader===t.id||(nb>L.price&&canBid(t,nb,L.p))));
   if(!live)return quick();
   if(now>=L.nextAi){const c=aiCands();if(c.length)bid(c[Math.floor(Math.random()*c.length)],0);if(L.stage!=='bid')return;L.nextAi=Date.now()+(aiCands().length>1?rnd(300,900):rnd(700,1600))*sf()}
   if(now>=L.endAt)return hammer();
@@ -768,26 +776,26 @@ function loop(){
 }
 function stageLoop(now){
   const dec=L.stage==='raise'?L.w:L.stage==='tie'?null:L.rt,dt=dec?tm(dec):null;
-  if(dt&&!dt.human&&now>=L.aiAt)return aiDecide();
+  if(dt&&AIT(dt)&&(now>=L.aiAt||turbo()))return aiDecide();
   if(dt&&dt.remote&&!graceOK(dt.owner)&&now>=L.aiAt+3000)return defaultDecide();
-  if(L.stage==='tie'){const any=S.teams.some(t=>t.human&&!L.tie.has(t.id)&&!L.passed.has(t.id)&&(!t.remote||graceOK(t.owner))&&canBid(t,L.price,L.p));if(!any&&now>L.stageAt+1500)return resolveTie()}
+  if(L.stage==='tie'){const any=S.teams.some(t=>HU(t)&&!L.tie.has(t.id)&&!L.passed.has(t.id)&&(!t.remote||graceOK(t.owner))&&canBid(t,L.price,L.p));if(!any&&(turbo()||now>L.stageAt+1500))return resolveTie()}
   if(now>=L.endAt)return defaultDecide();
   tUI(now);
 }
-function setStage(st){const n=Date.now();L.stage=st;drama.stage(st,L.price,L.rt,L.w);L.stageAt=n;L.endAt=n+stageFull(st);L.aiAt=n+rnd(900,1800)*Math.max(.5,sf());renderBids();pub()}
+function setStage(st){const n=Date.now();L.stage=st;if(!turbo())drama.stage(st,L.price,L.rt,L.w);L.stageAt=n;L.endAt=n+stageFull(st);L.aiAt=n+(turbo()?0:rnd(900,1800)*Math.max(.5,sf()));renderBids();pub();if(turbo())setTimeout(loop,0)}
 function defaultDecide(){const s=L.stage;if(s==='tie')return resolveTie();if(s==='rtm'||s==='rtm2')return decideRtm(false);if(s==='raise')return decideRaise(0)}
 function aiDecide(){
   const s=L.stage;
   if(s==='rtm'||s==='rtm2'){const v=(L.vals[L.rt]||0)*1.15;return decideRtm(v>=L.price&&canBid(tm(L.rt),L.price,L.p)&&Math.random()<.9)}
   if(s==='raise'){const w=tm(L.w),v=L.vals[L.w]||0;let a=L.price;if(v>L.price*1.05){const target=v*rnd(.85,1);for(;;){const n=stepUp(a,1);if(n<=a||n>target||!canBid(w,n,L.p))break;a=n}}return decideRaise(a>L.price?a:0)}
 }
-function aiCands(){const nb=nextBid();if(L.stage!=='bid'||(L.leader&&nb<=L.price))return [];return S.teams.filter(t=>!t.human&&t.id!==L.leader&&L.vals[t.id]>=nb&&canBid(t,nb,L.p))}
+function aiCands(){const nb=nextBid();if(L.stage!=='bid'||(L.leader&&nb<=L.price))return [];return S.teams.filter(t=>AIT(t)&&t.id!==L.leader&&L.vals[t.id]>=nb&&canBid(t,nb,L.p))}
 function bid(t,k){const a=stepUp(nextBid(),k);if(L.leader&&a<=L.price)return;bidAt(t,a)}
 function bidAt(t,a){if(L.stage!=='bid')return;const pl=L.leader?tm(L.leader):null;if(pl&&pl.human&&!pl.remote&&pl.id!==t.id)setTimeout(outbid,0);L.price=a;L.leader=t.id;L.feed.unshift({id:t.id,amt:a});L.called=0;drama.bid(a,t.human&&!t.remote);L.endAt=Date.now()+S.cfg.timer*1000;if(t.human)L.nextAi=Date.now()+rnd(700,1500)*sf();
   if(S.cfg.cap&&a>=S.cfg.cap)return enterTie();renderBids();pub()}
 function enterTie(){
   L.tie=new Set([L.leader]);
-  S.teams.forEach(t=>{if(!t.human&&t.id!==L.leader&&(L.vals[t.id]||0)>=L.price&&canBid(t,L.price,L.p)){L.tie.add(t.id);L.feed.unshift({id:t.id,amt:L.price,m:'matches'})}});
+  S.teams.forEach(t=>{if(AIT(t)&&t.id!==L.leader&&(L.vals[t.id]||0)>=L.price&&canBid(t,L.price,L.p)){L.tie.add(t.id);L.feed.unshift({id:t.id,amt:L.price,m:'matches'})}});
   setStage('tie');
 }
 function joinTie(t){if(L&&!L.done&&L.stage==='tie'&&!L.tie.has(t.id)&&!L.passed.has(t.id)&&canBid(t,L.price,L.p)){L.tie.add(t.id);L.feed.unshift({id:t.id,amt:L.price,m:'matches'});renderBids();pub()}}
@@ -817,9 +825,9 @@ function finalize(tid,price,how){
     S.log.push({pid:p.id,team:t.id,price,how:how||''})}
   else{if(!S.accel)S.unsold.push(p.id);S.log.push({pid:p.id,team:null,price:0})}
   S.lot++;S.lastSold={k:S.lot,pid:p.id,team:t?t.id:null,price,how:how||'',fee};save();pub();
-  const st=stampShow(p,t,price,how,fee);drama.sold(p,t,price,how);
+  const tb=turbo(),st=tb?{}:stampShow(p,t,price,how,fee);if(!tb)drama.sold(p,t,price,how);
   const go=()=>{st.hidden=true;if(screen!=='auction')return;if(paused){L.waitNext=true;return}startLot()};
-  setTimeout(go,Math.max(900,(how||fee?2600:1600)*sf()));
+  setTimeout(go,tb?25:Math.max(900,(how||fee?2600:1600)*sf()));
 }
 function stampShow(p,t,price,how,fee){
   const st=$('#stamp');
@@ -832,7 +840,7 @@ function togglePause(){
   if(!paused){paused=true;L.rem=L.endAt-Date.now();document.body.insertAdjacentHTML('beforeend',pauseBox());pub()}
   else{paused=false;$('#pz')?.remove();if(L.waitNext||L.done){return startLot()}L.endAt=Date.now()+Math.max(L.rem,2500);L.nextAi=Date.now()+800;pub()}
 }
-function finish(){resTeam=null;lastSim=null;stop();$('#pz')?.remove();$('#stamp').hidden=true;S.phase='done';save();results()}
+function finish(){const wasAuto=S.teams.some(t=>t.auto);S.teams.forEach(t=>{delete t.auto});if(wasAuto)toast('Auto play finished: here are the results');resTeam=null;lastSim=null;stop();$('#pz')?.remove();$('#stamp').hidden=true;S.phase='done';save();results()}
 
 /* ---------- Results ---------- */
 /* ---------- IPL 2026 season stats (official leaderboards: top 16 run-scorers, top 17 wicket-takers) ---------- */
@@ -1400,7 +1408,7 @@ function snap(){
   const o={v:1,code:S.code,name:S.name,mode:S.mode,ph:S.phase,start:S.start,
     cfg:{min:S.cfg.min,max:S.cfg.max,os:S.cfg.os,maxRet:S.cfg.maxRet,cap:S.cfg.cap,rtm:S.cfg.rtm,rounds:S.cfg.rounds,timer:S.cfg.timer,purse:S.cfg.purse},
     seats:S.seats||{},ht:S.teams.filter(t=>t.human&&!t.remote).map(t=>t.id),
-    t:S.teams.map(t=>[t.id,t.owner||'',t.purse,done?t.squad.map(x=>[x.pid,x.price,x.tag||'']):t.squad.map(x=>x.pid),t.human?1:0,t.rtm?[t.rtm.n,t.rtm.c,t.rtm.u]:null])};
+    t:S.teams.map(t=>[t.id,t.owner||'',t.purse,done?t.squad.map(x=>[x.pid,x.price,x.tag||'']):t.squad.map(x=>x.pid),t.human?1:0,t.rtm?[t.rtm.n,t.rtm.c,t.rtm.u]:null,t.auto?1:0])};
   if(S.ret)o.ret=S.ret;
   if(S.draft)o.dr={order:S.draft.order,i:S.draft.i,log:S.draft.log,n:S.draft.n||10};
   if(L&&screen==='auction'&&!done)o.lot={q:L.seq,pid:L.p.id,set:S.setOf[L.p.id]||'',pr:L.leader?L.price:0,ld:L.leader,left:Math.max(0,Math.round(L.endAt-Date.now())),n:Math.min(S.lot+1,S.order.length),N:S.order.length,ps:[...L.passed],f:L.feed.slice(0,6).map(f=>f.m?[f.id,f.amt,f.m]:[f.id,f.amt]),done:L.done?1:0,pz:paused?1:0,st:L.stage,rt:L.rt,w:L.w,tie:[...L.tie],fl:stageFull(L.stage==='done'?'bid':L.stage)};
@@ -1446,6 +1454,7 @@ function hostPeers(ch){
     if(S.phase==='done'&&S.season&&!S.season.started&&pr.xi&&Array.isArray(pr.xi.xi)){const pk={xi:pr.xi.xi.map(Number).filter(id=>t.squad.some(q=>q.pid===id)),imp:Number.isInteger(pr.xi.imp)&&t.squad.some(q=>q.pid===pr.xi.imp)?pr.xi.imp:null,cap:Number.isInteger(pr.xi.cap)?pr.xi.cap:null};
       if(JSON.stringify(pk)!==JSON.stringify(S.season.sel[tid])&&xiCheck(t,pk.xi,pk.imp).ok){S.season.sel[tid]=pk;changed=true;if(screen==='xilobby')xiLobby()}}
     if(S.phase==='pre'&&S.start==='draft'&&S.draft&&pr.dp&&pr.dp.i===S.draft.i&&S.draft.order[S.draft.i]===tid){const pid=+pr.dp.pid;if(P[pid]&&!owned().has(pid)){draftPick(t,pid);continue}}
+    if(pr.au!==undefined&&!!t.auto!==!!pr.au&&S.phase!=='done'){t.auto=!!pr.au;changed=true;if(screen==='auction'){renderBids();if(t.auto&&L&&!L.done)setTimeout(loop,0)}}
     if(L&&!L.done&&screen==='auction'&&!paused){
       if(pr.tie&&pr.tie.q===L.seq)joinTie(t);
       if(!L.done&&pr.rd&&pr.rd.q===L.seq&&pr.rd.s===L.stage&&pr.rd.x===L.price&&L.rt===tid&&(L.stage==='rtm'||L.stage==='rtm2'))decideRtm(!!pr.rd.use);
@@ -1631,11 +1640,12 @@ function cAuction(){
   cUpd();
 }
 function cControls(s,l,p,mt,r){
+  if(r[6])return autoBox('cautooff',0);
   const st=l.st||'bid',cap=s.cfg.cap,stop=l.done||l.pz;
   if(st==='bid'){
     const nb=l.ld?Math.min(l.pr+inc(l.pr),cap||Infinity):p.b,lead=l.ld===mt,out=l.ps.includes(mt),ok=(!l.ld||nb>l.pr)&&cCan(r,nb,p),j=stepUp(nb,4,cap),okJ=j>nb&&cCan(r,j,p),lim=bidLimit(cLen(r),cOS(r),r[2],s.cfg,p,nb);
     return `<div class="btns"><button class="go" data-a="cbid" data-m="${nb}" ${lead||out||!ok||stop?'disabled':''}>${l.pz?'Paused':lead?'Leading':out?'Out':ok?'Bid '+money(nb):lim.why||'Can\'t bid'}</button>
-    <button data-a="cjump" data-m="${j}" ${lead||out||!okJ||stop?'disabled':''}>Jump</button><button data-a="cpass" ${lead||out||stop?'disabled':''}>Pass</button></div>${!ok&&!lead&&!out&&lim.note?`<p style="margin:0;font-size:13px">${lim.note}</p>`:''}`;
+    <button data-a="cjump" data-m="${j}" ${lead||out||!okJ||stop?'disabled':''}>Jump</button><button data-a="cpass" ${lead||out||stop?'disabled':''}>Pass</button></div><button class="autob" data-a="cauto">Auto play: let the computer bid for me</button>${!ok&&!lead&&!out&&lim.note?`<p style="margin:0;font-size:13px">${lim.note}</p>`:''}`;
   }
   if(st==='tie'){const inT=(l.tie||[]).includes(mt),can=!l.ps.includes(mt)&&cCan(r,l.pr,p);
     return `<div class="btns" style="grid-template-columns:1fr"><button class="go" data-a="ctie" ${inT||!can||stop?'disabled':''}>${inT?'You are in the tie-break draw':can?'Match '+money(l.pr)+' and join the draw':'Can\'t match'}</button></div>`}
@@ -1700,6 +1710,7 @@ document.addEventListener('click',e=>{
   if(a==='new')return newSetup();
   if(a==='quick')return quickScreen();
   if(a==='qmode'){QM=v;return quickScreen()}
+  if(a==='qauto'){QA=v==='1';return quickScreen()}
   if(a==='qgo')return quickGo(tid);
   if(a==='friends'){newSetup();if(RM){SU.play='online';SU.humans={};SU.humans[TEAMS[2][0]]='You'}else{SU.humans={RCB:'Player 1',MI:'Player 2'}}return setup()}
   if(a==='hintx'){try{localStorage.setItem('ipl27hint','1')}catch(e){}$('#hint')?.remove();return}
@@ -1738,6 +1749,14 @@ document.addEventListener('click',e=>{
   if(a==='cpass'){const l=CS&&CS.lot;if(l){CN.presence({pass:{q:l.q}}).catch(()=>{});b.textContent='Passed';b.disabled=true}return}
   if(a==='rpick'){const arr=rToggle(S.ret[tid]||[],+b.dataset.p),c=retCheck(arr);if(!c.ok)return toast(c.msg);S.ret[tid]=arr;save();return retention()}
   if(a==='rdone')return lockRet();
+  if(a==='autoon'){if(!S)return;const mine=S.teams.filter(t=>t.human&&!t.remote);if(!mine.length)return;mine.forEach(t=>t.auto=true);save();pub();
+    toast(turbo()?'Auto play on: finishing the auction…':'Auto play on: the computer bids for you');
+    if(screen==='ret'&&S.phase==='pre')return lockRet();
+    if(S.phase==='pre'&&S.start==='draft'&&S.draft)return draftScreen();
+    if(S.phase==='ready'){screen='auction';return startLot()}
+    if(screen==='auction'&&L&&!L.done){renderBids();setTimeout(loop,0)}return}
+  if(a==='autooff'){if(!S)return;S.teams.forEach(t=>{if(t.human&&!t.remote)delete t.auto});save();pub();toast('You are bidding again');if(screen==='auction'&&L)renderBids();return}
+  if(a==='cauto'||a==='cautooff'){CN&&CN.presence({au:a==='cauto'?1:0}).catch(()=>{});toast(a==='cauto'?'Auto play on: the computer bids for you':'You are bidding again');b.disabled=true;return}
   if(a==='dpick'){const t=tm(S.draft.order[S.draft.i]);if(t&&t.human)draftPick(t,+b.dataset.p);return}
   if(a==='go'){screen='auction';return startLot()}
   if(a==='tiej'){if(L)joinTie(tm(tid));return}

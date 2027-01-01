@@ -22,6 +22,7 @@ A browser game for running an IPL 2027 player auction with friends, live, each o
 ## How to start
 
 - **Quick play vs computer**: tap it, pick Mega or Mini, tap your team. The auction starts at once and the computer runs the other 9 teams.
+- **Auto play**: one tap and the computer bids for your team and runs the whole auction to the results in seconds. Available in Quick play, on the start, retention and draft screens, and on the bidding panel (with Take back control). Online, each player can switch it on; when everyone has, the room finishes at full speed.
 - **Play with friends**: create an online room, share the code or tap Invite friends; friends tap Join with a code (or find it under Public rooms).
 - **Custom room**: every rule (retentions/RTM, draft, purse, max bid, teams You/Computer/Off, timer).
 
