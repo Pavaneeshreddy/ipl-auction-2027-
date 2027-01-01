@@ -463,7 +463,7 @@ function home(){
   ${rooms.length?`<h2 style="margin-top:24px">Saved rooms</h2>`+rooms.map(r=>`<div class="room"><div><b>${esc(r.name)}</b><span>${esc(r.code)} · ${r.mode==='mega'?'Mega':'Mini'} auction · ${esc(phaseLabel(r))}</span></div>
   <button data-a="resume" data-c="${esc(r.code)}">Open</button><button data-a="del" data-c="${esc(r.code)}">Delete</button></div>`).join(''):''}
   ${histSection()}
-  <div class="tc" style="margin-top:24px"><div style="padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><p class="note" style="margin:0">Created by</p><b style="font-size:20px">Pavaneesh</b><p class="note" style="margin:4px 0 0">Suggestions, bugs or ideas for updates? Message me.</p></div>
+  <div class="tc" style="margin-top:24px"><div style="padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><p class="note" style="margin:0">Created by</p><b style="font-size:20px">Pavaneesh Reddy</b><p class="note" style="margin:4px 0 0">Suggestions, bugs or ideas for updates? Message me.</p></div>
    <div style="display:flex;flex-wrap:wrap;gap:8px"><a class="btnlink" href="https://www.instagram.com/this_engineer_explores/" target="_blank" rel="noopener" style="background:linear-gradient(45deg,#f09433,#dc2743,#bc1888);color:#fff;border-color:transparent">Instagram @this_engineer_explores</a><a class="btnlink" href="mailto:Pavaneesh99@gmail.com?subject=IPL%202027%20Auction%20suggestion" target="_blank" rel="noopener">Pavaneesh99@gmail.com</a></div></div></div>
   <p class="note">Fan-made game. Player list, 2026 teams and ratings are a game snapshot, not official IPL data.</p></section>`);
 }
@@ -949,7 +949,7 @@ function results(keep){
   <div style="padding:8px 14px 0;font-size:14px" class="mut">${t.human?esc(t.owner||'You'):'Computer'} · spent ${money(spent)} · left ${money(t.purse)} · ${t.squad.length} players · OS ${osCount(t)}</div>
   <ul>${t.squad.map(s=>`<li><span>${esc(P[s.pid].n)} <span class="mut">· ${ROLE[P[s.pid].role]}${s.tag?' · '+s.tag:''}</span></span><span>${money(s.price)}</span></li>`).join('')||'<li class="mut">No players</li>'}</ul></div>`).join('')}</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:20px"><button class="big" data-a="card">Share result card</button><button data-a="copy">Copy summary</button><button data-a="new">New room</button></div>
-  <p class="note" style="margin-top:18px">Made by Pavaneesh · Suggestions? <a href="https://www.instagram.com/this_engineer_explores/" target="_blank" rel="noopener">Instagram @this_engineer_explores</a> · <a href="mailto:Pavaneesh99@gmail.com?subject=IPL%202027%20Auction%20suggestion" target="_blank" rel="noopener">Pavaneesh99@gmail.com</a></p></section>`,!!keep);
+  <p class="note" style="margin-top:18px">Made by Pavaneesh Reddy · Suggestions? <a href="https://www.instagram.com/this_engineer_explores/" target="_blank" rel="noopener">Instagram @this_engineer_explores</a> · <a href="mailto:Pavaneesh99@gmail.com?subject=IPL%202027%20Auction%20suggestion" target="_blank" rel="noopener">Pavaneesh99@gmail.com</a></p></section>`,!!keep);
 }
 function simHTML(r){
   const T=id=>tm(id)||TM[id],ch=T(r.champ);

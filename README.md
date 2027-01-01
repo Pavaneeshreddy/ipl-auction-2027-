@@ -41,7 +41,7 @@ Player list, 2026 teams and ratings are a game snapshot, not official IPL data.
 
 ## Creator
 
-Made by **Pavaneesh**. Suggestions, bugs or ideas for updates:
+Made by **Pavaneesh Reddy**. Suggestions, bugs or ideas for updates:
 
 - Instagram: [@this_engineer_explores](https://www.instagram.com/this_engineer_explores/)
 - Email: [Pavaneesh99@gmail.com](mailto:Pavaneesh99@gmail.com)
