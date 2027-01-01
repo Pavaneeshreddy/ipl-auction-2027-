@@ -662,20 +662,32 @@ function buildOrder(){
   }
   S.order=[];S.setOf={};sets.forEach(x=>x.ids.forEach(id=>{S.order.push(id);S.setOf[id]=x.label}));S.lot=0;
 }
+function teamTarget(t){S.tgt=S.tgt||{};if(!S.tgt[t.id]){const pool=S.order.length+S.teams.reduce((a,x)=>a+x.squad.filter(q=>q.tag==='Retained').length,0),base=Math.floor(pool*.93/S.teams.length);
+  S.tgt[t.id]=Math.min(S.cfg.max,Math.max(S.cfg.min,base-1+Math.floor(Math.random()*4)))}return S.tgt[t.id]}
 function value(t,p){
   if(t.squad.length>=S.cfg.max||(isOS(p)&&osCount(t)>=S.cfg.os))return 0;
   const scale=Math.min(1.5,Math.max(.6,(S.cfg.purse/S.cfg.min)/750));
   const tgt={BAT:5,WK:2,AR:5,PACE:6,SPIN:3}[p.role]*S.cfg.max/21;
   const have=t.squad.filter(s=>P[s.pid].role===p.role).length;
-  let need=have<tgt?1.25:have<tgt+2?.85:.45;
+  let need=have<tgt?1.25:have<tgt+2?.85:have<tgt+4?.45:.15;
+  /* every side needs 2 keepers, 2 spinners and 4 seamers */
+  const minR={WK:2,SPIN:2,PACE:4,BAT:4,AR:2}[p.role];if(minR&&have<minR&&S.lot>S.order.length*.35)need*=S.lot>S.order.length*.6?2.2:1.5;
   const left=S.order.length-S.lot,short=S.cfg.min-t.squad.length;
   if(short>0&&left<short*4)need*=1.6;
-  /* budget per squad spot still to fill, times how good the player is */
-  const tgtN=Math.min(S.cfg.max,S.cfg.min+4),B=t.purse/Math.max(2,tgtN-t.squad.length);
-  let v=B*Math.exp((p.r-80)*.105)*need*rnd(.7,1.35)*t.aggr;
-  if(S.mode==='mini')v*=.7;
+  /* each team aims for its own squad size (21-25) and spends its purse across the spots still open */
+  const tgtN=teamTarget(t),open=Math.max(1,tgtN-t.squad.length),B=t.purse/Math.max(1.6,open+(left>open*3?3:0));
+  /* teams plan for one or two marquee buys: each big signing already made cools their appetite for the next */
+  const big=t.squad.filter(q=>q.price>=1200&&q.tag!=='Retained').length+t.squad.filter(q=>q.tag==='Retained'&&q.price>=1400).length;
+  let v=B*Math.exp((Math.min(p.r,92)-80)*.097+(Math.max(0,p.r-92))*.04)*need*rnd(.7,1.3)*t.aggr*(p.r>=86?Math.pow(.74,big):1);
+  if(S.mode==='mini')v*=.85;
+  /* money that would otherwise go unspent pushes bids up as the auction runs out of players */
+  const phase=S.lot/Math.max(1,S.order.length),spare=t.purse-open*120;
+  if(phase>.45&&spare>0)v*=1+Math.min(1.2,spare/Math.max(1,t.purse)*(phase-.35)*2.4);
+  if(t.squad.length>=tgtN&&p.r<84)return 0;
   const shortAll=S.teams.reduce((a,x)=>a+Math.max(0,S.cfg.min-x.squad.length),0);
   if(short<=0&&left<=shortAll*1.3&&p.r<80)return 0;
+  /* late in the auction, money left over goes on depth instead of sitting unspent */
+  if(t.squad.length<tgtN&&left<open*5&&t.purse>open*60)v=Math.max(v,Math.min(t.purse/open*rnd(.5,.9),p.b*rnd(1,3)));
   if(short>0&&left<short*3)v=Math.max(v,p.b);
   v=Math.min(v,t.purse-reserve(t),short>3?t.purse*.5:t.purse,S.cfg.cap||Infinity);
   return v<p.b?0:Math.floor(v);
@@ -696,12 +708,13 @@ function startLot(){
   if(S.phase!=='auction'){S.phase='auction';rtmInit();buildOrder();save()}
   if(S.teams.every(t=>t.squad.length>=S.cfg.max))return finish();
   if(S.lot>=S.order.length){
-    if(!S.accel&&S.unsold.length&&S.teams.some(t=>t.squad.length<S.cfg.min)){
-      S.accel=true;const u=shuffle(S.unsold.slice());S.unsold=[];u.forEach(id=>S.setOf[id]='Accelerated round');S.order=S.order.concat(u);save();toast('Accelerated round: unsold players come back');
+    if((S.accel||0)<2&&S.unsold.length&&S.teams.some(t=>t.squad.length<S.cfg.min||(AIT(t)&&t.squad.length<teamTarget(t)&&t.purse>=150))){
+      S.accel=(S.accel||0)+1;const u=shuffle(S.unsold.slice());S.unsold=[];u.forEach(id=>S.setOf[id]='Accelerated round');S.order=S.order.concat(u);save();toast('Accelerated round: unsold players come back');
     }else return finish();
   }
   const p=P[S.order[S.lot]],vals={},now=Date.now();
-  S.teams.forEach(t=>{if(AIT(t))vals[t.id]=value(t,p)});
+  const mr=Math.random(),cold=mr<.07,mood=cold?rnd(.4,.65):mr<.15?rnd(1.08,1.2):1;
+  S.teams.forEach(t=>{if(!AIT(t))return;let v=value(t,p);if(v&&((cold&&Math.random()<.5)||(p.r<88&&Math.random()<.12)))v=0;v=Math.floor(v*mood);vals[t.id]=v>=p.b?Math.min(v,t.purse-reserve(t),S.cfg.cap||Infinity):0});
   L={p,seq:S.lot,price:0,leader:null,vals,passed:new Set(),endAt:now+S.cfg.timer*1000+1500,nextAi:now+rnd(1200,2400)*sf(),feed:[],done:false,stage:'bid',tie:new Set(),rt:null,w:null,stageAt:now,aiAt:0};
   if(NR)NR.peers().forEach(x=>{if(!x.sameTab&&x.presence&&x.presence.c){const n=String(x.presence.name||'').trim().slice(0,18);(seen[n]=seen[n]||{}).n=x.presence.bid?x.presence.bid.n:undefined}});
   renderAuction();keepAwake();if(!turbo())drama.lot(p);L.called=0;
