@@ -12,7 +12,7 @@ A browser game for running an IPL 2027 player auction with friends, live, each o
 - **Online rooms**: the host creates a room and shares a 5-letter code. Anyone with the link joins, takes a team and bids, retains, uses RTM and raises live from their own phone. Teams nobody takes are played by the computer.
 - **Auction drama**: an auctioneer voice calls each player, every bid, "going once, going twice" and SOLD, with bid sounds, a hammer, and confetti for big buys and RTM steals. A Sound on/off button sits in the top bar.
 - **Real IPL 2026 stats** on each player card for the season's top 16 run-scorers and top 17 wicket-takers (Orange and Purple Cap included).
-- **Squad analysis**: Best XI (max 4 overseas, a keeper, 5 bowling options), role balance, team rating, a predicted points table, and **Play the 2027 season**: each human team picks its playing XI (max 4 overseas, a keeper) and an Impact Player, then all 70 league games (7 home, 7 away at each team's real home ground, each ground playing differently) and the playoffs are simulated ball by ball from the squads you bought, with full scorecards, Player of the match, the points table with NRR, Orange and Purple Cap races, a champion and season awards (MVP, Best buy, Costliest flop). Everyone in an online room sees the same season.
+- **Squad analysis**: Best XI (max 4 overseas, a keeper, 5 bowling options), role balance, team rating, a predicted points table, and **Play the 2027 season**: each human team picks its playing XI (max 4 overseas, a keeper) and up to 5 Impact options, then all 70 league games (7 home, 7 away at each team's real home ground, each ground playing differently) and the playoffs are simulated ball by ball from the squads you bought, with full scorecards, Player of the match, the points table with NRR, Orange and Purple Cap races, a champion and season awards (MVP, Best buy, Costliest flop). Everyone in an online room sees the same season.
 - **Trade window**: after the auction, swap players and cash with other teams. Computer teams accept only for more value; friends accept or reject on their own phones. Closes when the season starts.
 - **Injuries, form and captains**: players' form rises and falls with their performances, injuries keep players out for 1–4 matches (bench players step in), captains get a small boost, and a news feed and season highlights cover it all.
 - **Awards and history**: Steal of the auction, Most expensive buy, Biggest gamble, Biggest spender, Smartest auction, RTM king and more. Every finished auction is saved under **Past auctions** on each phone, and **Share result card** makes an image of your squad and the awards for WhatsApp or Instagram.
@@ -54,7 +54,7 @@ On the Playing XI screen, tap **Bowling** under a player to decide who bowls (at
 
 ## Batting order
 
-The **Batting order** tab on the Playing XI screen sets who bats where, including your Impact Player when your team chases. The suggested order follows each player's usual position.
+The **Batting order** tab on the Playing XI screen sets who bats where. The suggested order follows each player's usual position.
 
 ## 3-year cycle
 
@@ -72,3 +72,7 @@ Retentions and "Keep squads" use the real 2027 squads and prices after the Decem
 ## Player stats
 
 During the season, **My players** shows runs, average, strike rate, wickets, economy, best figures, last 5 scores and form for every player of any team. Tap a player for match-by-match figures.
+
+**Impact Player:** each team names up to 5 options and one comes on when the match needs him, in either innings: a batter after early wickets, in a slow innings or a tough chase; a bowler when runs are leaking or there is a total to defend. The scorecard says who came on, when and why.
+
+**Playoff venues:** last year's champions host Qualifier 2 and the final; last year's runners-up host Qualifier 1 and the Eliminator. For 2027 that is Bengaluru and Ahmedabad. This is the game's rule, not an official schedule.
