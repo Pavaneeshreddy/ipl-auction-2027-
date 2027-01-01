@@ -38,3 +38,10 @@ Phones connect directly through the free [PeerJS](https://peerjs.com) cloud serv
 It's a single static `index.html` with no build step. Deploy it to Vercel (Framework Preset: Other), Netlify or GitHub Pages.
 
 Player list, 2026 teams and ratings are a game snapshot, not official IPL data.
+
+## Creator
+
+Made by **Pavaneesh**. Suggestions, bugs or ideas for updates:
+
+- Instagram: [@this_engineer_explores](https://www.instagram.com/this_engineer_explores/)
+- Email: [Pavaneesh99@gmail.com](mailto:Pavaneesh99@gmail.com)
