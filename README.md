@@ -63,3 +63,7 @@ Play 2027, 2028 and 2029 in one room. Start with a mega auction (then mini, mini
 - **Captains**: computer teams choose by real captaincy experience.
 - **Change your team mid-season**: changes start from the next match nobody in the room has seen.
 - Players who left the IPL before 2027 are no longer in the pool.
+
+## Squads
+
+Retentions and "Keep squads" use the real 2027 squads and prices after the December 2026 auction. Ratings are the game's own estimates.

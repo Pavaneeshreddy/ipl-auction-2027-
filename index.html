@@ -125,6 +125,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .steps li i{display:none}.steps li.done{border-color:#7fd6a4;opacity:1}.steps li.on{border-color:var(--acc);opacity:1;font-weight:700}
 .yrs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:13px}.yrs span{padding:3px 9px;border-radius:20px;border:1px solid rgba(255,255,255,.3);opacity:.8}.yrs .on{background:var(--chalk);color:#0f4a33;opacity:1;font-weight:700}
 .tabs.scrollx button{flex:1 0 auto;padding:0 8px}.sbt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;max-width:460px}.sbt button{min-height:50px;padding:0 8px}.sbt .big{grid-column:1/-1}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:460px}.two button{padding:0 6px;font-size:15px}.chips.t5{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}.chips.t5 .chip{padding:0 4px}
+.hostn{background:rgba(255,255,255,.14);border-left:4px solid #ffd24d;border-radius:8px;padding:10px 12px;margin:0 0 14px}
 .scrollx{overflow-x:auto;scrollbar-width:none}.scrollx button{flex:none}
 .rank.light i{outline:1px solid rgba(0,0,0,.08)}.lh{font-weight:700;border:0!important;padding-top:12px!important}
 .pt td,.pt th{font-size:15px;padding:9px 4px}.pbar{display:inline-block;width:44px;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-right:6px;vertical-align:middle}.pbar i{display:block;height:100%}
@@ -457,17 +458,111 @@ Lachie Burnside,BAT,AUS,2029,75,75
 Kobus Steenveld,PACE,SA,2029,75,75
 Oli Fenwick,WK,ENG,2029,74,75
 Tane Rawhiti,AR,NZ,2029,73,75`;
+/* the rest of the real 2027 squads */
+const RAW4=`Samant Jakhar,AR,IND,-,68,30
+Jack Edwards,AR,AUS,-,75,100
+Nathan Smith,AR,NZ,-,74,100
+Ramakrishna Ghosh,AR,IND,-,65,30
+Daksh Kamra,AR,IND,-,62,30
+Raghu Sharma,SPIN,IND,-,65,30
+Raj Angad Bawa,AR,IND,-,65,30
+Jhathavedh Subramanyan,SPIN,IND,-,64,30
+Divyansh Joshi,AR,IND,-,62,30
+Rahul Kumar,BAT,IND,-,62,30
+Krish Bhagat,AR,IND,-,63,30
+SDNV Prasad,WK,IND,-,62,30
+Kartik Yadav,AR,IND,-,61,30
+Navpreet Singh,PACE,IND,-,62,30
+Tom Curran,AR,ENG,-,76,200
+Nuwan Thushara,PACE,SL,-,77,75
+Jordan Cox,WK,ENG,-,76,75
+Abhinandan Singh,PACE,IND,-,64,30
+Kanishk Chouhan,AR,IND,-,65,30
+Vicky Ostwal,SPIN,IND,-,65,30
+Manvanth Kumar,AR,IND,-,64,30
+Pratyush Kumar,PACE,IND,-,62,30
+Badal Rawat,SPIN,IND,-,62,30
+Dan Lawrence,AR,ENG,-,77,200
+Manish Pandey,BAT,IND,-,69,75
+Anukul Roy,AR,IND,-,71,40
+Prashant Solanki,SPIN,IND,-,63,30
+Sarthak Ranjan,BAT,IND,-,63,30
+Saurabh Dubey,PACE,IND,-,64,30
+Onkar Tarmale,PACE,IND,-,62,30
+Yudhvir Singh Charak,PACE,IND,-,67,30
+Sairaj Patil,AR,IND,-,62,30
+Bailapudi Yeswanth,SPIN,IND,-,71,30
+Ravi Singh,WK,IND,-,68,30
+Harsh Dubey,AR,IND,-,71,30
+Krains Fuletra,SPIN,IND,-,65,30
+Praful Hinge,PACE,IND,-,66,30
+Shivang Kumar,AR,IND,-,64,30
+Abhilash Shetty,PACE,IND,-,64,30
+Nahid Rana,PACE,BAN,-,79,200
+James Coles,AR,ENG,-,75,75
+Vikalp Tiwari,AR,IND,-,66,30
+Sushant Mishra,PACE,IND,-,66,30
+Yash Raj Punja,SPIN,IND,-,64,30
+Pukhraj Mann,BAT,IND,-,63,30
+Kodimela Himateja,BAT,IND,-,63,30
+JJ Basson,PACE,SA,-,65,35
+Sonny Baker,PACE,ENG,-,79,200
+Auqib Nabi,PACE,IND,-,74,30
+Paul Walter,AR,ENG,-,75,50
+Mahli Beardman,PACE,AUS,-,75,200
+Kyle Jamieson,PACE,NZ,-,77,200
+Lungi Ngidi,PACE,SA,-,80,200
+Sukhdeep Singh Bajwa,AR,IND,-,65,30
+Madhav Tiwari,AR,IND,-,65,30
+Tripurana Vijay,AR,IND,-,64,30
+Ashwin Hebbar,BAT,IND,-,65,30
+Aryaman Singh Dhaliwal,AR,IND,-,62,30
+Sahil Parakh,BAT,IND,-,65,30
+Vivek Shelar,PACE,IND,-,61,30
+Ashok Sharma,PACE,IND,-,69,30
+Jayant Yadav,AR,IND,-,67,75
+Kumar Kushagra,WK,IND,-,68,30
+Nishant Sindhu,AR,IND,-,68,30
+Md Kounain Quraishi,AR,IND,-,62,30
+Yash Rathod,BAT,IND,-,66,30
+Siddharth Joon,WK,IND,-,72,30
+Uday Saharan,BAT,IND,-,69,30
+Mohsin Khan,PACE,IND,-,75,75
+Mukul Choudhary,WK,IND,-,68,30
+Akash Singh,PACE,IND,-,65,30
+Arshin Kulkarni,AR,IND,-,66,30
+Raj Limbani,PACE,IND,-,65,30
+Rohan Rana,AR,IND,-,62,30
+Emanjot Singh Chahal,AR,IND,-,62,30
+Gurnoor Brar,PACE,IND,-,69,30
+Nikhil Chaudhary,AR,AUS,-,71,100
+Vishnu Vinod,WK,IND,-,69,75
+Tejasvi Dahiya,WK,IND,-,67,30
+Kartik Chadha,SPIN,IND,-,64,30`;
+/* real squads after the December 2026 auction: player and price in lakh */
+const SQ27=`CSK|Ruturaj Gaikwad 1800;Sanju Samson 1800;Kartik Sharma 1420;Shivam Dube 1200;Noor Ahmad 1000;Rahul Chahar 520;Samant Jakhar 520;Anshul Kamboj 340;Avesh Khan 320;Tushar Deshpande 320;Jack Edwards 300;Dewald Brevis 220;Gurjapneet Singh 220;Akeal Hosein 200;Nathan Smith 200;Jamie Overton 150;Sarfaraz Khan 75;Nitish Rana 50;Ayush Mhatre 30;Mukesh Choudhary 30;Ramakrishna Ghosh 30;Shreyas Gopal 30;Urvil Patel 30;Prashant Veer 30;Daksh Kamra 30
+MI|Matheesha Pathirana 2800;Arshdeep Singh 1800;Jasprit Bumrah 1800;Suryakumar Yadav 1635;Rohit Sharma 1630;Tilak Varma 800;Naman Dhir 525;Will Jacks 525;Sherfane Rutherford 260;Mitchell Santner 200;Shardul Thakur 200;Quinton de Kock 100;Ryan Rickelton 100;Corbin Bosch 75;Ashwani Kumar 30;Raghu Sharma 30;Raj Angad Bawa 30;Jhathavedh Subramanyan 30;Divyansh Joshi 30;Rahul Kumar 30;Krish Bhagat 30;SDNV Prasad 30;Kartik Yadav 30;Navpreet Singh 30
+RCB|Virat Kohli 2100;Josh Hazlewood 1250;Phil Salt 1150;Jitesh Sharma 1100;Rajat Patidar 1100;Bhuvneshwar Kumar 1075;Venkatesh Iyer 700;Rasikh Salam 600;Krunal Pandya 575;Yash Dayal 500;Tim David 300;Suyash Sharma 260;Devdutt Padikkal 200;Jacob Duffy 200;Tom Curran 200;Nuwan Thushara 160;Shahrukh Khan 160;Romario Shepherd 150;Jordan Cox 75;Abhinandan Singh 30;Kanishk Chouhan 30;Vicky Ostwal 30;Manvanth Kumar 30;Pratyush Kumar 30;Badal Rawat 30
+KKR|Cameron Green 2520;Ben Stokes 1400;Rinku Singh 1300;Sunil Narine 1200;Varun Chakravarthy 1200;Dan Lawrence 900;Nehal Wadhera 600;Harshit Rana 400;Ramandeep Singh 400;Angkrish Raghuvanshi 300;Finn Allen 200;Vaibhav Arora 180;Rovman Powell 150;Tim Seifert 150;Manish Pandey 75;Rahul Tripathi 75;Shamar Joseph 75;Anukul Roy 40;Kartik Tyagi 30;Prashant Solanki 30;Sarthak Ranjan 30;Saurabh Dubey 30;Onkar Tarmale 30;Yudhvir Singh Charak 30;Sairaj Patil 30
+SRH|Heinrich Klaasen 2300;Pat Cummins 1800;Bailapudi Yeswanth 1525;Abhishek Sharma 1400;Ishan Kishan 1125;Nitish Kumar Reddy 600;T Natarajan 500;Khaleel Ahmed 480;Shai Hope 380;Ravi Singh 320;Abishek Porel 300;Nathan Ellis 200;Shimron Hetmyer 200;Rachin Ravindra 200;Salil Arora 150;Eshan Malinga 120;Brydon Carse 100;Aniket Verma 30;Harsh Dubey 30;Krains Fuletra 30;Praful Hinge 30;Sakib Hussain 30;Shivang Kumar 30;R Smaran 30;Abhilash Shetty 30
+RR|Yashasvi Jaiswal 1800;Nahid Rana 1500;Dhruv Jurel 1400;Ravindra Jadeja 1400;Riyan Parag 1400;Jofra Archer 1250;Mohammed Shami 800;Ravi Bishnoi 720;James Coles 720;Sandeep Sharma 400;Nandre Burger 350;Vikalp Tiwari 260;Dasun Shanaka 200;Vaibhav Suryavanshi 110;Donovan Ferreira 100;Sushant Mishra 90;Shubham Dubey 80;Manimaran Siddharth 75;Aman Rao Perala 30;Brijesh Sharma 30;Lhuan-dre Pretorius 30;Yash Raj Punja 30;Pukhraj Mann 30;Kodimela Himateja 30;JJ Basson 30
+DC|Sonny Baker 2400;Axar Patel 1650;Rishabh Pant 1500;KL Rahul 1400;Tristan Stubbs 1000;Auqib Nabi 840;Mukesh Kumar 800;Paul Walter 520;Mahli Beardman 440;Ashutosh Sharma 380;David Miller 200;Kyle Jamieson 200;Lungi Ngidi 200;Jaydev Unadkat 100;Sukhdeep Singh Bajwa 100;Sameer Rizvi 95;Prithvi Shaw 75;Vipraj Nigam 50;Madhav Tiwari 40;Zeeshan Ansari 40;Tripurana Vijay 30;Ashwin Hebbar 30;Aryaman Singh Dhaliwal 30;Sahil Parakh 30;Vivek Shelar 30
+GT|Rashid Khan 1800;Shubman Gill 1650;Jos Buttler 1575;Mohammed Siraj 1225;Kagiso Rabada 1075;Prasidh Krishna 950;Sai Sudharsan 850;Jason Holder 700;Harshal Patel 400;Rahul Tewatia 400;Washington Sundar 320;Anrich Nortje 320;Glenn Phillips 200;Sai Kishore 200;Tom Banton 200;Arshad Khan 130;Suryansh Shedge 100;Ashok Sharma 90;Jayant Yadav 75;Kumar Kushagra 65;Anuj Rawat 30;Manav Suthar 30;Nishant Sindhu 30;Md Kounain Quraishi 30;Yash Rathod 30
+LSG|Nicholas Pooran 2100;Siddharth Joon 1975;Kuldeep Yadav 1325;Mayank Yadav 1100;Josh Inglis 860;Uday Saharan 640;Abdul Samad 420;Ayush Badoni 400;Mohsin Khan 400;Deepak Chahar 400;Mukul Choudhary 260;Sam Curran 240;Shahbaz Ahmed 240;Akshat Raghuwanshi 220;Aiden Markram 200;Spencer Johnson 200;Dushmantha Chameera 100;Akash Singh 30;Arjun Tendulkar 30;Arshin Kulkarni 30;Digvesh Rathi 30;Prince Yadav 30;Raj Limbani 30;Rohan Rana 30;Emanjot Singh Chahal 30
+PBKS|Shreyas Iyer 2675;Hardik Pandya 1800;Yuzvendra Chahal 1800;Marcus Stoinis 1100;Shashank Singh 550;Trent Boult 520;Ben Dwarshuis 440;Prabhsimran Singh 400;Priyansh Arya 380;Akash Deep 320;Cooper Connolly 300;Azmatullah Omarzai 240;Vijaykumar Vyshak 180;Yash Thakur 160;Harpreet Brar 150;Richard Gleeson 150;Gurnoor Brar 130;Nikhil Chaudhary 100;Vishnu Vinod 95;Xavier Bartlett 80;Tejasvi Dahiya 80;Kartik Chadha 65;Harnoor Singh 30;Musheer Khan 30;Aman Khan 30`;
+const REAL={};SQ27.split('\n').forEach(l=>{const [t,r]=l.split('|');r.split(';').forEach(x=>{const k=x.lastIndexOf(' ');REAL[x.slice(0,k)]=[t,+x.slice(k+1)]})});
 /* left the IPL before the 2027 season: kept in the list so old saved rooms still open, never offered again */
 const LEFT=new Set(['MS Dhoni','Ajinkya Rahane','Mitchell Marsh','Marco Jansen','Liam Livingstone','Vijay Shankar','Mohit Sharma']);
-const P=(RAW.trim()+'\n'+RAW2+'\n'+RAW3).split('\n').map((l,i)=>{const [n,role,c,t,r,b]=l.split(','),from=+t||2027;return {id:i,n,role,c,t:+t?'-':t,t0:+t?'-':t,r:+r,r0:+r,b:+b,d:0,from,fic:from>2027,gone:from>2027||LEFT.has(n)}});
+const P=(RAW.trim()+'\n'+RAW2+'\n'+RAW3+'\n'+RAW4).split('\n').map((l,i)=>{const [n,role,c,t,r,b]=l.split(','),from=+t||2027,q=REAL[n]||['-',0];return {id:i,n,role,c,t:q[0],t0:q[0],cp:q[1],cp0:q[1],r:+r,r0:+r,b:+b,d:0,from,fic:from>2027,gone:from>2027||LEFT.has(n)}});
 /* ---------- The world of each year in a 3-year cycle: ratings move, squads carry over ----------
    w = {y: year, d: one letter per player (rating change, '-' = not available), t: one digit per player (last year's team), c: contract prices} */
 let WKEY='',WY=2027;const YR=()=>WY;
 function setWorld(w){
   const k=w?JSON.stringify(w):'';if(k===WKEY)return;WKEY=k;WY=w?w.y:2027;const c=w&&w.c?w.c.split(','):null;
   P.forEach((p,i)=>{const ch=w&&w.d?w.d[i]||'-':null;p.gone=p.from>WY||LEFT.has(p.n);p.d=ch&&ch!=='-'&&!p.gone?ch.charCodeAt(0)-80:0;p.r=Math.max(50,Math.min(97,p.r0+p.d));
-    p.t=w&&w.t?(w.t[i]&&w.t[i]!=='-'?TEAMS[+w.t[i]][0]:'-'):p.t0;p.cp=c&&c[i]?parseInt(c[i],36):0});
+    p.t=w&&w.t?(w.t[i]&&w.t[i]!=='-'?TEAMS[+w.t[i]][0]:'-'):p.t0;p.cp=w?(c&&c[i]?parseInt(c[i],36):0):p.cp0});
 }
+const LASTSQ=()=>WY===2027?'real 2027':String(WY-1);
 const CYCLE=m=>m==='mega'?['mega','mini','mini']:['mini','mega','mini'];
 const modeOf=(s,y)=>CYCLE(s.m0||s.mode)[y-2027];
 /* birth years, used only for how ratings move between seasons */
@@ -486,7 +581,7 @@ const leadOf=(p,t)=>(LEAD[p.n]||22+p.r0*.35-(bornOf(p)>=2003?15:0))+(t&&CAP27[t.
 const capPick=(ps,t)=>(ps.filter(p=>p.id>=0).sort((a,b)=>leadOf(b,t)-leadOf(a,t)||b.r0-a.r0||a.id-b.id)[0]||{}).id;
 const capBoost=p=>{const l=LEAD[p.n]||0;return l>=75?2:l>=60?1:0};
 const ROLE={BAT:'Batter',WK:'Wicketkeeper',AR:'All-rounder',PACE:'Fast bowler',SPIN:'Spinner'};
-const MODES={mega:{purse:120,min:18,max:25,os:8,maxRet:6,rtm:1,cap:25,rounds:3,pool:999},mini:{purse:120,min:18,max:25,os:8,maxRet:15,rtm:0,cap:0,rounds:3,pool:999}};
+const MODES={mega:{purse:120,min:18,max:25,os:8,maxRet:6,rtm:1,cap:25,rounds:3,pool:999},mini:{purse:130,min:18,max:25,os:8,maxRet:18,rtm:0,cap:0,rounds:3,pool:999}};
 const KEY='ipl27rooms';
 let S=null,L=null,tick=null,paused=false,tab='teams',open=null,screen='home',SU=null,armed=null;
 let lastOn='',seenAt={},hostT0=0;
@@ -524,6 +619,7 @@ const delRoom=c=>{try{const r=loadRooms();delete r[c];localStorage.setItem(KEY,J
 const toast=m=>{const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)};
 const active=v=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('ipl27active')||'null');if(v===null)localStorage.removeItem('ipl27active');else localStorage.setItem('ipl27active',JSON.stringify(v))}catch(e){return null}};
 let wl=null;const keepAwake=()=>{try{if(navigator.wakeLock&&!wl)navigator.wakeLock.request('screen').then(l=>{wl=l;l.addEventListener('release',()=>{wl=null})}).catch(()=>{})}catch(e){}};
+window.addEventListener('beforeunload',e=>{if(NR&&S&&S.online&&onlineNames().size){e.preventDefault();e.returnValue=''}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(NR||CN||screen==='auction'))keepAwake()});
 const stop=()=>{clearInterval(tick);tick=null;L=null;paused=false};
 const phaseLabel=r=>r.phase==='lobby'?'Online lobby':r.phase==='pre'?(r.start==='ret'?'Retention':'Draft'):r.phase==='ready'?'Ready to start':r.phase==='auction'?`Lot ${r.lot+1} of ${r.order.length}`:'Finished';
@@ -554,7 +650,7 @@ function home(){
   ${histSection()}
   <div class="tc" style="margin-top:24px"><div style="padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><p class="note" style="margin:0">Created by</p><b style="font-size:20px">Pavaneesh Reddy</b><p class="note" style="margin:4px 0 0">Suggestions, bugs or ideas for updates? Message me.</p></div>
    <div style="display:flex;flex-wrap:wrap;gap:8px"><a class="btnlink" href="https://www.instagram.com/this_engineer_explores/" target="_blank" rel="noopener" style="background:linear-gradient(45deg,#f09433,#dc2743,#bc1888);color:#fff;border-color:transparent">Instagram @this_engineer_explores</a><a class="btnlink" href="mailto:Pavaneesh99@gmail.com?subject=IPL%202027%20Auction%20suggestion" target="_blank" rel="noopener">Pavaneesh99@gmail.com</a></div></div></div>
-  <p class="note">Fan-made game. Player list, 2026 teams and ratings are a game snapshot, not official IPL data.</p></section>`);
+  <p class="note">Fan-made game. Squads follow the real 2027 teams; ratings are the game's own estimates, not official IPL data.</p></section>`);
 }
 /* Quick play: pick a team, straight into a mega auction against the computer */
 let QM='mega',QA=false;
@@ -562,7 +658,7 @@ function quickScreen(){
   screen='quick';
   app(`<div class="turf"><div class="wrap bar"><b>Quick play vs computer</b><button data-a="home">Back</button></div>
   <div class="wrap stage" style="padding-top:6px"><h2 style="font-size:clamp(40px,9vw,60px)">Pick your team</h2><p style="margin:4px 0 12px">The computer runs the other 9 teams. Tap a team to start the auction right away.</p>
-   <div class="seg" style="max-width:460px"><button data-a="qmode" data-v="mega" class="${QM==='mega'?'on':''}" style="color:var(--ink)">Mega auction<small>2027 from scratch, then 2 mini auctions</small></button><button data-a="qmode" data-v="mini" class="${QM==='mini'?'on':''}" style="color:var(--ink)">Mini auction<small>Keep your 2026 core. Mega comes in 2028</small></button></div></div></div>
+   <div class="seg" style="max-width:460px"><button data-a="qmode" data-v="mega" class="${QM==='mega'?'on':''}" style="color:var(--ink)">Mega auction<small>2027 from scratch, then 2 mini auctions</small></button><button data-a="qmode" data-v="mini" class="${QM==='mini'?'on':''}" style="color:var(--ink)">Mini auction<small>Real 2027 squads. Mega comes in 2028</small></button></div></div></div>
   <section class="wrap sec"><div class="seg" style="max-width:460px;margin-bottom:14px"><button data-a="qauto" data-v="0" class="${QA?'':'on'}">I'll bid myself<small>Tap Bid against 9 computer teams</small></button><button data-a="qauto" data-v="1" class="${QA?'on':''}">Auto play<small>Computer bids for me, done in seconds</small></button></div><div class="cards">${TEAMS.map(([id,name,bg,fg])=>`<button data-a="qgo" data-t="${id}" style="min-height:72px;background:${bg};color:${fg};border:0;display:flex;align-items:center;gap:12px;text-align:left;font-size:18px"><span class="badge" style="background:${fg};color:${bg}">${id}</span>${name}</button>`).join('')}</div>
   <p class="note">Want retentions, RTM, a draft, price caps or fewer teams? Use Custom room on the home screen.</p></section>`);
 }
@@ -576,8 +672,8 @@ function quickGo(tid){
 /* ---------- Setup ---------- */
 function newSetup(){SU={name:'Friday night auction',play:'local',mode:'mega',start:'ret',humans:{RCB:'Player 1'},off:{},cfg:{...MODES.mega},timer:10};setup()}
 function retRuleText(mode,cfg){return mode==='mega'
-  ?`Keep up to ${cfg.maxRet} players from your ${YR()-1} squad: at most 5 capped and 2 uncapped. Capped players cost ₹18, 14, 11, 18 and 14 Cr (best player first), uncapped ₹4 Cr.${cfg.rtm?' Every slot you leave unused becomes a Right to Match (RTM) card for the auction.':''}`
-  :`Keep up to ${cfg.maxRet} of your ${YR()-1} players at their contract price. Everyone else goes into the auction. There's no RTM in a mini auction, and overseas players are paid at most ₹18 Cr.`}
+  ?`Keep up to ${cfg.maxRet} players from your ${LASTSQ()} squad: at most 5 capped and 2 uncapped. Capped players cost ₹18, 14, 11, 18 and 14 Cr (best player first), uncapped ₹4 Cr.${cfg.rtm?' Every slot you leave unused becomes a Right to Match (RTM) card for the auction.':''}`
+  :`Keep up to ${cfg.maxRet} of your ${LASTSQ()} players at their contract price. Everyone else goes into the auction. There's no RTM in a mini auction, and overseas players are paid at most ₹18 Cr.`}
 function setup(){
   screen='setup';const c=SU.cfg;const hs=Object.keys(SU.humans),mega=SU.mode==='mega';
   app(`<div class="turf"><div class="wrap bar"><b>New room</b><button data-a="home">Back</button></div></div>
@@ -592,9 +688,9 @@ function setup(){
    ${SU.play==='online'?'':'<p class="note" style="margin:6px 0 0">Room type is for online games. Picking one switches this room to Online, live.</p>'}</div>
   <div class="field"><span class="lab">Auction type</span><div class="seg">
    <button data-a="mode" data-v="mega" class="${mega?'on':''}">Mega auction<small>Squad reset. ₹120 Cr purse, 18–25 players, up to 6 retentions incl. RTM</small></button>
-   <button data-a="mode" data-v="mini" class="${!mega?'on':''}">Mini auction<small>Teams keep most of their 2026 squad and fill the gaps. No RTM</small></button></div></div>
+   <button data-a="mode" data-v="mini" class="${!mega?'on':''}">Mini auction<small>Teams keep most of their real 2027 squad and fill the gaps. ₹130 Cr purse, no RTM</small></button></div></div>
   <div class="field"><span class="lab">Before the auction</span><div class="seg">
-   <button data-a="start" data-v="ret" class="${SU.start==='ret'?'on':''}">${mega?'Retentions + RTM':'Keep squads'}<small>${mega?'IPL rules: up to 6 from your 2026 squad, slab prices, unused slots become RTM cards':'Keep up to '+(c.maxRet||15)+' of your 2026 players at contract prices'}</small></button>
+   <button data-a="start" data-v="ret" class="${SU.start==='ret'?'on':''}">${mega?'Retentions + RTM':'Keep squads'}<small>${mega?'IPL rules: up to 6 from your real 2027 squad, slab prices, unused slots become RTM cards':'Keep up to '+(c.maxRet||15)+' of your real 2027 players at contract prices'}</small></button>
    <button data-a="start" data-v="draft" class="${SU.start==='draft'?'on':''}">Draft<small>Snake draft from the whole pool, 1–6 rounds, retention slab prices</small></button>
    <button data-a="start" data-v="none" class="${SU.start==='none'?'on':''}">Fresh start<small>Every team starts empty${mega&&+c.rtm?' (6 RTM cards each)':''}</small></button></div></div>
   <div class="field"><span class="lab">Teams in this room</span><p class="note" style="margin-top:0">Set each team to You (played on this device), Computer${SU.play==='online'?' (friends can take these when they join)':''} or Off (not in the game). Fewer people? Turn teams off for a smaller league. At least 2 teams must play.</p>
@@ -661,7 +757,7 @@ function aiRet(t){
   const mine=P.filter(p=>!p.gone&&p.t===t.id).sort((a,b)=>b.r-a.r);let pick=[];
   if(S.mode==='mega'){const cap=mine.filter(p=>isCapped(p)&&p.r>=83);pick=cap.slice(0,Math.min(cap.length,Math.floor(rnd(2,5.99)),S.cfg.maxRet)).map(p=>p.id);
     const u=mine.find(p=>!isCapped(p)&&p.r>=68);if(u&&Math.random()<.6&&pick.length<S.cfg.maxRet)pick.push(u.id)}
-  else for(const p of mine){if(pick.length>=S.cfg.maxRet)break;if(p.r<70||Math.random()<.08||(p.cp&&p.cp>fairV(p)*2.5+300&&Math.random()<.7))continue;const c=retCheck([...pick,p.id]);if(c.ok&&c.cost<=S.cfg.purse*.8)pick.push(p.id)}
+  else{const lim=Math.min(S.cfg.maxRet,Math.round(rnd(14,18)));for(const p of mine){if(pick.length>=lim)break;if(p.r<70||(p.r<82&&Math.random()<.1)||(isOS(p)&&p.r<85&&pick.filter(id=>isOS(P[id])).length>=6)||(p.cp&&p.cp>fairV(p)*2.5+300&&Math.random()<.7))continue;const c=retCheck([...pick,p.id]);if(c.ok&&c.cost<=S.cfg.purse*.86)pick.push(p.id)}}
   while(pick.length&&!retCheck(pick).ok)pick.pop();return pick;
 }
 function retBlock(t){
@@ -730,7 +826,9 @@ function ready(){
 
 /* ---------- Auction ---------- */
 function buildOrder(){
-  const o=owned(),av=P.filter(p=>!p.gone&&!o.has(p.id)),mode=S.cfg.order||'sets';
+  const o=owned(),mode=S.cfg.order||'sets';let av=P.filter(p=>!p.gone&&!o.has(p.id));
+  /* like the real auction, not everyone makes the shortlist: the best always do, the fringe changes each time */
+  const room=Math.max(40,Math.min(240,S.teams.length*30+60)-o.size);if(av.length>room)av=av.map(p=>[p.r+rnd(-5,5)+(p.role==='SPIN'||p.role==='WK'?4:0),p]).sort((a,b)=>b[0]-a[0]).slice(0,room).map(x=>x[1]);
   const plural={BAT:'Batters',WK:'Wicketkeepers',AR:'All-rounders',PACE:'Fast bowlers',SPIN:'Spinners'};
   let sets=[];
   if(mode==='random')sets=[{label:'Random order',ids:shuffle(av.map(p=>p.id))}];
@@ -766,7 +864,9 @@ function value(t,p){
   /* teams plan for one or two marquee buys: each big signing already made cools their appetite for the next */
   const big=t.squad.filter(q=>q.price>=1200&&q.tag!=='Retained').length+t.squad.filter(q=>q.tag==='Retained'&&q.price>=1400).length;
   let v=B*Math.exp((Math.min(p.r,92)-80)*.097+(Math.max(0,p.r-92))*.04)*need*rnd(.7,1.3)*t.aggr*(p.r>=86?Math.pow(.74,big):1);
-  if(S.mode==='mini')v*=1.1;
+  if(S.mode==='mini')v*=1.45;
+  /* the last overseas slots are kept for real quality */
+  if(S.mode==='mini'&&isOS(p)&&p.r<82&&osCount(t)>=S.cfg.os-2&&left>25)v*=.3;
   /* money that would otherwise go unspent pushes bids up as the auction runs out of players */
   const phase=S.lot/Math.max(1,S.order.length),spare=t.purse-open*120;
   if(phase>.45&&spare>0)v*=1+Math.min(1.2,spare/Math.max(1,t.purse)*(phase-.35)*2.4);
@@ -776,6 +876,8 @@ function value(t,p){
   /* late in the auction, money left over goes on depth instead of sitting unspent */
   if(t.squad.length<tgtN&&left<open*5&&t.purse>open*60)v=Math.max(v,Math.min(t.purse/open*rnd(.5,.9),p.b*rnd(1,3)));
   if(short>0&&left<short*3)v=Math.max(v,p.b);
+  /* nobody goes into a season without two keepers and two spinners */
+  if((p.role==='SPIN'||p.role==='WK')&&have<2&&S.lot>S.order.length*(have?.45:.15))v=Math.max(v,Math.min(t.purse*.4,p.b+rnd(150,500)*(have?.6:1)));
   v=Math.min(v,t.purse-reserve(t),short>3?t.purse*.5:t.purse,S.cfg.cap||Infinity);
   return v<p.b?0:Math.floor(v);
 }
@@ -801,11 +903,11 @@ function startLot(){
   }
   const p=P[S.order[S.lot]],vals={},now=Date.now();
   const mr=Math.random(),cold=mr<.07,mood=cold?rnd(.4,.65):mr<.15?rnd(1.08,1.2):1;
-  S.teams.forEach(t=>{if(!AIT(t))return;let v=value(t,p);if(v&&(S.lot<S.order.length*.65||t.squad.length>=S.cfg.min)&&((cold&&Math.random()<.5)||(p.r<88&&Math.random()<.12)))v=0;v=Math.floor(v*mood);vals[t.id]=v>=p.b?Math.min(v,t.purse-reserve(t),S.cfg.cap||Infinity):0});
+  S.teams.forEach(t=>{if(!AIT(t))return;let v=value(t,p);if(v&&t.squad.some(q=>P[q.pid].role===p.role)&&(S.lot<S.order.length*.65||t.squad.length>=S.cfg.min)&&((cold&&Math.random()<.5)||(p.r<88&&Math.random()<.12)))v=0;v=Math.floor(v*mood);vals[t.id]=v>=p.b?Math.min(v,t.purse-reserve(t),S.cfg.cap||Infinity):0});
   L={p,seq:S.lot,price:0,leader:null,vals,passed:new Set(),endAt:now+S.cfg.timer*1000+1500,nextAi:now+rnd(1200,2400)*sf(),feed:[],done:false,stage:'bid',tie:new Set(),rt:null,w:null,stageAt:now,aiAt:0};
   if(NR)NR.peers().forEach(x=>{if(!x.sameTab&&x.presence&&x.presence.c){const n=String(x.presence.name||'').trim().slice(0,18);(seen[n]=seen[n]||{}).n=x.presence.bid?x.presence.bid.n:undefined}});
   renderAuction();keepAwake();if(!turbo())drama.lot(p);L.called=0;
-  if(!tick)tick=setInterval(loop,150);
+  if(!tick){lastTick=0;tick=setInterval(loop,150)}
   if(turbo())setTimeout(loop,0);
 }
 function renderAuction(){
@@ -813,7 +915,7 @@ function renderAuction(){
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b><span>${S.code}</span><span>Lot ${S.lot+1} / ${S.order.length}</span>${S.online?'<button data-a="invite">Invite</button>':''}${sndBtn()}<button data-a="pause">Pause</button><button data-a="end" id="endb">End</button></div>
   <section class="stage"><div class="wrap"><p class="set">${esc(S.setOf[p.id]||'')} · ${S.mode==='mega'?'Mega':'Mini'} auction${S.cfg.cap?' · max bid '+money(S.cfg.cap):''}</p>
   <h2 class="pname">${esc(p.n)}</h2>
-  <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${isCapped(p)?'capped':'uncapped'} · rating ${p.r} · ${p.fic&&p.from===YR()?'new this year':YR()-1+': '+(p.t==='-'?'unsold':p.t)}${S.mode==='mega'&&S.cfg.rtm&&TM[p.t]?' (RTM possible)':''}</p>
+  <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${isCapped(p)?'capped':'uncapped'} · rating ${p.r} · ${p.fic&&p.from===YR()?'new this year':(YR()===2027?'real team: ':YR()-1+': ')+(p.t==='-'?'none':p.t)}${S.mode==='mega'&&S.cfg.rtm&&TM[p.t]?' (RTM possible)':''}</p>
   ${statLine(p)}<div class="price"><span>Base ${money(p.b)}</span><strong id="cur">${money(p.b)}</strong><span class="lead" id="lead">Waiting for an opening bid</span></div>
   <div class="timer"><i id="tbar"></i></div><p class="call" id="call"></p><p class="call" id="stg" style="color:var(--chalk)"></p></div></section></div>
   <section class="wrap"><div class="bids" id="bids"></div>${S.teams.some(t=>t.human&&!t.remote)&&S.lot<3&&!(()=>{try{return localStorage.getItem('ipl27hint')}catch(e){return 0}})()?`<div id="hint" class="tc" style="margin-top:12px;border-left:6px solid var(--acc)"><div style="padding:12px 14px;display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>How to bid</b><p class="note" style="margin:4px 0 0">Tap <b>Bid</b> to raise the price by one step, or <b>Jump</b> to go 4 steps at once. Computer teams bid back on their own. When the timer runs out, the highest bid wins the player. Not interested? Tap <b>Pass</b>.</p></div><button data-a="hintx">Got it</button></div></div>`:''}<div class="feed" id="feed"></div>
@@ -863,7 +965,11 @@ function tUI(now){
   const c=$('#call');if(c)c.textContent=k===2?'Going twice…':k===1?'Going once…':'';
   if(k>(L.called||0)){L.called=k;drama.call(k)}
 }
+/* if the host's phone slept, give everyone the time back instead of selling the player at once */
+let lastTick=0;
+function wakeFix(){const n=Date.now(),gap=n-lastTick;lastTick=n;if(gap<4000||gap===n||!L||L.done||paused)return;['endAt','nextAi','stageAt','aiAt'].forEach(k=>{if(L[k])L[k]+=gap});if(S.online)toast('Welcome back. The auction waited for you.');pub()}
 function loop(){
+  wakeFix();
   if(!L||L.done||paused||screen!=='auction')return;
   const now=Date.now();if(now-lastPub>1000)pub();
   if(L.stage!=='bid')return stageLoop(now);
@@ -1569,7 +1675,7 @@ function nextYear(){
   saveHist((S.teams.find(t=>t.human&&!t.remote)||{}).id||null);
   const row=cycRow(),o=offSeason(),y=o.w.y,mode=modeOf(S,y),was=S.mode;
   S.cyc=[...(S.cyc||[]),row];S.w=o.w;S.offs=o.offs;
-  S.cfg.purse=Math.round(S.cfg.purse*1.04/50)*50;
+  S.cfg.purse=Math.round(S.cfg.purse*1.04/100)*100;
   if(mode!==was){const m=MODES[mode];S.cfg.maxRet=m.maxRet;S.cfg.rtm=m.rtm;S.cfg.cap=m.cap*100}
   S.mode=mode;S.start='ret';S.phase='pre';S.ret={};S.order=[];S.setOf={};S.lot=0;S.unsold=[];S.accel=false;S.log=[];
   ['season','trades','tradesDone','tradeNews','lastSold','tgt','draft'].forEach(k=>delete S[k]);
@@ -1759,7 +1865,8 @@ function lobby(keep){
   screen='lobby';const on=onlineNames();
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · Online lobby</b><button data-a="home">Rooms</button></div>
   <div class="wrap stage" style="padding-top:6px"><p class="set">Room code</p><h2 style="font-size:clamp(64px,16vw,104px);letter-spacing:.08em">${S.code}</h2>
-  <p style="margin:0 0 14px">Friends open this game’s link, tap <b>Join online room</b> and type this code. Keep this screen open: this device runs the auction.</p>
+  <p style="margin:0 0 14px">Friends open this game’s link, tap <b>Join with a code</b> and type this code. </p>
+  <p class="hostn"><b>This phone runs the room.</b> Keep this page open and the screen on until you finish. If you close it, everyone waits until you come back.</p>
   <p style="margin:0 0 12px">${S.pub?'<b>Public room</b>: listed under Public rooms, so anyone with the game\'s link can join.':'<b>Private room</b>: only people with the code can join.'} <button data-a="pubtog" style="min-height:40px;margin-left:6px">${S.pub?'Make private':'Make public'}</button></p>
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"><button class="big" data-a="invite" style="background:#25d366">Invite friends</button></div>
   <button class="big" data-a="lstart">Start with ${Object.keys(S.seats).length+S.teams.filter(t=>t.human).length} players</button></div></div>
@@ -1822,7 +1929,7 @@ function publicScreen(){
 /* ---------- Online: friend's device ---------- */
 function joinScreen(){
   leaveAll();screen='join';let nm='';try{nm=localStorage.getItem('ipl27name')||''}catch(e){}
-  app(`<div class="turf"><div class="wrap bar"><b>Join online room</b><button data-a="home">Back</button></div></div>
+  app(`<div class="turf"><div class="wrap bar"><b>Join with a code</b><button data-a="home">Back</button></div></div>
   <section class="wrap sec">${RM?'':'<p style="color:var(--acc);font-weight:700">Online play could not load. Check your internet connection and reload the page.</p>'}
   <div class="field"><label for="jc">Room code</label><input id="jc" type="text" class="search" value="${esc((active()||{}).code||'')}" maxlength="5" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;font-size:24px;letter-spacing:.2em"></div>
   <div class="field"><label for="jn">Your name</label><input id="jn" type="text" class="search" maxlength="18" value="${esc(nm)}"></div>
@@ -1854,7 +1961,7 @@ function clientUpdate(force){
   const h=CN.peers().find(p=>p.presence&&p.presence.host&&p.presence.s&&p.presence.s.code===me.code);
   if(!h&&screen!=='client')return;
   if(!h){CS=null;if(cv!=='wait'){cv='wait';screen='client';app(`<div class="turf"><div class="wrap bar"><b>Room ${esc(me.code)}</b><button data-a="cleave">Leave</button></div>
-    <div class="wrap stage"><h2 style="font-size:48px">Looking for the host…</h2><p>Connecting to room ${esc(me.code)}. This reconnects by itself, so you don't need to reload. If it takes more than 20 seconds, ask the host to keep the game open on screen, or switch between Wi-Fi and mobile data.</p></div></div>`)}return}
+    <div class="wrap stage"><h2 style="font-size:48px">Looking for the host…</h2><p>Connecting to room ${esc(me.code)}. This reconnects by itself, so you don't need to reload. The host's phone runs this room, so if it takes more than 20 seconds, ask the host to open the game again. You can also switch between Wi-Fi and mobile data.</p></div></div>`)}return}
   const s=openSnap(h.presence.s),prev=CS;CS=s;setWorld(s.w);
   if((me.y||2027)!==YR()){me.y=YR();cTrKey='';SEA=null;seaIdx=0;XS=null;CN.presence({y:me.y,bid:null,pass:null,ret:null,dp:null,tie:null,rd:null,rz:null,xi:null,xc:null,trp:null,tra:null,trc:null,sp:0,au:0}).catch(()=>{})}
   if(s!==prev)cEnd=Date.now()+(s.lot?s.lot.left:0);
@@ -1916,7 +2023,7 @@ function cAuction(){
   app(`<div class="turf">${cBar()}
   <section class="stage"><div class="wrap"><p class="set">${esc(l.set)} · lot ${l.n} / ${l.N}${s.cfg.cap?' · max bid '+money(s.cfg.cap):''}</p>
   <h2 class="pname">${esc(p.n)}</h2>
-  <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${isCapped(p)?'capped':'uncapped'} · rating ${p.r} · ${p.fic&&p.from===YR()?'new this year':YR()-1+': '+(p.t==='-'?'unsold':p.t)}${s.mode==='mega'&&s.cfg.rtm&&TM[p.t]?' (RTM possible)':''}</p>
+  <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${isCapped(p)?'capped':'uncapped'} · rating ${p.r} · ${p.fic&&p.from===YR()?'new this year':(YR()===2027?'real team: ':YR()-1+': ')+(p.t==='-'?'none':p.t)}${s.mode==='mega'&&s.cfg.rtm&&TM[p.t]?' (RTM possible)':''}</p>
   ${statLine(p)}<div class="price"><span>Base ${money(p.b)}</span><strong id="cur"></strong><span class="lead" id="lead"></span></div>
   <div class="timer"><i id="tbar"></i></div><p class="call" id="call"></p><p class="call" id="stg" style="color:var(--chalk)"></p></div></section></div>
   <section class="wrap"><div class="bids" id="bids"></div><div class="feed" id="feed"></div><div id="tabc" style="padding-bottom:40px"></div></section>`,true);
@@ -1959,7 +2066,7 @@ function cTimer(){
   const l=CS.lot,full=l.fl||CS.cfg.timer*1000,left=l.pz?l.left:Math.max(0,cEnd-Date.now());
   $('#tbar').style.width=(l.done?0:Math.min(100,left/full*100))+'%';
   const k=!l.pz&&!l.done&&(l.st||'bid')==='bid'&&l.ld?(left<full/3?2:left<full*2/3?1:0):0;
-  $('#call').textContent=l.pz?'Paused by host':k===2?'Going twice…':k===1?'Going once…':'';
+  $('#call').textContent=l.pz?'Paused by host':!l.done&&Date.now()-cEnd>6000?"Waiting for the host's phone. It may be locked or offline.":k===2?'Going twice…':k===1?'Going once…':'';
   if(cLast.q===l.q&&k>(cLast.called||0)){cLast.called=k;drama.call(k)}
 }
 function cResults(keep){
