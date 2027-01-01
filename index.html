@@ -432,7 +432,7 @@ Brijesh Sharma,PACE,IND,RR,64,30
 Ben Dwarshuis,PACE,AUS,PBKS,76,100
 Harnoor Singh,BAT,IND,PBKS,65,30
 Akshat Raghuwanshi,BAT,IND,LSG,66,30`;
-/* made-up young players who join the pool in 2028 and 2029 as older ones retire */
+/* made-up young players who join the pool in 2028 and 2029 */
 const RAW3=`Aarush Velkar,BAT,IND,2028,71,30
 Devraj Tandel,PACE,IND,2028,72,30
 Nivaan Kodkani,SPIN,IND,2028,71,30
@@ -460,12 +460,12 @@ Tane Rawhiti,AR,NZ,2029,73,75`;
 /* left the IPL before the 2027 season: kept in the list so old saved rooms still open, never offered again */
 const LEFT=new Set(['MS Dhoni','Ajinkya Rahane','Mitchell Marsh','Marco Jansen','Liam Livingstone','Vijay Shankar','Mohit Sharma']);
 const P=(RAW.trim()+'\n'+RAW2+'\n'+RAW3).split('\n').map((l,i)=>{const [n,role,c,t,r,b]=l.split(','),from=+t||2027;return {id:i,n,role,c,t:+t?'-':t,t0:+t?'-':t,r:+r,r0:+r,b:+b,d:0,from,fic:from>2027,gone:from>2027||LEFT.has(n)}});
-/* ---------- The world of each year in a 3-year cycle: ratings move, players retire, squads carry over ----------
+/* ---------- The world of each year in a 3-year cycle: ratings move, squads carry over ----------
    w = {y: year, d: one letter per player (rating change, '-' = not available), t: one digit per player (last year's team), c: contract prices} */
 let WKEY='',WY=2027;const YR=()=>WY;
 function setWorld(w){
   const k=w?JSON.stringify(w):'';if(k===WKEY)return;WKEY=k;WY=w?w.y:2027;const c=w&&w.c?w.c.split(','):null;
-  P.forEach((p,i)=>{const ch=w&&w.d?w.d[i]||'-':null;p.gone=ch?ch==='-':p.from>2027||LEFT.has(p.n);p.d=ch&&!p.gone?ch.charCodeAt(0)-80:0;p.r=Math.max(50,Math.min(97,p.r0+p.d));
+  P.forEach((p,i)=>{const ch=w&&w.d?w.d[i]||'-':null;p.gone=p.from>WY||LEFT.has(p.n);p.d=ch&&ch!=='-'&&!p.gone?ch.charCodeAt(0)-80:0;p.r=Math.max(50,Math.min(97,p.r0+p.d));
     p.t=w&&w.t?(w.t[i]&&w.t[i]!=='-'?TEAMS[+w.t[i]][0]:'-'):p.t0;p.cp=c&&c[i]?parseInt(c[i],36):0});
 }
 const CYCLE=m=>m==='mega'?['mega','mini','mini']:['mini','mega','mini'];
@@ -548,7 +548,7 @@ function home(){
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button data-a="join" style="min-height:48px">Join with a code</button><button data-a="pubrooms" style="min-height:48px">Public rooms</button></div>
    <button data-a="new" style="min-height:44px;background:transparent;color:var(--chalk);border-color:rgba(255,255,255,.5)">Custom room: all rules and options</button></div></div>${PADDLE}</div></header>
   <section class="wrap sec">${rooms.length?`<h2>Carry on playing</h2><div class="room" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);margin-bottom:22px"><div><b>${esc(rooms[0].name)}</b><span>${(rooms[0].w&&rooms[0].w.y)||2027} ${rooms[0].mode} auction · ${esc(phaseLabel(rooms[0]))}</span></div><button class="big" data-a="resume" data-c="${esc(rooms[0].code)}">Continue</button></div>`:''}<h2>How it works</h2>
-   <div class="cards">${[['1','Pick your team','Choose a franchise. The computer runs the rest, or friends take them on their own phones.'],['2','Bid in the live auction','Each player comes up with a timer. Tap Bid to raise the price; the highest bid when the timer runs out wins him.'],['3','Play the season','Pick your XI, Impact Player and captain. Matches play out automatically, and you can change your team between them.'],['4','Build a dynasty','Carry your squad into the 2028 and 2029 auctions. Ratings change, players retire and new ones arrive.']].map(([n,h,t])=>`<div class="tc"><div style="padding:14px;display:flex;gap:12px;align-items:flex-start"><span class="badge" style="background:var(--acc);color:#fff;min-width:36px">${n}</span><div><b>${h}</b><p class="note" style="margin:4px 0 0">${t}</p></div></div></div>`).join('')}</div>
+   <div class="cards">${[['1','Pick your team','Choose a franchise. The computer runs the rest, or friends take them on their own phones.'],['2','Bid in the live auction','Each player comes up with a timer. Tap Bid to raise the price; the highest bid when the timer runs out wins him.'],['3','Play the season','Pick your XI, Impact Player and captain. Matches play out automatically, and you can change your team between them.'],['4','Build a dynasty','Carry your squad into the 2028 and 2029 auctions. Ratings change and new young players arrive.']].map(([n,h,t])=>`<div class="tc"><div style="padding:14px;display:flex;gap:12px;align-items:flex-start"><span class="badge" style="background:var(--acc);color:#fff;min-width:36px">${n}</span><div><b>${h}</b><p class="note" style="margin:4px 0 0">${t}</p></div></div></div>`).join('')}</div>
   ${rooms.length?`<h2 style="margin-top:24px">Saved rooms</h2>`+rooms.map(r=>`<div class="room"><div><b>${esc(r.name)}</b><span>${esc(r.code)} · ${(r.w&&r.w.y)||2027} ${r.mode==='mega'?'mega':'mini'} auction · ${esc(phaseLabel(r))}</span></div>
   <button data-a="resume" data-c="${esc(r.code)}">Open</button><button data-a="del" data-c="${esc(r.code)}">Delete</button></div>`).join(''):''}
   ${histSection()}
@@ -1510,7 +1510,7 @@ function nextCTA(cl){
     return `<p style="margin:6px 0 10px;font-size:18px"><b>The 3-year cycle is complete.</b> ${all.map(c=>`${c.y}: ${esc(TM[c.ch].name)}`).join(' · ')}.${top[1]>1?` ${esc(TM[top[0]].name)} are the team of the cycle with ${top[1]} titles.`:' Three different champions.'}</p><button class="big" data-a="new">Start a new cycle</button>`}
   if(S.fromHist)return '';
   const m=modeOf(S,y+1);if(cl||!isHostDev())return `<p style="margin:6px 0 10px">The host can now start the ${y+1} ${m} auction.</p>`;
-  return `<p style="margin:6px 0 10px">${m==='mini'?`Next is the ${y+1} mini auction: keep your best players, release the rest and fill the gaps.`:`Next is the ${y+1} mega auction: keep up to 6 players and rebuild.`} Ratings change and some players retire.</p><button class="big" data-a="nexty">Go to the ${y+1} ${m} auction</button>`;
+  return `<p style="margin:6px 0 10px">${m==='mini'?`Next is the ${y+1} mini auction: keep your best players, release the rest and fill the gaps.`:`Next is the ${y+1} mega auction: keep up to 6 players and rebuild.`} Ratings change and new young players arrive.</p><button class="big" data-a="nexty">Go to the ${y+1} ${m} auction</button>`;
 }
 function seaRender(keep){
   const done=seaIdx>=SEA.M.length,shown=SEA.M.slice(0,seaIdx),last=shown[shown.length-1],tab=tableOf(shown),st=statsOf(shown);
@@ -1551,11 +1551,10 @@ function offSeason(){
   const y=YR()+1,st=new Map(statsOf(SEA.M).map(z=>[z.p.id,z.mvp])),own=S.teams.flatMap(t=>t.squad.map(q=>q.pid)),n=own.length||1;
   const byR=own.slice().sort((a,b)=>P[b].r-P[a].r),byM=own.slice().sort((a,b)=>(st.get(b)||0)-(st.get(a)||0)),rR=new Map(byR.map((id,i)=>[id,i])),rM=new Map(byM.map((id,i)=>[id,i]));
   const team=new Map(),price=new Map();S.teams.forEach(t=>t.squad.forEach(q=>{team.set(q.pid,TEAMS.findIndex(x=>x[0]===t.id));price.set(q.pid,q.price)}));
-  const ret=[],mv=[],nw=[];let d='',tt='',c=[];
+  const mv=[],nw=[];let d='',tt='',c=[];
   P.forEach(p=>{
-    let out=p.gone;
-    if(p.from===y){out=false;nw.push(p.id);d+='P';tt+='-';c.push('');return}
-    if(!out){const age=y-bornOf(p),q=(age>=41?.6:age===40?.4:age===39?.25:age===38?.14:age===37?.07:age===36?.03:0)*(p.r>=85?.6:1);if(Math.random()<q){out=true;ret.push(p.id)}}
+    const out=p.gone;/* only players who have really left the IPL, or haven't arrived yet: nobody is retired by the game */
+    if(p.from===y){nw.push(p.id);d+='P';tt+='-';c.push('');return}
     if(out){d+='-';tt+='-';c.push('');return}
     const age=y-bornOf(p),drift=age<=21?2.2:age<=24?1.2:age<=30?0:age<=33?-.6:age<=35?-1.4:-2.3,perf=rR.has(p.id)?(rR.get(p.id)-rM.get(p.id))/n*4:-.5;
     const nd=Math.max(-15,Math.min(10,Math.round(p.d+Math.max(-5,Math.min(5,drift+perf+rnd(-1.3,1.3)))))),nr=Math.max(50,Math.min(97,p.r0+nd)),real=nr-p.r0;
@@ -1563,7 +1562,7 @@ function offSeason(){
     d+=String.fromCharCode(80+Math.max(-15,Math.min(10,real)));tt+=team.has(p.id)?team.get(p.id):'-';c.push(team.has(p.id)&&price.get(p.id)>0?price.get(p.id).toString(36):'');
   });
   mv.sort((a,b)=>b[1]-a[1]);
-  return {w:{y,d,t:tt,c:c.join(',')},offs:{ret:ret.sort((a,b)=>P[b].r-P[a].r).slice(0,12),up:mv.filter(x=>x[1]>0).slice(0,6),dn:mv.filter(x=>x[1]<0).slice(-6).reverse(),nw}};
+  return {w:{y,d,t:tt,c:c.join(',')},offs:{up:mv.filter(x=>x[1]>0).slice(0,6),dn:mv.filter(x=>x[1]<0).slice(-6).reverse(),nw}};
 }
 function nextYear(){
   if(!S||S.fromHist||!seaDone()||YR()>=2029||!isHostDev())return;
@@ -1585,7 +1584,7 @@ function offsHTML(o){
   if(!o)return '';const nm=id=>P[id]?esc(P[id].n):'',L2=(t,h)=>h?`<div><b>${t}</b><p class="note" style="margin:2px 0 0">${h}</p></div>`:'';
   return `<details class="tc" open style="margin-bottom:16px"><summary style="padding:12px 14px;font-weight:700;cursor:pointer">What changed since ${YR()-1}</summary><div style="display:grid;gap:10px;padding:0 14px 14px">
    ${L2('Improved',o.up.map(([id,v])=>`${nm(id)} <b style="color:#1a8f3c">+${v}</b>`).join(', '))}${L2('Dropped',o.dn.map(([id,v])=>`${nm(id)} <b style="color:var(--acc)">${v}</b>`).join(', '))}
-   ${L2('Retired in this game',o.ret.map(nm).join(', '))}${L2('New young players (made up)',o.nw.map(nm).join(', '))}</div></details>`;
+   ${L2('New young players (made up)',o.nw.map(nm).join(', '))}</div></details>`;
 }
 /* ---------- Trade window (after the auction, before the season) ---------- */
 const tradeOpen=()=>S&&S.phase==='done'&&!S.fromHist&&!(S.season&&S.season.started);

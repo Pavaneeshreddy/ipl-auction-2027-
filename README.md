@@ -57,7 +57,7 @@ The **Batting order** tab on the Playing XI screen sets who bats where, includin
 
 ## 3-year cycle
 
-Play 2027, 2028 and 2029 in one room. Start with a mega auction (then mini, mini) or a mini auction (then mega, mini). Squads and contract prices carry over, ratings change with age and form, older players can retire, and made-up young players join the pool.
+Play 2027, 2028 and 2029 in one room. Start with a mega auction (then mini, mini) or a mini auction (then mega, mini). Squads and contract prices carry over, ratings change with age and form, and made-up young players join the pool. Nobody is retired by the game.
 
 - **Prediction**: plays the season 150 times with the real match engine and shows average points, playoff and title chances.
 - **Captains**: computer teams choose by real captaincy experience.
