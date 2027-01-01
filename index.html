@@ -117,7 +117,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:640px){.hero .wrap{grid-template-columns:1fr}.hero svg{max-height:200px;order:-1}}
 .room{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .room div{flex:1 1 200px}.room span{display:block;color:var(--mut);font-size:14px}
-.sec{padding:24px 0}
+.sec{padding-top:24px;padding-bottom:24px}
+@media(max-width:640px){table.xit thead{display:none}table.xit,table.xit tbody{display:block}table.xit tr{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:'n n' 'r g' 'x c';gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}table.xit td{border:0;padding:0}table.xit td:nth-child(1){grid-area:n}table.xit td:nth-child(2){grid-area:r;color:var(--mut,#666);font-size:14px}table.xit td:nth-child(3){grid-area:g;font-size:14px;text-align:right}table.xit td:nth-child(3)::before{content:'Rating '}table.xit td:nth-child(4){grid-area:x}table.xit td:nth-child(5){grid-area:c}table.xit td button{width:100%;min-height:44px}}
 .sec h2{font-size:32px;margin-bottom:8px}
 .field{margin:18px 0}
 .field>label,.lab{display:block;font-weight:700;margin-bottom:6px}
@@ -138,7 +139,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;font-size:14px}
 .bar b{flex:1 1 120px}
 .bar button{min-height:40px;padding:0 12px}
-.stage{padding:20px 0 22px}
+.stage{padding-top:20px;padding-bottom:22px}
 .set{font-size:14px;opacity:.85;margin:0}
 .pname{font-size:clamp(44px,10vw,76px);margin:4px 0}
 .meta{margin:0 0 14px;opacity:.92}
@@ -449,15 +450,36 @@ const PADDLE=`<svg viewBox="0 0 320 240" role="img" aria-label="Auction paddle a
 function home(){
   stop();leaveAll();screen='home';
   const rooms=Object.values(loadRooms()).sort((a,b)=>b.ts-a.ts);
-  app(`<header class="hero turf"><div class="wrap"><div><p style="margin:0;font-weight:600">Local room · one device</p><h1>IPL 2027 Auction</h1>
-  <p>Run a mega or mini auction for all ten franchises. Play one team or pass the phone around for several; the rest bid on their own.</p>
-  <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="big" data-a="new">Create room</button><button data-a="join" style="min-height:52px;font-size:18px">Join with a code</button><button data-a="pubrooms" style="min-height:52px;font-size:18px">Public rooms</button></div></div>${PADDLE}</div></header>
-  <section class="wrap sec">${rooms.length?`<h2>Saved rooms</h2>`+rooms.map(r=>`<div class="room"><div><b>${esc(r.name)}</b><span>${esc(r.code)} · ${r.mode==='mega'?'Mega':'Mini'} auction · ${esc(phaseLabel(r))}</span></div>
-  <button data-a="resume" data-c="${esc(r.code)}">Open</button><button data-a="del" data-c="${esc(r.code)}">Delete</button></div>`).join(''):`<p class="mut">Rooms you create are saved in this browser so you can pick up where you left off.</p>`}
+  app(`<header class="hero turf"><div class="wrap"><div><p style="margin:0;font-weight:600">Free · plays in your browser</p><h1>IPL 2027 Auction</h1>
+  <p>Build your franchise in a live IPL auction, against the computer or your friends, then play the full season.</p>
+  <div style="display:grid;gap:10px;max-width:460px">
+   <button class="big" data-a="quick" style="min-height:60px;font-size:20px">Quick play vs computer</button>
+   <button class="big" data-a="friends" style="min-height:56px;background:#f7f5ee;color:#0f4a33">Play with friends</button>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button data-a="join" style="min-height:48px">Join with a code</button><button data-a="pubrooms" style="min-height:48px">Public rooms</button></div>
+   <button data-a="new" style="min-height:44px;background:transparent;color:var(--chalk);border-color:rgba(255,255,255,.5)">Custom room: all rules and options</button></div></div>${PADDLE}</div></header>
+  <section class="wrap sec"><h2>How it works</h2>
+   <div class="cards">${[['1','Pick your team','Choose a franchise. The computer runs the rest, or friends take them on their own phones.'],['2','Bid in the live auction','Each player comes up with a timer. Tap Bid to raise the price; the highest bid when the timer runs out wins him.'],['3','Play the season','Pick your XI, Impact Player and captain. All matches play out automatically with scorecards, points table and a champion.']].map(([n,h,t])=>`<div class="tc"><div style="padding:14px;display:flex;gap:12px;align-items:flex-start"><span class="badge" style="background:var(--acc);color:#fff;min-width:36px">${n}</span><div><b>${h}</b><p class="note" style="margin:4px 0 0">${t}</p></div></div></div>`).join('')}</div>
+  ${rooms.length?`<h2 style="margin-top:24px">Saved rooms</h2>`+rooms.map(r=>`<div class="room"><div><b>${esc(r.name)}</b><span>${esc(r.code)} · ${r.mode==='mega'?'Mega':'Mini'} auction · ${esc(phaseLabel(r))}</span></div>
+  <button data-a="resume" data-c="${esc(r.code)}">Open</button><button data-a="del" data-c="${esc(r.code)}">Delete</button></div>`).join(''):''}
   ${histSection()}
-  <p class="note">Player list, 2026 teams and ratings are a game snapshot, not official IPL data.</p></section>`);
+  <p class="note">Fan-made game. Player list, 2026 teams and ratings are a game snapshot, not official IPL data.</p></section>`);
 }
-
+/* Quick play: pick a team, straight into a mega auction against the computer */
+let QM='mega';
+function quickScreen(){
+  screen='quick';
+  app(`<div class="turf"><div class="wrap bar"><b>Quick play vs computer</b><button data-a="home">Back</button></div>
+  <div class="wrap stage" style="padding-top:6px"><h2 style="font-size:clamp(40px,9vw,60px)">Pick your team</h2><p style="margin:4px 0 12px">The computer runs the other 9 teams. Tap a team to start the auction right away.</p>
+   <div class="seg" style="max-width:460px"><button data-a="qmode" data-v="mega" class="${QM==='mega'?'on':''}" style="color:var(--ink)">Mega auction<small>₹120 Cr, build a squad from scratch</small></button><button data-a="qmode" data-v="mini" class="${QM==='mini'?'on':''}" style="color:var(--ink)">Mini auction<small>Keep your 2026 core, fill the gaps</small></button></div></div></div>
+  <section class="wrap sec"><div class="cards">${TEAMS.map(([id,name,bg,fg])=>`<button data-a="qgo" data-t="${id}" style="min-height:72px;background:${bg};color:${fg};border:0;display:flex;align-items:center;gap:12px;text-align:left;font-size:18px"><span class="badge" style="background:${fg};color:${bg}">${id}</span>${name}</button>`).join('')}</div>
+  <p class="note">Want retentions, RTM, a draft, price caps or fewer teams? Use Custom room on the home screen.</p></section>`);
+}
+function quickGo(tid){
+  SU={name:'Quick play',play:'local',mode:QM,start:QM==='mini'?'ret':'none',humans:{[tid]:'You'},off:{},cfg:{...MODES[QM],rtm:0},timer:10};
+  createRoom();toast('Auction starting');
+  if(S&&S.phase==='pre'&&S.start==='ret'){const t=S.teams.find(x=>x.id===tid);S.ret[tid]=aiRet(t);lockRet();toast('Your 2026 core is retained')}
+  if(S&&S.phase==='ready'){screen='auction';startLot()}
+}
 /* ---------- Setup ---------- */
 function newSetup(){SU={name:'Friday night auction',play:'local',mode:'mega',start:'ret',humans:{RCB:'Player 1'},off:{},cfg:{...MODES.mega},timer:10};setup()}
 function retRuleText(mode,cfg){return mode==='mega'
@@ -685,7 +707,7 @@ function renderAuction(){
   <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${isCapped(p)?'capped':'uncapped'} · rating ${p.r} · 2026: ${p.t==='-'?'unsold':p.t}${S.mode==='mega'&&S.cfg.rtm&&TM[p.t]?' (RTM possible)':''}</p>
   ${statLine(p)}<div class="price"><span>Base ${money(p.b)}</span><strong id="cur">${money(p.b)}</strong><span class="lead" id="lead">Waiting for an opening bid</span></div>
   <div class="timer"><i id="tbar"></i></div><p class="call" id="call"></p><p class="call" id="stg" style="color:var(--chalk)"></p></div></section></div>
-  <section class="wrap"><div class="bids" id="bids"></div><div class="feed" id="feed"></div>
+  <section class="wrap"><div class="bids" id="bids"></div>${S.teams.some(t=>t.human&&!t.remote)&&S.lot<3&&!(()=>{try{return localStorage.getItem('ipl27hint')}catch(e){return 0}})()?`<div id="hint" class="tc" style="margin-top:12px;border-left:6px solid var(--acc)"><div style="padding:12px 14px;display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>How to bid</b><p class="note" style="margin:4px 0 0">Tap <b>Bid</b> to raise the price by one step, or <b>Jump</b> to go 4 steps at once. Computer teams bid back on their own. When the timer runs out, the highest bid wins the player. Not interested? Tap <b>Pass</b>.</p></div><button data-a="hintx">Got it</button></div></div>`:''}<div class="feed" id="feed"></div>
   <div class="tabs">${[['teams','Teams'],['next','Up next'],['sold','Sold']].map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>
   <div id="tabc" style="padding-bottom:40px"></div></section>${paused?pauseBox():''}`,true);
   renderBids();renderTab();
@@ -1205,7 +1227,7 @@ function xiScreen(tid,remote){
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="big" data-a="xiok" ${c.ok?'':'disabled'}>Confirm XI</button><button data-a="xisug" style="min-height:52px">Suggested XI</button></div>
   ${c.msgs.length?`<p class="call" style="margin-top:8px">${c.msgs.map(esc).join(' · ')}</p>`:c.warn?`<p class="call" style="margin-top:8px">${esc(c.warn)}</p>`:''}</div></div>
   <section class="wrap sec"><p class="note" style="margin-top:0">Tap a player to put him in or take him out of the XI. Then choose an Impact Player from the bench (he comes in during each match, to bowl if your team bats first, or to bat if you chase) and a captain, who gets a small leadership boost. Injured players are replaced from the bench automatically during the season.</p>
-  <table class="stack"><thead><tr><th>Player</th><th>Role</th><th>Rating</th><th>XI</th><th>Impact / captain</th></tr></thead><tbody>${sq.map(p=>{const inXI=XS.xi.includes(p.id),isImp=XS.imp===p.id;
+  <table class="stack xit"><thead><tr><th>Player</th><th>Role</th><th>Rating</th><th>XI</th><th>Impact / captain</th></tr></thead><tbody>${sq.map(p=>{const inXI=XS.xi.includes(p.id),isImp=XS.imp===p.id;
    return `<tr><td><b>${esc(p.n)}</b>${isOS(p)?' <span class="mut">· OS</span>':''}${ST26[p.n]?`<div class="note">${esc(stat26(p).replace('IPL 2026: ',''))}</div>`:''}</td><td>${ROLE[p.role]}</td><td>${p.r}</td>
    <td><button data-a="xit" data-p="${p.id}" style="min-width:90px;${inXI?`background:${t.bg};color:${t.fg};border-color:${t.bg}`:''}">${inXI?'In XI':'Bench'}</button></td>
    <td>${inXI?`<button data-a="xicap" data-p="${p.id}" style="${XS.cap===p.id?'border:2px solid var(--acc);font-weight:700':''}">${XS.cap===p.id?'Captain ✓':'Make captain'}</button>`:isOS(p)&&xiP.filter(isOS).length>=4?'<span class="note">Overseas limit</span>':`<button data-a="xiimp" data-p="${p.id}" style="${isImp?'border:2px solid var(--acc);font-weight:700':''}">${isImp?'Impact ✓':'Make Impact'}</button>`}</td></tr>`}).join('')}</tbody></table></section>`);
@@ -1672,6 +1694,11 @@ function boot(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,tid=b.dataset.t;
   if(a==='new')return newSetup();
+  if(a==='quick')return quickScreen();
+  if(a==='qmode'){QM=v;return quickScreen()}
+  if(a==='qgo')return quickGo(tid);
+  if(a==='friends'){newSetup();if(RM){SU.play='online';SU.humans={};SU.humans[TEAMS[2][0]]='You'}else{SU.humans={RCB:'Player 1',MI:'Player 2'}}return setup()}
+  if(a==='hintx'){try{localStorage.setItem('ipl27hint','1')}catch(e){}$('#hint')?.remove();return}
   if(a==='home'){active(null);return home()}
   if(a==='resume'){S=loadRooms()[b.dataset.c];if(S){active({role:'host',code:S.code});keepAwake();if(S.phase==='auction')S.lot=Math.min(S.lot,S.order.length);route()}return}
   if(a==='del'){if(armed!==b.dataset.c){armed=b.dataset.c;b.textContent='Tap again';return}delRoom(armed);armed=null;return home()}
