@@ -50,3 +50,7 @@ Made by **Pavaneesh Reddy**. Suggestions, bugs or ideas for updates:
 ## Choosing your bowlers
 
 On the Playing XI screen, tap **Bowling** under a player to decide who bowls (at least 5, 4 overs each). Specialist batters and keepers never bowl, and batting all-rounders are marked as part-timers.
+
+## Batting order
+
+The **Batting order** tab on the Playing XI screen sets who bats where, including your Impact Player when your team chases. The suggested order follows each player's usual position.
