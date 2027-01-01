@@ -120,6 +120,19 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .sec{padding-top:24px;padding-bottom:24px}
 @media(max-width:640px){table.xit thead{display:none}table.xit,table.xit tbody{display:block}table.xit tr{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:'n n' 'r g' 'x c' 'b b';gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}table.xit td{border:0;padding:0}table.xit td:nth-child(1){grid-area:n}table.xit td:nth-child(2){grid-area:r;color:var(--mut,#666);font-size:14px}table.xit td:nth-child(3){grid-area:g;font-size:14px;text-align:right}table.xit td:nth-child(3)::before{content:'Rating '}table.xit td:nth-child(4){grid-area:x}table.xit td:nth-child(5){grid-area:c}table.xit td:nth-child(6){grid-area:b}table.xit td:empty{display:none}table.xit td button{width:100%;min-height:44px}}
 .btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:600;text-decoration:none}
+.steps{list-style:none;display:flex;gap:6px;margin:4px 0 0;padding:0;font-size:13px}
+.steps li{flex:1;display:flex;flex-direction:column;gap:4px;border-top:4px solid rgba(255,255,255,.25);padding-top:6px;opacity:.75}
+.steps li i{display:none}.steps li.done{border-color:#7fd6a4;opacity:1}.steps li.on{border-color:var(--acc);opacity:1;font-weight:700}
+.yrs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:13px}.yrs span{padding:3px 9px;border-radius:20px;border:1px solid rgba(255,255,255,.3);opacity:.8}.yrs .on{background:var(--chalk);color:#0f4a33;opacity:1;font-weight:700}
+.tabs.scrollx button{flex:1 0 auto;padding:0 8px}.sbt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;max-width:460px}.sbt button{min-height:50px;padding:0 8px}.sbt .big{grid-column:1/-1}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:460px}.two button{padding:0 6px;font-size:15px}.chips.t5{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}.chips.t5 .chip{padding:0 4px}
+.scrollx{overflow-x:auto;scrollbar-width:none}.scrollx button{flex:none}
+.rank.light i{outline:1px solid rgba(0,0,0,.08)}.lh{font-weight:700;border:0!important;padding-top:12px!important}
+.pt td,.pt th{font-size:15px;padding:9px 4px}.pbar{display:inline-block;width:44px;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-right:6px;vertical-align:middle}.pbar i{display:block;height:100%}
+.xbar{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}.xbar>.wrap:first-child{display:flex;gap:10px;align-items:center;padding-top:8px;padding-bottom:8px}
+.xsum{flex:1;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px;color:var(--acc)}.xsum .ok{color:var(--ink)}
+.xr{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start}.xr>div{flex:1}
+.xb{width:44px;height:44px;padding:0;flex:none;font-size:20px;border-radius:50%}
+.tgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tg{min-height:38px;padding:0 12px;font-size:14px;font-weight:500;border-radius:20px}.tg.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}.tg.on::before{content:'✓ '}
 .autob{width:100%;margin-top:8px;min-height:44px;background:rgba(255,255,255,.55);border:1px dashed currentColor;color:inherit;font-weight:600}
 .sec h2{font-size:32px;margin-bottom:8px}
 .field{margin:18px 0}
@@ -398,7 +411,80 @@ Kartik Tyagi,PACE,IND,KKR,76,75
 Prince Yadav,PACE,IND,LSG,75,30
 Sakib Hussain,PACE,IND,SRH,73,30
 AM Ghazanfar,SPIN,AFG,MI,77,100`;
-const P=RAW.trim().split('\n').map((l,i)=>{const [n,role,c,t,r,b]=l.split(',');return {id:i,n,role,c,t,r:+r,b:+b}});
+/* more players from the 2026 and 2027 IPL squads */
+const RAW2=`Ben Stokes,AR,ENG,-,83,200
+Matthew Short,AR,AUS,CSK,75,150
+Zak Foulkes,AR,NZ,CSK,73,75
+Mukesh Choudhary,PACE,IND,CSK,66,30
+Shreyas Gopal,SPIN,IND,CSK,66,30
+Aman Khan,AR,IND,CSK,63,30
+Mangesh Yadav,PACE,IND,RCB,66,30
+Vihaan Malhotra,BAT,IND,RCB,65,30
+Swapnil Singh,AR,IND,RCB,65,30
+Richard Gleeson,PACE,ENG,RCB,71,75
+Salil Arora,WK,IND,SRH,68,30
+R Smaran,BAT,IND,SRH,69,30
+Dasun Shanaka,AR,SL,RR,76,100
+Lhuan-dre Pretorius,WK,SA,RR,76,75
+Manimaran Siddharth,SPIN,IND,RR,69,30
+Aman Rao Perala,BAT,IND,RR,65,30
+Brijesh Sharma,PACE,IND,RR,64,30
+Ben Dwarshuis,PACE,AUS,PBKS,76,100
+Harnoor Singh,BAT,IND,PBKS,65,30
+Akshat Raghuwanshi,BAT,IND,LSG,66,30`;
+/* made-up young players who join the pool in 2028 and 2029 as older ones retire */
+const RAW3=`Aarush Velkar,BAT,IND,2028,71,30
+Devraj Tandel,PACE,IND,2028,72,30
+Nivaan Kodkani,SPIN,IND,2028,71,30
+Hriday Mannur,WK,IND,2028,69,30
+Rudra Salgaonkar,AR,IND,2028,70,30
+Tejas Vembu,PACE,IND,2028,68,30
+Yuvan Chettiar,BAT,IND,2028,70,30
+Arnav Phukan,AR,IND,2028,67,30
+Callum Wexford,PACE,AUS,2028,74,75
+Tiaan Roodt,BAT,SA,2028,75,75
+Jed Hathersage,AR,ENG,2028,73,75
+Zahir Nooristani,SPIN,AFG,2028,74,75
+Vedant Kulshetra,BAT,IND,2029,72,30
+Shaurya Jamwal,PACE,IND,2029,71,30
+Parth Gohain,SPIN,IND,2029,70,30
+Advik Nambisan,WK,IND,2029,71,30
+Samar Dhillwan,AR,IND,2029,71,30
+Reyansh Purkait,BAT,IND,2029,69,30
+Kabir Thakkarwal,PACE,IND,2029,69,30
+Omkar Jadhwar,SPIN,IND,2029,67,30
+Lachie Burnside,BAT,AUS,2029,75,75
+Kobus Steenveld,PACE,SA,2029,75,75
+Oli Fenwick,WK,ENG,2029,74,75
+Tane Rawhiti,AR,NZ,2029,73,75`;
+/* left the IPL before the 2027 season: kept in the list so old saved rooms still open, never offered again */
+const LEFT=new Set(['MS Dhoni','Ajinkya Rahane','Mitchell Marsh','Marco Jansen','Liam Livingstone','Vijay Shankar','Mohit Sharma']);
+const P=(RAW.trim()+'\n'+RAW2+'\n'+RAW3).split('\n').map((l,i)=>{const [n,role,c,t,r,b]=l.split(','),from=+t||2027;return {id:i,n,role,c,t:+t?'-':t,t0:+t?'-':t,r:+r,r0:+r,b:+b,d:0,from,fic:from>2027,gone:from>2027||LEFT.has(n)}});
+/* ---------- The world of each year in a 3-year cycle: ratings move, players retire, squads carry over ----------
+   w = {y: year, d: one letter per player (rating change, '-' = not available), t: one digit per player (last year's team), c: contract prices} */
+let WKEY='',WY=2027;const YR=()=>WY;
+function setWorld(w){
+  const k=w?JSON.stringify(w):'';if(k===WKEY)return;WKEY=k;WY=w?w.y:2027;const c=w&&w.c?w.c.split(','):null;
+  P.forEach((p,i)=>{const ch=w&&w.d?w.d[i]||'-':null;p.gone=ch?ch==='-':p.from>2027||LEFT.has(p.n);p.d=ch&&!p.gone?ch.charCodeAt(0)-80:0;p.r=Math.max(50,Math.min(97,p.r0+p.d));
+    p.t=w&&w.t?(w.t[i]&&w.t[i]!=='-'?TEAMS[+w.t[i]][0]:'-'):p.t0;p.cp=c&&c[i]?parseInt(c[i],36):0});
+}
+const CYCLE=m=>m==='mega'?['mega','mini','mini']:['mini','mega','mini'];
+const modeOf=(s,y)=>CYCLE(s.m0||s.mode)[y-2027];
+/* birth years, used only for how ratings move between seasons */
+const BORN={};Object.entries({1986:'Sikandar Raza',1987:'Rohit Sharma,Umesh Yadav',1988:'Virat Kohli,Sunil Narine,Ravindra Jadeja,Ishant Sharma,Glenn Maxwell,Richard Gleeson',1989:'Trent Boult,Steve Smith,Jonny Bairstow,David Miller,Marcus Stoinis,Rilee Rossouw',
+ 1990:'Bhuvneshwar Kumar,Mitchell Starc,Mohammed Shami,Kane Williamson,Jos Buttler,Yuzvendra Chahal,Suryakumar Yadav,Harshal Patel,Mark Wood,Jason Behrendorff,Tabraiz Shamsi',
+ 1991:'Josh Hazlewood,Jason Holder,Krunal Pandya,Rahul Tripathi,Mayank Agarwal,Karun Nair,Devon Conway,Daryl Mitchell,Lockie Ferguson,Jaydev Unadkat,Varun Chakravarthy,Shardul Thakur,Matt Henry,Heinrich Klaasen,Michael Bracewell,Ben Stokes,Dasun Shanaka,Swapnil Singh',
+ 1992:'Quinton de Kock,KL Rahul,Deepak Chahar,Mitchell Santner,Adam Zampa',1993:'Pat Cummins,Jasprit Bumrah,Hardik Pandya,Rahul Tewatia,Anrich Nortje,Travis Head,Nitish Rana,Rajat Patidar,Sandeep Sharma,Rovman Powell,Shai Hope,Akeal Hosein,Shivam Dube,Shreyas Gopal',
+ 1994:'Axar Patel,Kuldeep Yadav,Sanju Samson,Mohammed Siraj,Aiden Markram,Ben Duckett,Jofra Archer,Shreyas Iyer,Ben Dwarshuis',1995:'Nicholas Pooran,Mustafizur Rahman,Kagiso Rabada,Deepak Hooda',
+ 2000:'Tristan Stubbs,Anshul Kamboj,Abhishek Sharma,Ayush Badoni',2001:'Yashasvi Jaiswal,Sai Sudharsan,Dhruv Jurel,Riyan Parag,Harshit Rana,Priyansh Arya,Prince Yadav,Abdul Samad',2002:'Tilak Varma,Mayank Yadav,Jake Fraser-McGurk,Abishek Porel,Matheesha Pathirana,Robin Minz,Salil Arora,Zak Foulkes',
+ 2003:'Dewald Brevis,Nitish Kumar Reddy,Jacob Bethell,Cooper Connolly,Sameer Rizvi,R Smaran,Harnoor Singh',2004:'Angkrish Raghuvanshi,Vipraj Nigam,Sakib Hussain,Aman Rao Perala,Akshat Raghuwanshi',2005:'Noor Ahmad,Musheer Khan,Prashant Veer',2006:'AM Ghazanfar,Kartik Sharma,Lhuan-dre Pretorius',2007:'Ayush Mhatre,Vihaan Malhotra',2011:'Vaibhav Suryavanshi'}).forEach(([y,v])=>v.split(',').forEach(n=>BORN[n]=+y));
+const bornOf=p=>BORN[p.n]||(p.fic?p.from-20:1998);
+/* who ends up captain: real leadership experience first, never just the best player */
+const CAP27={CSK:'Ruturaj Gaikwad',DC:'KL Rahul',GT:'Shubman Gill',KKR:'Ben Stokes',LSG:'Nicholas Pooran',MI:'Rohit Sharma',PBKS:'Shreyas Iyer',RR:'Riyan Parag',RCB:'Rajat Patidar',SRH:'Pat Cummins'};
+const LEAD={'Rohit Sharma':98,'Shreyas Iyer':96,'Pat Cummins':95,'Rajat Patidar':93,'Shubman Gill':92,'Ben Stokes':92,'Suryakumar Yadav':91,'Ruturaj Gaikwad':90,'Hardik Pandya':90,'KL Rahul':88,'Sanju Samson':87,'Virat Kohli':86,'Rishabh Pant':86,'Axar Patel':85,'Aiden Markram':84,'Kane Williamson':84,'Nicholas Pooran':82,'Mitchell Santner':82,'Riyan Parag':80,'Jos Buttler':80,'Rashid Khan':80,'Steve Smith':80,'Harry Brook':80,'Shai Hope':79,'Jasprit Bumrah':78,'Dasun Shanaka':78,'Sikandar Raza':77,'Ishan Kishan':76,'Travis Head':74,'Wanindu Hasaranga':74,'Rovman Powell':74,'Ravindra Jadeja':72,'Sam Curran':72,'Nitish Rana':72,'Glenn Maxwell':72,'Jason Holder':72,'Michael Bracewell':72,'David Miller':71,'Tilak Varma':70,'Krunal Pandya':70,'Jitesh Sharma':70,'Mayank Agarwal':70,'Quinton de Kock':70,'Tom Banton':66,'Yashasvi Jaiswal':66,'Abhishek Sharma':66,'Jacob Bethell':66,'Bhuvneshwar Kumar':66,'Heinrich Klaasen':66,'Venkatesh Iyer':64,'Ayush Badoni':64,'Ayush Mhatre':64,'Marcus Stoinis':64,'Karun Nair':62,'Matthew Short':62,'Dhruv Jurel':62};
+const leadOf=(p,t)=>(LEAD[p.n]||22+p.r0*.35-(bornOf(p)>=2003?15:0))+(t&&CAP27[t.id]===p.n?15:0);
+const capPick=(ps,t)=>(ps.filter(p=>p.id>=0).sort((a,b)=>leadOf(b,t)-leadOf(a,t)||b.r0-a.r0||a.id-b.id)[0]||{}).id;
+const capBoost=p=>{const l=LEAD[p.n]||0;return l>=75?2:l>=60?1:0};
 const ROLE={BAT:'Batter',WK:'Wicketkeeper',AR:'All-rounder',PACE:'Fast bowler',SPIN:'Spinner'};
 const MODES={mega:{purse:120,min:18,max:25,os:8,maxRet:6,rtm:1,cap:25,rounds:3,pool:999},mini:{purse:120,min:18,max:25,os:8,maxRet:15,rtm:0,cap:0,rounds:3,pool:999}};
 const KEY='ipl27rooms';
@@ -452,18 +538,18 @@ const PADDLE=`<svg viewBox="0 0 320 240" role="img" aria-label="Auction paddle a
 <g transform="translate(250 176)"><circle r="30" fill="#b3122b"/><path d="M-21-21C-6-8 -6 8 -21 21M21-21C6-8 6 8 21 21" stroke="#fff" stroke-width="2.5" fill="none" stroke-dasharray="4 3"/></g>
 <g fill="#f7f5ee" opacity=".55"><circle cx="40" cy="40" r="3"/><circle cx="62" cy="28" r="2"/><circle cx="284" cy="36" r="3"/><circle cx="262" cy="58" r="2"/></g></svg>`;
 function home(){
-  stop();leaveAll();screen='home';
+  stop();leaveAll();setWorld(null);screen='home';
   const rooms=Object.values(loadRooms()).sort((a,b)=>b.ts-a.ts);
-  app(`<header class="hero turf"><div class="wrap"><div><p style="margin:0;font-weight:600">Free · plays in your browser</p><h1>IPL 2027 Auction</h1>
-  <p>Build your franchise in a live IPL auction, against the computer or your friends, then play the full season.</p>
+  app(`<header class="hero turf"><div class="wrap"><div><p style="margin:0;font-weight:600">Free · plays in your browser</p><h1>IPL Auction 2027</h1>
+  <p>Build your franchise in a live auction, then run it for three seasons: 2027, 2028 and 2029.</p>
   <div style="display:grid;gap:10px;max-width:460px">
    <button class="big" data-a="quick" style="min-height:60px;font-size:20px">Quick play vs computer</button>
    <button class="big" data-a="friends" style="min-height:56px;background:#f7f5ee;color:#0f4a33">Play with friends</button>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button data-a="join" style="min-height:48px">Join with a code</button><button data-a="pubrooms" style="min-height:48px">Public rooms</button></div>
    <button data-a="new" style="min-height:44px;background:transparent;color:var(--chalk);border-color:rgba(255,255,255,.5)">Custom room: all rules and options</button></div></div>${PADDLE}</div></header>
-  <section class="wrap sec"><h2>How it works</h2>
-   <div class="cards">${[['1','Pick your team','Choose a franchise. The computer runs the rest, or friends take them on their own phones.'],['2','Bid in the live auction','Each player comes up with a timer. Tap Bid to raise the price; the highest bid when the timer runs out wins him.'],['3','Play the season','Pick your XI, Impact Player and captain. All matches play out automatically with scorecards, points table and a champion.']].map(([n,h,t])=>`<div class="tc"><div style="padding:14px;display:flex;gap:12px;align-items:flex-start"><span class="badge" style="background:var(--acc);color:#fff;min-width:36px">${n}</span><div><b>${h}</b><p class="note" style="margin:4px 0 0">${t}</p></div></div></div>`).join('')}</div>
-  ${rooms.length?`<h2 style="margin-top:24px">Saved rooms</h2>`+rooms.map(r=>`<div class="room"><div><b>${esc(r.name)}</b><span>${esc(r.code)} · ${r.mode==='mega'?'Mega':'Mini'} auction · ${esc(phaseLabel(r))}</span></div>
+  <section class="wrap sec">${rooms.length?`<h2>Carry on playing</h2><div class="room" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);margin-bottom:22px"><div><b>${esc(rooms[0].name)}</b><span>${(rooms[0].w&&rooms[0].w.y)||2027} ${rooms[0].mode} auction · ${esc(phaseLabel(rooms[0]))}</span></div><button class="big" data-a="resume" data-c="${esc(rooms[0].code)}">Continue</button></div>`:''}<h2>How it works</h2>
+   <div class="cards">${[['1','Pick your team','Choose a franchise. The computer runs the rest, or friends take them on their own phones.'],['2','Bid in the live auction','Each player comes up with a timer. Tap Bid to raise the price; the highest bid when the timer runs out wins him.'],['3','Play the season','Pick your XI, Impact Player and captain. Matches play out automatically, and you can change your team between them.'],['4','Build a dynasty','Carry your squad into the 2028 and 2029 auctions. Ratings change, players retire and new ones arrive.']].map(([n,h,t])=>`<div class="tc"><div style="padding:14px;display:flex;gap:12px;align-items:flex-start"><span class="badge" style="background:var(--acc);color:#fff;min-width:36px">${n}</span><div><b>${h}</b><p class="note" style="margin:4px 0 0">${t}</p></div></div></div>`).join('')}</div>
+  ${rooms.length?`<h2 style="margin-top:24px">Saved rooms</h2>`+rooms.map(r=>`<div class="room"><div><b>${esc(r.name)}</b><span>${esc(r.code)} · ${(r.w&&r.w.y)||2027} ${r.mode==='mega'?'mega':'mini'} auction · ${esc(phaseLabel(r))}</span></div>
   <button data-a="resume" data-c="${esc(r.code)}">Open</button><button data-a="del" data-c="${esc(r.code)}">Delete</button></div>`).join(''):''}
   ${histSection()}
   <div class="tc" style="margin-top:24px"><div style="padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><p class="note" style="margin:0">Created by</p><b style="font-size:20px">Pavaneesh Reddy</b><p class="note" style="margin:4px 0 0">Suggestions, bugs or ideas for updates? Message me.</p></div>
@@ -476,7 +562,7 @@ function quickScreen(){
   screen='quick';
   app(`<div class="turf"><div class="wrap bar"><b>Quick play vs computer</b><button data-a="home">Back</button></div>
   <div class="wrap stage" style="padding-top:6px"><h2 style="font-size:clamp(40px,9vw,60px)">Pick your team</h2><p style="margin:4px 0 12px">The computer runs the other 9 teams. Tap a team to start the auction right away.</p>
-   <div class="seg" style="max-width:460px"><button data-a="qmode" data-v="mega" class="${QM==='mega'?'on':''}" style="color:var(--ink)">Mega auction<small>₹120 Cr, build a squad from scratch</small></button><button data-a="qmode" data-v="mini" class="${QM==='mini'?'on':''}" style="color:var(--ink)">Mini auction<small>Keep your 2026 core, fill the gaps</small></button></div></div></div>
+   <div class="seg" style="max-width:460px"><button data-a="qmode" data-v="mega" class="${QM==='mega'?'on':''}" style="color:var(--ink)">Mega auction<small>2027 from scratch, then 2 mini auctions</small></button><button data-a="qmode" data-v="mini" class="${QM==='mini'?'on':''}" style="color:var(--ink)">Mini auction<small>Keep your 2026 core. Mega comes in 2028</small></button></div></div></div>
   <section class="wrap sec"><div class="seg" style="max-width:460px;margin-bottom:14px"><button data-a="qauto" data-v="0" class="${QA?'':'on'}">I'll bid myself<small>Tap Bid against 9 computer teams</small></button><button data-a="qauto" data-v="1" class="${QA?'on':''}">Auto play<small>Computer bids for me, done in seconds</small></button></div><div class="cards">${TEAMS.map(([id,name,bg,fg])=>`<button data-a="qgo" data-t="${id}" style="min-height:72px;background:${bg};color:${fg};border:0;display:flex;align-items:center;gap:12px;text-align:left;font-size:18px"><span class="badge" style="background:${fg};color:${bg}">${id}</span>${name}</button>`).join('')}</div>
   <p class="note">Want retentions, RTM, a draft, price caps or fewer teams? Use Custom room on the home screen.</p></section>`);
 }
@@ -490,8 +576,8 @@ function quickGo(tid){
 /* ---------- Setup ---------- */
 function newSetup(){SU={name:'Friday night auction',play:'local',mode:'mega',start:'ret',humans:{RCB:'Player 1'},off:{},cfg:{...MODES.mega},timer:10};setup()}
 function retRuleText(mode,cfg){return mode==='mega'
-  ?`Keep up to ${cfg.maxRet} players from your 2026 squad: at most 5 capped and 2 uncapped. Capped players cost ₹18, 14, 11, 18 and 14 Cr (best player first), uncapped ₹4 Cr.${cfg.rtm?' Every slot you leave unused becomes a Right to Match (RTM) card for the auction.':''}`
-  :`Keep up to ${cfg.maxRet} of your 2026 players at their contract price. Everyone else goes into the auction. There's no RTM in a mini auction, and overseas players are paid at most ₹18 Cr.`}
+  ?`Keep up to ${cfg.maxRet} players from your ${YR()-1} squad: at most 5 capped and 2 uncapped. Capped players cost ₹18, 14, 11, 18 and 14 Cr (best player first), uncapped ₹4 Cr.${cfg.rtm?' Every slot you leave unused becomes a Right to Match (RTM) card for the auction.':''}`
+  :`Keep up to ${cfg.maxRet} of your ${YR()-1} players at their contract price. Everyone else goes into the auction. There's no RTM in a mini auction, and overseas players are paid at most ₹18 Cr.`}
 function setup(){
   screen='setup';const c=SU.cfg;const hs=Object.keys(SU.humans),mega=SU.mode==='mega';
   app(`<div class="turf"><div class="wrap bar"><b>New room</b><button data-a="home">Back</button></div></div>
@@ -532,15 +618,16 @@ function createRoom(){
   const c=SU.cfg,cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));
   const purse=cl(c.purse,10,300)*100,min=Math.max(5,cl(c.min,5,25)),max=Math.max(min,cl(c.max,5,30)),os=cl(c.os,0,max);
   const maxRet=SU.mode==='mega'?cl(c.maxRet,0,6):cl(c.maxRet,0,max),cap=cl(c.cap,0,200)*100,rounds=Math.max(1,cl(c.rounds,1,6)),rtm=SU.mode==='mega'&&+c.rtm?1:0;
-  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<5;i++)code+=A[Math.floor(Math.random()*A.length)];
+  setWorld(null);const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<5;i++)code+=A[Math.floor(Math.random()*A.length)];
   S={code,pub:SU.play==='online'&&!!SU.pub,name:SU.name.trim()||'IPL 2027 room',mode:SU.mode,start:SU.start,cfg:{purse,min,max,os,maxRet,cap,rounds,rtm,order:c.order==='random'?'random':'sets',timer:+SU.timer,pool:MODES[SU.mode].pool},
     teams:TEAMS.filter(([id])=>!SU.off[id]).map(([id,name,bg,fg])=>({id,name,bg,fg,human:SU.humans[id]!==undefined,owner:(SU.humans[id]||'').trim(),purse,squad:[],aggr:rnd(.85,1.2)})),
-    phase:SU.play==='online'?'lobby':SU.start==='none'?'ready':'pre',online:SU.play==='online',seats:{},order:[],setOf:{},lot:0,unsold:[],accel:false,log:[],ret:{},ts:Date.now()};
+    m0:SU.mode,phase:SU.play==='online'?'lobby':SU.start==='none'?'ready':'pre',online:SU.play==='online',seats:{},order:[],setOf:{},lot:0,unsold:[],accel:false,log:[],ret:{},ts:Date.now()};
   if(S.start==='draft'&&!S.online)draftInit();
   save();active({role:'host',code});keepAwake();toast(`Room ${code} created`);route();
 }
 function route(){
-  if(S.online&&!NR&&RM&&S.phase!=='done')return hostJoin().then(routeIn);
+  setWorld(S.w);
+  if(S.online&&!NR&&RM&&(S.phase!=='done'||Object.keys(S.seats||{}).length))return hostJoin().then(routeIn);
   routeIn();
 }
 function routeIn(){
@@ -554,7 +641,7 @@ function routeIn(){
 /* ---------- Retention (IPL rules) ---------- */
 const isCapped=p=>p.b>30;
 const SLABS=[1800,1400,1100,1800,1400];
-function miniCost(p){const v=Math.round(30*Math.exp((p.r-60)*.12)/25)*25;return Math.max(p.b,30,Math.min(1800,v))}
+function miniCost(p){if(p.cp)return p.cp;const v=Math.round(30*Math.exp((p.r-60)*.12)/25)*25;return Math.max(p.b,30,Math.min(1800,v))}
 function retPricesFor(pids,mode){const ps=pids.map(id=>P[id]),out={};
   if(mode==='mega'){ps.filter(isCapped).sort((a,b)=>b.r-a.r).forEach((p,i)=>out[p.id]=SLABS[i]||1400);ps.filter(p=>!isCapped(p)).forEach(p=>out[p.id]=400)}
   else ps.forEach(p=>out[p.id]=miniCost(p));return out}
@@ -571,24 +658,24 @@ function rtmInit(){S.teams.forEach(t=>{if(t.rtm)return;const r=t.squad.filter(s=
   t.rtm=S.mode==='mega'&&S.cfg.rtm&&S.start!=='draft'?{n:Math.max(0,S.cfg.maxRet-r.length),c:Math.max(0,5-cap),u:Math.max(0,2-(r.length-cap))}:{n:0,c:0,u:0}})}
 const rtmHas=(t,p)=>!!(t&&t.rtm&&t.rtm.n>0&&(isCapped(p)?t.rtm.c>0:t.rtm.u>0));
 function aiRet(t){
-  const mine=P.filter(p=>p.t===t.id).sort((a,b)=>b.r-a.r);let pick=[];
+  const mine=P.filter(p=>!p.gone&&p.t===t.id).sort((a,b)=>b.r-a.r);let pick=[];
   if(S.mode==='mega'){const cap=mine.filter(p=>isCapped(p)&&p.r>=83);pick=cap.slice(0,Math.min(cap.length,Math.floor(rnd(2,5.99)),S.cfg.maxRet)).map(p=>p.id);
     const u=mine.find(p=>!isCapped(p)&&p.r>=68);if(u&&Math.random()<.6&&pick.length<S.cfg.maxRet)pick.push(u.id)}
-  else for(const p of mine){if(pick.length>=Math.min(S.cfg.maxRet,14))break;if(p.r<71||Math.random()<.15)continue;const c=retCheck([...pick,p.id]);if(c.ok&&c.cost<=S.cfg.purse*.8)pick.push(p.id)}
+  else for(const p of mine){if(pick.length>=S.cfg.maxRet)break;if(p.r<70||Math.random()<.08||(p.cp&&p.cp>fairV(p)*2.5+300&&Math.random()<.7))continue;const c=retCheck([...pick,p.id]);if(c.ok&&c.cost<=S.cfg.purse*.8)pick.push(p.id)}
   while(pick.length&&!retCheck(pick).ok)pick.pop();return pick;
 }
 function retBlock(t){
-  const sel=S.ret[t.id]||[],c=retCheck(sel),mega=S.mode==='mega',mine=P.filter(p=>p.t===t.id).sort((a,b)=>b.r-a.r);
+  const sel=S.ret[t.id]||[],c=retCheck(sel),mega=S.mode==='mega',mine=P.filter(p=>!p.gone&&p.t===t.id).sort((a,b)=>b.r-a.r);
   const head=`<span class="lab">${badge(t)} ${esc(t.owner||t.name)}</span><p class="note" style="margin:0 0 8px">${sel.length} kept · costs ${money(c.cost)} · purse left ${money(S.cfg.purse-c.cost)}${mega&&S.cfg.rtm?` · RTM cards ${Math.max(0,S.cfg.maxRet-sel.length)}`:''}</p>`;
   if(t.remote)return `<div class="field">${head}<p class="note">Choosing on their own device: ${sel.map(id=>esc(P[id].n)).join(', ')||'nobody yet'}</p></div>`;
-  return `<div class="field">${head}<div class="chips" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${mine.map(p=>{const on=sel.includes(p.id),pr=on?c.pr[p.id]:(mega?(isCapped(p)?0:400):miniCost(p));
+  return `<div class="field">${head}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px"><button data-a="rsug" data-t="${t.id}" data-v="1">Suggest for me</button><button data-a="rsug" data-t="${t.id}" data-v="0">Clear</button></div><div class="chips" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${mine.map(p=>{const on=sel.includes(p.id),pr=on?c.pr[p.id]:(mega?(isCapped(p)?0:400):miniCost(p));
     return `<button data-a="rpick" data-t="${t.id}" data-p="${p.id}" style="text-align:left;${on?`background:${t.bg};color:${t.fg};border-color:${t.bg}`:''}">${esc(p.n)}<br><small style="font-weight:400">${ROLE[p.role]} · ${p.r}${isCapped(p)?'':' · uncapped'}${pr?' · '+money(pr):''}</small></button>`}).join('')}</div></div>`;
 }
 function retention(){
   screen='ret';const hs=S.teams.filter(t=>t.human),mega=S.mode==='mega';
-  app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · ${mega?'Retentions':'Squads'}</b><span>${S.code}</span><button data-a="home">Rooms</button></div>
+  app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · ${YR()} ${mega?'retentions':'squads'}</b><span>${S.code}</span><button data-a="home">Rooms</button></div>
   <div class="wrap stage" style="padding-top:6px"><h2 style="font-size:44px">${mega?'Retentions and RTM':'Keep your squad'}</h2><p style="margin:4px 0 0">${esc(retRuleText(S.mode,S.cfg))} Computer teams decide for themselves.</p></div></div>
-  <section class="wrap sec">${hs.length?hs.map(retBlock).join(''):'<p>All teams are computer-controlled. They will choose now.</p>'}
+  <section class="wrap sec">${offsHTML(S.offs)}${hs.length?hs.map(retBlock).join(''):'<p>All teams are computer-controlled. They will choose now.</p>'}
   <button class="big" data-a="rdone" style="width:100%">Lock retentions</button><button class="autob" data-a="autoon" style="color:var(--ink)">Auto play: computer retains for me and runs the whole auction</button></section>`,true);
 }
 function rToggle(arr,pid){return arr.includes(pid)?arr.filter(x=>x!==pid):[...arr,pid]}
@@ -621,10 +708,10 @@ function draftScreen(){
   else if(HU(t)){dlist();if(!$('#dautoall')){const bb=document.createElement('button');bb.id='dautoall';bb.className='autob';bb.dataset.a='autoon';bb.style.color='var(--ink)';bb.textContent='Auto play: computer drafts for me and runs the whole auction';($('#dq')||document.body).insertAdjacentElement('beforebegin',bb)}$('#dq').addEventListener('input',e=>{dq=e.target.value;dlist()})}
   else setTimeout(()=>{if(screen!=='draft'||S.draft!==d||d.i>=d.order.length||d.order[d.i]!==t.id)return;if(HU(t))return draftScreen();draftAuto(t)},turbo()?60:900*sf()+300);
 }
-function draftAuto(t){const o=owned(),av=P.filter(p=>!o.has(p.id)&&draftOk(t,p)).sort((a,b)=>b.r-a.r).slice(0,3);if(!av.length){S.draft.i++;save();return draftScreen()}draftPick(t,av[Math.floor(Math.random()*av.length)].id)}
+function draftAuto(t){const o=owned(),av=P.filter(p=>!p.gone&&!o.has(p.id)&&draftOk(t,p)).sort((a,b)=>b.r-a.r).slice(0,3);if(!av.length){S.draft.i++;save();return draftScreen()}draftPick(t,av[Math.floor(Math.random()*av.length)].id)}
 function dlist(){
   const o=owned(),q=dq.toLowerCase(),t=tm(S.draft.order[S.draft.i]);
-  const av=P.filter(p=>!o.has(p.id)&&p.n.toLowerCase().includes(q)).sort((a,b)=>b.r-a.r).slice(0,40);
+  const av=P.filter(p=>!p.gone&&!o.has(p.id)&&p.n.toLowerCase().includes(q)).sort((a,b)=>b.r-a.r).slice(0,40);
   $('#dlist').innerHTML=av.map(p=>{const ok=draftOk(t,p);return `<div class="pick"><div><b>${esc(p.n)}</b><small>${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''}${isCapped(p)?'':' · uncapped'} · rating ${p.r} · ${money(draftCostOf(S.draft,t.id,p))}</small></div><button data-a="dpick" data-p="${p.id}" style="background:${t.bg};color:${t.fg};border:0" ${ok?'':'disabled'}>Pick</button></div>`}).join('')||'<p class="mut">No match.</p>';
 }
 function draftPick(t,pid){const p=P[pid];if(!p||owned().has(pid)||!draftOk(t,p))return toast('That pick breaks the draft limits');const c=draftCostOf(S.draft,t.id,p);t.squad.push({pid,price:c,tag:'Drafted'});t.purse-=c;S.draft.log.push([t.id,pid,S.draft.i]);S.draft.i++;dq='';save();draftScreen()}
@@ -643,7 +730,7 @@ function ready(){
 
 /* ---------- Auction ---------- */
 function buildOrder(){
-  const o=owned(),av=P.filter(p=>!o.has(p.id)),mode=S.cfg.order||'sets';
+  const o=owned(),av=P.filter(p=>!p.gone&&!o.has(p.id)),mode=S.cfg.order||'sets';
   const plural={BAT:'Batters',WK:'Wicketkeepers',AR:'All-rounders',PACE:'Fast bowlers',SPIN:'Spinners'};
   let sets=[];
   if(mode==='random')sets=[{label:'Random order',ids:shuffle(av.map(p=>p.id))}];
@@ -679,7 +766,7 @@ function value(t,p){
   /* teams plan for one or two marquee buys: each big signing already made cools their appetite for the next */
   const big=t.squad.filter(q=>q.price>=1200&&q.tag!=='Retained').length+t.squad.filter(q=>q.tag==='Retained'&&q.price>=1400).length;
   let v=B*Math.exp((Math.min(p.r,92)-80)*.097+(Math.max(0,p.r-92))*.04)*need*rnd(.7,1.3)*t.aggr*(p.r>=86?Math.pow(.74,big):1);
-  if(S.mode==='mini')v*=.85;
+  if(S.mode==='mini')v*=1.1;
   /* money that would otherwise go unspent pushes bids up as the auction runs out of players */
   const phase=S.lot/Math.max(1,S.order.length),spare=t.purse-open*120;
   if(phase>.45&&spare>0)v*=1+Math.min(1.2,spare/Math.max(1,t.purse)*(phase-.35)*2.4);
@@ -714,7 +801,7 @@ function startLot(){
   }
   const p=P[S.order[S.lot]],vals={},now=Date.now();
   const mr=Math.random(),cold=mr<.07,mood=cold?rnd(.4,.65):mr<.15?rnd(1.08,1.2):1;
-  S.teams.forEach(t=>{if(!AIT(t))return;let v=value(t,p);if(v&&((cold&&Math.random()<.5)||(p.r<88&&Math.random()<.12)))v=0;v=Math.floor(v*mood);vals[t.id]=v>=p.b?Math.min(v,t.purse-reserve(t),S.cfg.cap||Infinity):0});
+  S.teams.forEach(t=>{if(!AIT(t))return;let v=value(t,p);if(v&&(S.lot<S.order.length*.65||t.squad.length>=S.cfg.min)&&((cold&&Math.random()<.5)||(p.r<88&&Math.random()<.12)))v=0;v=Math.floor(v*mood);vals[t.id]=v>=p.b?Math.min(v,t.purse-reserve(t),S.cfg.cap||Infinity):0});
   L={p,seq:S.lot,price:0,leader:null,vals,passed:new Set(),endAt:now+S.cfg.timer*1000+1500,nextAi:now+rnd(1200,2400)*sf(),feed:[],done:false,stage:'bid',tie:new Set(),rt:null,w:null,stageAt:now,aiAt:0};
   if(NR)NR.peers().forEach(x=>{if(!x.sameTab&&x.presence&&x.presence.c){const n=String(x.presence.name||'').trim().slice(0,18);(seen[n]=seen[n]||{}).n=x.presence.bid?x.presence.bid.n:undefined}});
   renderAuction();keepAwake();if(!turbo())drama.lot(p);L.called=0;
@@ -726,7 +813,7 @@ function renderAuction(){
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b><span>${S.code}</span><span>Lot ${S.lot+1} / ${S.order.length}</span>${S.online?'<button data-a="invite">Invite</button>':''}${sndBtn()}<button data-a="pause">Pause</button><button data-a="end" id="endb">End</button></div>
   <section class="stage"><div class="wrap"><p class="set">${esc(S.setOf[p.id]||'')} · ${S.mode==='mega'?'Mega':'Mini'} auction${S.cfg.cap?' · max bid '+money(S.cfg.cap):''}</p>
   <h2 class="pname">${esc(p.n)}</h2>
-  <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${isCapped(p)?'capped':'uncapped'} · rating ${p.r} · 2026: ${p.t==='-'?'unsold':p.t}${S.mode==='mega'&&S.cfg.rtm&&TM[p.t]?' (RTM possible)':''}</p>
+  <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${isCapped(p)?'capped':'uncapped'} · rating ${p.r} · ${p.fic&&p.from===YR()?'new this year':YR()-1+': '+(p.t==='-'?'unsold':p.t)}${S.mode==='mega'&&S.cfg.rtm&&TM[p.t]?' (RTM possible)':''}</p>
   ${statLine(p)}<div class="price"><span>Base ${money(p.b)}</span><strong id="cur">${money(p.b)}</strong><span class="lead" id="lead">Waiting for an opening bid</span></div>
   <div class="timer"><i id="tbar"></i></div><p class="call" id="call"></p><p class="call" id="stg" style="color:var(--chalk)"></p></div></section></div>
   <section class="wrap"><div class="bids" id="bids"></div>${S.teams.some(t=>t.human&&!t.remote)&&S.lot<3&&!(()=>{try{return localStorage.getItem('ipl27hint')}catch(e){return 0}})()?`<div id="hint" class="tc" style="margin-top:12px;border-left:6px solid var(--acc)"><div style="padding:12px 14px;display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>How to bid</b><p class="note" style="margin:4px 0 0">Tap <b>Bid</b> to raise the price by one step, or <b>Jump</b> to go 4 steps at once. Computer teams bid back on their own. When the timer runs out, the highest bid wins the player. Not interested? Tap <b>Pass</b>.</p></div><button data-a="hintx">Got it</button></div></div>`:''}<div class="feed" id="feed"></div>
@@ -853,7 +940,7 @@ function togglePause(){
   if(!paused){paused=true;L.rem=L.endAt-Date.now();document.body.insertAdjacentHTML('beforeend',pauseBox());pub()}
   else{paused=false;$('#pz')?.remove();if(L.waitNext||L.done){return startLot()}L.endAt=Date.now()+Math.max(L.rem,2500);L.nextAi=Date.now()+800;pub()}
 }
-function finish(){const wasAuto=S.teams.some(t=>t.auto);S.teams.forEach(t=>{delete t.auto});if(wasAuto)toast('Auto play finished: here are the results');resTeam=null;lastSim=null;stop();$('#pz')?.remove();$('#stamp').hidden=true;S.phase='done';save();results()}
+function finish(){const wasAuto=S.teams.some(t=>t.auto);S.teams.forEach(t=>{delete t.auto});if(wasAuto)toast('Auto play finished: here are the results');resTeam=null;resTab='over';stop();$('#pz')?.remove();$('#stamp').hidden=true;S.phase='done';save();results()}
 
 /* ---------- Results ---------- */
 /* ---------- IPL 2026 season stats (official leaderboards: top 16 run-scorers, top 17 wicket-takers) ---------- */
@@ -916,7 +1003,7 @@ const sndBtn=()=>`<button data-a="snd">${sndOn?'Sound on':'Sound off'}</button>`
 /* ---------- Squad analysis & season simulator ---------- */
 /* bowling skill of batting all-rounders and the few batters who really do bowl; every other batter and keeper never bowls */
 const BOWLR={'Abhishek Sharma':66,'Shivam Dube':66,'Venkatesh Iyer':60,'Riyan Parag':67,'Will Jacks':69,'Naman Dhir':62,'Ramandeep Singh':61,'Jacob Bethell':66,'Cooper Connolly':67,'Liam Livingstone':69,'Rahul Tewatia':66,'Glenn Phillips':68,'Kamindu Mendis':67,'Mitchell Marsh':67,'Daryl Mitchell':66,'Rachin Ravindra':70,'Deepak Hooda':61,'Glenn Maxwell':72,'Suryansh Shedge':59,'Musheer Khan':60,'Vijay Shankar':60,'Cameron Green':77,'Marcus Stoinis':73,'Nitish Kumar Reddy':71,
- 'Aiden Markram':66,'Travis Head':64,'Nitish Rana':62,'Tilak Varma':60,'Ayush Badoni':60};
+ 'Aiden Markram':66,'Travis Head':64,'Nitish Rana':62,'Tilak Varma':60,'Ayush Badoni':60,'Matthew Short':65,'Aman Khan':60,'Ben Stokes':76};
 const bowlOpt=p=>p.role==='PACE'||p.role==='SPIN'||p.role==='AR'||p.n in BOWLR;
 /* frontline bowlers can be trusted with four overs; the rest are part-timers */
 const mainBowl=p=>p.role==='PACE'||p.role==='SPIN'||(p.role==='AR'&&(BOWLR[p.n]||99)>=70);
@@ -929,81 +1016,111 @@ function analyse(t){
   for(const p of sq){if(xi.filter(bowlOpt).length>=5)break;if(bowlOpt(p))add(p)}
   for(const p of sq){if(xi.filter(q=>q.role==='BAT'||q.role==='WK'||q.role==='AR').length>=6)break;if(!mainBowl(p))add(p)}
   for(const p of sq)add(p);
-  const bench=sq.filter(p=>!xi.includes(p)),xiAvg=xi.length?xi.reduce((a,p)=>a+p.r,0)/11:0,benchAvg=bench.length?bench.slice(0,5).reduce((a,p)=>a+p.r,0)/Math.min(5,bench.length):0;
-  const rating=Math.round((xiAvg+benchAvg*.08)*10)/10;
+  /* weights fitted to 200 squads over 12,000 simulated seasons: the rating follows what wins matches in the engine */
+  const bench=sq.filter(p=>!xi.includes(p)),sd=mkSide(t,xi),av=(a,f)=>a.reduce((n,p)=>n+f(p),0)/Math.max(1,a.length),b7=sd.order.slice(0,7),w5=sd.bowlers.slice(0,5);
+  const rating=Math.round(Math.max(40,Math.min(99,85+.9*(.46*(av(b7,batSk)-78.3)+.465*(av(w5,bowlSk)-80.5)+21.5*(av(b7,aggOf)-.99)-34.8*(av(w5,ecoOf)-.98)+16*(av(w5,wktOf)-1.02))))*10)/10;
   const roles=Object.fromEntries(Object.keys(IDEAL).map(r=>[r,sq.filter(p=>p.role===r).length]));
   const gaps=Object.keys(IDEAL).filter(r=>roles[r]<Math.ceil(IDEAL[r]*.6)).map(r=>ROLE[r].toLowerCase()+'s');
   return {xi,bench,rating,roles,gaps,os:sq.filter(isOS).length};
 }
-const winP=(a,b)=>1/(1+Math.exp(-(a-b)/2.2));
-function predictTable(rk){return rk.map(r=>({t:r.t,w:14/Math.max(1,rk.length-1)*rk.filter(o=>o!==r).reduce((s,o)=>s+winP(r.a.rating,o.a.rating),0)})).map(x=>({...x,pts:Math.round(x.w*2)})).sort((a,b)=>b.pts-a.pts)}
-function simSeason(rk){
-  const ids=rk.map(r=>r.t.id),R=Object.fromEntries(rk.map(r=>[r.t.id,r.a.rating])),rec=Object.fromEntries(ids.map(i=>[i,{w:0,l:0,nrr:0}]));
-  const rounds=[],arr=shuffle(ids.slice());for(let k=0;k<9;k++){const rd=[];for(let i=0;i<5;i++)rd.push([arr[i],arr[9-i]]);rounds.push(rd);arr.splice(1,0,arr.pop())}
-  const play=(a,b)=>{const aw=Math.random()<winP(R[a],R[b]),m=rnd(.05,1.2);rec[aw?a:b].w++;rec[aw?b:a].l++;rec[aw?a:b].nrr+=m;rec[aw?b:a].nrr-=m;return aw?a:b};
-  [...rounds,...rounds.slice(0,5)].forEach(rd=>rd.forEach(([a,b])=>play(a,b)));
-  const tab=ids.map(i=>({id:i,...rec[i],pts:rec[i].w*2})).sort((x,y)=>y.pts-x.pts||y.nrr-x.nrr);
-  const [a,b,c,d]=tab.map(x=>x.id),q1=play(a,b),q1l=q1===a?b:a,el=play(c,d),q2=play(q1l,el),champ=play(q1,q2);
-  return {tab,po:[['Qualifier 1',a,b,q1],['Eliminator',c,d,el],['Qualifier 2',q1l,el,q2],['Final',q1,q2,champ]],champ};
+/* ---------- Prediction: plays the whole season many times with the same match engine the real season uses ---------- */
+const PN=150;let PRED={key:'',n:0,a:null};
+const predKey=()=>YR()+'|'+S.teams.map(t=>t.id+t.squad.map(q=>q.pid).join(',')).join('|')+JSON.stringify((S.season&&S.season.sel)||{});
+function predict(){
+  const k=predKey();if(PRED.key===k)return;
+  PRED={key:k,n:0,a:Object.fromEntries(S.teams.map(t=>[t.id,{pts:0,top:0,title:0}]))};setTimeout(predStep,30);
 }
-let resTeam=null,lastSim=null;
+function predStep(){
+  if(!S||screen!=='results'||predKey()!==PRED.key){if(PRED.n<PN)PRED.key='';return}
+  const t0=Date.now(),cut=S.teams.length>=4?4:2;
+  do{const X=buildSeason(700001+PRED.n*7919,(S.season&&S.season.sel)||{});tableOf(X.M).forEach((z,i)=>{const q=PRED.a[z.t.id];q.pts+=z.pts;if(i<cut)q.top++});PRED.a[X.champ.id].title++;PRED.n++}while(PRED.n<PN&&Date.now()-t0<60);
+  const el=$('#pred');if(el)el.innerHTML=predHTML();if(PRED.n<PN)setTimeout(predStep,15);else{const h=$('#predline');if(h)h.textContent=predLine()}
+}
+const predRows=()=>S.teams.map(t=>{const q=PRED.a[t.id],n=Math.max(1,PRED.n);return {t,pts:q.pts/n,top:q.top/n*100,title:q.title/n*100}}).sort((a,b)=>b.pts-a.pts||b.title-a.title);
+const pc=v=>v>0&&v<1?'<1%':Math.round(v)+'%';
+function predLine(){if(!PRED.a||PRED.n<PN)return '';const r=predRows(),mine=r.find(x=>x.t.id===resTeam);return mine?`Prediction: ${mine.t.id} finish ${ord(r.indexOf(mine)+1)}, with a ${pc(mine.title)} chance of winning the title.`:''}
+function predHTML(){
+  if(!PRED.a||!PRED.n)return '<p class="mut">Playing out the season…</p>';const r=predRows();
+  return `<p class="note" style="margin-top:0">${PRED.n<PN?`Playing season ${PRED.n} of ${PN}…`:`We played this season ${PN} times with the real match engine.`} These are averages, so upsets still happen.</p>
+  <table class="pt"><thead><tr><th>#</th><th>Team</th><th>Avg pts</th><th>${S.teams.length>=4?'Playoffs':'Final'}</th><th>Title</th></tr></thead><tbody>${r.map((x,i)=>`<tr style="${x.t.human?'font-weight:700;':''}${i===(S.teams.length>=4?3:1)?'border-bottom:3px solid var(--acc)':''}"><td>${i+1}</td><td>${badge(x.t)}</td><td>${x.pts.toFixed(1)}</td><td>${pc(x.top)}</td><td><span class="pbar"><i style="width:${Math.min(100,x.title*1.6)}%;background:${x.t.bg}"></i></span>${pc(x.title)}</td></tr>`).join('')}</tbody></table>`;
+}
+let resTeam=null,resTab='over';
+const ord=n=>n+(n%10===1&&n%100!==11?'st':n%10===2&&n%100!==12?'nd':n%10===3&&n%100!==13?'rd':'th');
+/* where you are in the year, and in the 3-year cycle */
+function steps(cur){
+  const L=['Auction','Trades','Playing XI','Season'],cyc=S.cyc||[];
+  return `<ol class="steps" aria-label="Progress">${L.map((l,i)=>`<li class="${i<cur?'done':i===cur?'on':''}"><i>${i<cur?'✓':i+1}</i>${l}</li>`).join('')}</ol>
+  <div class="yrs">${[2027,2028,2029].map(y=>{const c=cyc.find(x=>x.y===y),m=modeOf(S,y)||S.mode;return `<span class="${y===YR()?'on':''}">${y} ${m}${c?` · ${c.ch} won`:''}</span>`}).join('')}</div>`;
+}
+const teamChips=(act,sel)=>`<div class="chips t5" style="margin-bottom:12px">${S.teams.map(t=>`<button class="chip" data-a="${act}" data-t="${t.id}" aria-pressed="${t.id===sel}" style="${t.id===sel?`background:${t.bg};color:${t.fg};border-color:${t.bg}`:''}">${t.id}</button>`).join('')}</div>`;
+function seasonCTA(){
+  const z=S.season,host=isHostDev(),cl=CN&&!host,y=YR();
+  if(S.fromHist&&!(z&&z.started))return '';
+  const l=z&&z.started?`Watch the ${y} season`:cl&&!z?'Waiting for the host to start':cl?'Pick your playing XI':`Pick your XI and play ${y}`;
+  return `<button class="big" data-a="season" ${cl&&!z?'disabled':''}>${l}</button>`;
+}
 function results(keep){
   screen='results';
   if(!keep)saveHist(S.fromHist?null:(myTeam&&CS?myTeam():null)||((S.teams.find(t=>t.human&&!t.remote)||{}).id||null));
   const rk=S.teams.map(t=>({t,a:analyse(t),spent:S.cfg.purse-t.purse})).sort((x,y)=>y.a.rating-x.a.rating);
-  const top=S.log.filter(x=>x.team).sort((a,b)=>b.price-a.price).slice(0,5);
-  const mx=rk[0].a.rating||1,mn=Math.min(...rk.map(r=>r.a.rating))-3,pred=predictTable(rk);
-  if(!resTeam||!rk.some(r=>r.t.id===resTeam))resTeam=(S.teams.find(t=>t.human)||rk[0].t).id;
-  const sel=rk.find(r=>r.t.id===resTeam),st=sel.t,an=sel.a;
+  const me0=(CS&&myTeam()&&tm(myTeam()))||S.teams.find(t=>t.human&&!t.remote)||null;
+  if(!resTeam||!rk.some(r=>r.t.id===resTeam))resTeam=(me0||S.teams.find(t=>t.human)||rk[0].t).id;
+  const mi=me0?rk.findIndex(r=>r.t===me0):-1,mx=rk[0].a.rating||1,mn=Math.min(...rk.map(r=>r.a.rating))-3;
+  const open=tradeOpen(),pend=(S.trades||[]).filter(x=>me0&&x.to===me0.id).length;
+  predict();
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b><span>${S.code}</span><button data-a="home">Rooms</button></div>
-  <div class="wrap stage" style="padding-top:6px"><p class="set">${S.fromHist?'Past auction':'Auction complete'}</p><h2 style="font-size:clamp(40px,9vw,64px)">${esc(rk[0].t.name)} built the strongest squad</h2>
-  <p style="margin:4px 0 0">Team rating ${rk[0].a.rating} · ${S.log.filter(x=>x.team).length} players sold for ${money(S.log.reduce((a,x)=>a+x.price,0))}</p>
-  <div class="rank">${rk.map(r=>`<div>${badge(r.t)}<span><i style="width:${Math.max(4,(r.a.rating-mn)/(mx-mn)*100)}%;background:${r.t.bg};outline:1px solid rgba(255,255,255,.4)"></i></span><b>${r.a.rating}</b></div>`).join('')}</div></div></div>
-  <section class="wrap sec"><h2>Awards</h2>${awardsHTML(awards())}
-  ${tradeSection()}
-  <h2 style="margin-top:24px">Squad analysis</h2><div class="chips" style="margin-bottom:12px">${rk.map(r=>`<button class="chip" data-a="rteam" data-t="${r.t.id}" style="${r.t.id===resTeam?`background:${r.t.bg};color:${r.t.fg};border-color:${r.t.bg}`:''}">${r.t.id}</button>`).join('')}</div>
-  <div class="cards"><div class="tc"><header style="background:${st.bg};color:${st.fg}"><b>Best XI · ${esc(st.name)}</b><span>${an.rating}</span></header>
-   <ul>${an.xi.map((p,i)=>`<li><span>${i+1}. ${esc(p.n)} <span class="mut">· ${ROLE[p.role]}${isOS(p)?' · OS':''}</span></span><span>${p.r}</span></li>`).join('')||'<li class="mut">No players</li>'}</ul>
-   ${an.bench.length?`<p class="note" style="padding:0 14px 12px;margin:0">Bench: ${an.bench.map(p=>esc(p.n)).join(', ')}</p>`:''}</div>
-  <div class="tc"><header><b>Role balance</b><span class="mut">${st.squad.length} players · ${an.os} overseas</span></header><div style="padding:6px 14px 14px">
-   ${Object.keys(IDEAL).map(r=>{const n=an.roles[r],pct=Math.min(100,n/IDEAL[r]*100),low=n<Math.ceil(IDEAL[r]*.6);return `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:14px;margin:6px 0"><span>${ROLE[r]}s</span><span style="background:var(--line);border-radius:4px;height:12px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:${low?'var(--acc)':st.bg}"></i></span><b>${n}/${IDEAL[r]}</b></div>`}).join('')}
-   <p class="note" style="margin:8px 0 0">${an.gaps.length?'Short on '+an.gaps.join(' and ')+'.':'Well balanced squad.'}</p></div></div></div>
-  <h2 style="margin-top:24px">Predicted points table</h2><p class="note" style="margin-top:0">Expected points over 14 league games from each team's rating. ${pred.length>=4?'Top 4 make the playoffs.':'Top 2 meet in the final.'}</p>
-  <table><thead><tr><th>#</th><th>Team</th><th>Rating</th><th>Pts</th></tr></thead><tbody>${pred.map((x,i)=>`<tr style="${i===(pred.length>=4?3:1)?'border-bottom:3px solid var(--acc)':''}"><td>${i+1}</td><td>${badge(x.t)}</td><td>${rk.find(r=>r.t===x.t).a.rating}</td><td><b>${x.pts}</b></td></tr>`).join('')}</tbody></table>
-  <div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="big" data-a="season">${S.season&&S.season.started?'Watch the 2027 season':S.season&&CN&&!loadRooms()[S.code]?'Pick your XI':'Play the 2027 season'}</button><span class="note">Every match is played automatically with full scorecards, the points table, caps and awards.${S.online?' Everyone in the room sees the same results.':''}</span></div>
-  <h2 style="margin-top:24px">Biggest buys</h2><table><tbody>${top.map(x=>`<tr><td>${esc(P[x.pid].n)}</td><td>${badge(tm(x.team))}</td><td><b>${money(x.price)}</b></td></tr>`).join('')||'<tr><td class="mut">No sales</td></tr>'}</tbody></table>
-  <h2 style="margin-top:24px">Squads</h2><div class="cards">${rk.map(({t,a,spent})=>`<div class="tc"><header style="background:${t.bg};color:${t.fg}"><b>${esc(t.name)}</b><span>${a.rating}</span></header>
-  <div style="padding:8px 14px 0;font-size:14px" class="mut">${t.human?esc(t.owner||'You'):'Computer'} · spent ${money(spent)} · left ${money(t.purse)} · ${t.squad.length} players · OS ${osCount(t)}</div>
-  <ul>${t.squad.map(s=>`<li><span>${esc(P[s.pid].n)} <span class="mut">· ${ROLE[P[s.pid].role]}${s.tag?' · '+s.tag:''}</span></span><span>${money(s.price)}</span></li>`).join('')||'<li class="mut">No players</li>'}</ul></div>`).join('')}</div>
-  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:20px"><button class="big" data-a="card">Share result card</button><button data-a="copy">Copy summary</button><button data-a="new">New room</button></div>
-  <p class="note" style="margin-top:18px">Made by Pavaneesh Reddy · Suggestions? <a href="https://www.instagram.com/this_engineer_explores/" target="_blank" rel="noopener">Instagram @this_engineer_explores</a> · <a href="mailto:Pavaneesh99@gmail.com?subject=IPL%202027%20Auction%20suggestion" target="_blank" rel="noopener">Pavaneesh99@gmail.com</a></p></section>`,!!keep);
+  <div class="wrap stage" style="padding-top:6px">${steps(S.season&&S.season.started?3:1)}
+  <h2 style="font-size:clamp(38px,9vw,64px);margin-top:10px">${mi>=0?(mi===0?`${esc(me0.name)} have the best squad`:`${esc(me0.name)}: ${ord(mi+1)} best squad`):`${esc(rk[0].t.name)} have the best squad`}</h2>
+  <p style="margin:4px 0 0">${S.fromHist?'Past auction. ':''}${esc(rk[0].t.name)} built the strongest squad (${rk[0].a.rating}). <span id="predline">${predLine()}</span></p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">${seasonCTA()}${open&&me0?`<button data-a="rtab" data-v="trade" style="min-height:52px">Make trades first${pend?` (${pend} offer${pend>1?'s':''})`:''}</button>`:''}</div></div></div>
+  <section class="wrap sec" style="padding-top:8px"><div class="tabs scrollx">${[['over','Overview'],['pred','Prediction'],['trade','Trades'],['squads','Squads']].filter(x=>x[0]!=='trade'||open||(S.tradesDone||[]).length).map(([k,l])=>`<button data-a="rtab" data-v="${k}" class="${resTab===k?'on':''}">${l}</button>`).join('')}</div>
+  <div style="padding-top:14px">${resTab==='pred'?`<h2>Who wins ${YR()}?</h2><div id="pred">${predHTML()}</div>`
+   :resTab==='trade'?(tradeSection()||'<p class="mut">No trades were made.</p>')
+   :resTab==='squads'?squadTab(rk)
+   :overTab(rk,mx,mn)}</div>
+  <p class="note" style="margin-top:22px">Made by Pavaneesh Reddy · Suggestions? <a href="https://www.instagram.com/this_engineer_explores/" target="_blank" rel="noopener">Instagram @this_engineer_explores</a> · <a href="mailto:Pavaneesh99@gmail.com?subject=IPL%202027%20Auction%20suggestion" target="_blank" rel="noopener">Pavaneesh99@gmail.com</a></p></section>`,!!keep);
 }
-function simHTML(r){
-  const T=id=>tm(id)||TM[id],ch=T(r.champ);
-  return `<div class="tc" style="margin-top:14px"><header style="background:${ch.bg};color:${ch.fg}"><b>2027 champions: ${esc(ch.name)}</b></header>
-  <div style="padding:8px 14px"><table><thead><tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>Pts</th><th>NRR</th></tr></thead><tbody>${r.tab.map((x,i)=>`<tr style="${i===3?'border-bottom:3px solid var(--acc)':''}"><td>${i+1}</td><td>${badge(T(x.id))}</td><td>${x.w}</td><td>${x.l}</td><td><b>${x.pts}</b></td><td>${(x.nrr/14>=0?'+':'')+(x.nrr/14).toFixed(2)}</td></tr>`).join('')}</tbody></table>
-  <div style="display:grid;gap:6px;margin-top:12px">${r.po.map(([n,a,b,w])=>`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px"><b style="min-width:100px">${n}</b>${badge(T(a))} v ${badge(T(b))}<span class="mut">→ ${esc(T(w).id)} win</span></div>`).join('')}</div></div></div>`;
+function overTab(rk,mx,mn){
+  const top=S.log.filter(x=>x.team&&x.price).sort((a,b)=>b.price-a.price).slice(0,5),n=S.log.filter(x=>x.team).length;
+  return `<h2>Squad ratings</h2><div class="rank light">${rk.map(r=>`<div>${badge(r.t)}<span><i style="width:${Math.max(4,(r.a.rating-mn)/(mx-mn)*100)}%;background:${r.t.bg}"></i></span><b>${r.a.rating}</b></div>`).join('')}</div>
+  <h2 style="margin-top:24px">Auction awards</h2>${awardsHTML(awards())}
+  <h2 style="margin-top:24px">Biggest buys</h2><table><tbody>${top.map(x=>`<tr><td>${esc(P[x.pid].n)}</td><td>${badge(tm(x.team))}</td><td><b>${money(x.price)}</b></td></tr>`).join('')||'<tr><td class="mut">No sales</td></tr>'}</tbody></table><p class="note">${n} players on the 10 team sheets.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px"><button class="big" data-a="card">Share result card</button><button data-a="copy">Copy summary</button><button data-a="new">New room</button></div>`.replace('the 10 team',`the ${S.teams.length} team`);
+}
+function squadTab(rk){
+  const r=rk.find(x=>x.t.id===resTeam)||rk[0],t=r.t,an=r.a,xi=new Set(an.xi.map(p=>p.id)),cap=capPick(an.xi,t);
+  const row=x=>{const p=P[x.pid];return `<li><span>${esc(p.n)}${p.id===cap?' <b>(c)</b>':''} <span class="mut">· ${ROLE[p.role]} · ${p.r}${isOS(p)?' · OS':''}</span></span><span>${x.price?money(x.price):'–'}</span></li>`};
+  const sq=t.squad.slice().sort((a,b)=>P[b.pid].r-P[a.pid].r);
+  return `${teamChips('rteam',t.id)}
+  <div class="cards"><div class="tc"><header style="background:${t.bg};color:${t.fg}"><b>${esc(t.name)}</b><span>${an.rating}</span></header>
+   <div style="padding:8px 14px 0;font-size:14px" class="mut">${t.human?esc(t.owner||'You'):'Computer'} · spent ${money(r.spent)} · left ${money(t.purse)} · ${t.squad.length} players · ${osCount(t)} overseas</div>
+   <ul><li class="lh">Suggested XI</li>${sq.filter(x=>xi.has(x.pid)).map(row).join('')||'<li class="mut">No players</li>'}<li class="lh">Bench</li>${sq.filter(x=>!xi.has(x.pid)).map(row).join('')||'<li class="mut">Nobody</li>'}</ul></div>
+  <div class="tc"><header><b>Role balance</b></header><div style="padding:6px 14px 14px">
+   ${Object.keys(IDEAL).map(k=>{const n=an.roles[k],pct=Math.min(100,n/IDEAL[k]*100),low=n<Math.ceil(IDEAL[k]*.6);return `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:14px;margin:6px 0"><span>${ROLE[k]}s</span><span style="background:var(--line);border-radius:4px;height:12px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:${low?'var(--acc)':t.bg}"></i></span><b>${n}/${IDEAL[k]}</b></div>`}).join('')}
+   <p class="note" style="margin:8px 0 0">${an.gaps.length?'Short on '+an.gaps.join(' and ')+'.':'Well balanced squad.'}</p></div></div></div>`;
 }
 
 /* ---------- Auction history, awards, result card ---------- */
 const HKEY='ipl27history';let DL=null;
 (async()=>{try{DL=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){DL=null}})();
+const hCode=()=>S.fromHist||YR()===2027?S.code:S.code+'-'+YR();
 const loadHist=()=>{try{return JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){return []}};
 function saveHist(mine){
   if(!S||S.fromHist)return;
-  try{const h=loadHist().filter(x=>x.code!==S.code);
-    h.unshift({code:S.code,name:S.name,mode:S.mode,ts:Date.now(),mine:mine||null,
+  try{const h=loadHist().filter(x=>x.code!==hCode());
+    h.unshift({code:hCode(),name:S.name,mode:S.mode,...(S.w?{w:{y:S.w.y,d:S.w.d}}:{}),...(S.season?{season:S.season}:{}),m0:S.m0,cyc:S.cyc,ts:Date.now(),mine:mine||null,
       cfg:{purse:S.cfg.purse,min:S.cfg.min,max:S.cfg.max,os:S.cfg.os,cap:S.cfg.cap||0,rtm:S.cfg.rtm||0,timer:S.cfg.timer},
       teams:S.teams.map(t=>({id:t.id,owner:t.owner||'',human:!!t.human,purse:t.purse,squad:t.squad.map(s=>[s.pid,s.price,s.tag||''])}))});
-    localStorage.setItem(HKEY,JSON.stringify(h.slice(0,20)))}catch(e){}
+    localStorage.setItem(HKEY,JSON.stringify(h.slice(0,24)))}catch(e){}
 }
 function openHist(code){
   const h=loadHist().find(x=>x.code===code);if(!h)return home();
-  S={name:h.name,code:h.code,mode:h.mode,cfg:h.cfg,online:false,phase:'done',fromHist:true,log:[],
+  setWorld(h.w);
+  S={name:h.name,code:h.code,mode:h.mode,cfg:h.cfg,online:false,phase:'done',fromHist:true,m0:h.m0,cyc:h.cyc,log:[],
     teams:h.teams.map(r=>({...TM[r.id],human:r.human,owner:r.owner,purse:r.purse,squad:r.squad.filter(x=>P[x[0]]).map(x=>({pid:x[0],price:x[1],tag:x[2]}))}))};
   S.teams.forEach(t=>t.squad.forEach(q=>S.log.push({pid:q.pid,team:t.id,price:q.price,how:q.tag==='RTM'?'RTM':''})));
   if(h.season)S.season=h.season;if(S.season&&!S.season.sel)S.season.sel={};if(S.season&&S.season.started===undefined)S.season.started=true;
-  resTeam=h.mine&&TM[h.mine]?h.mine:null;lastSim=null;results();
+  resTeam=h.mine&&TM[h.mine]?h.mine:null;resTab='over';results();
 }
 const fairV=p=>30*Math.exp((p.r-60)*.12);
 function awards(){
@@ -1030,7 +1147,7 @@ function cardCanvas(){
   const rk=S.teams.map(t=>({t,a:analyse(t)})).sort((p,q)=>q.a.rating-p.a.rating),sel=rk.find(r=>r.t.id===resTeam)||rk[0],t=sel.t,A=awards().slice(0,4);
   for(let i=0;i<1080;i+=120){x.fillStyle=(i/120)%2?'#125639':'#0f4a33';x.fillRect(i,0,120,1350)}
   const F=(sz,w)=>`${w||600} ${sz}px Teko, Impact, "Arial Narrow", sans-serif`,T=(s,X,Y,sz,col,w)=>{x.font=F(sz,w);x.fillStyle=col||'#f7f5ee';x.fillText(s,X,Y)};
-  T('IPL 2027 AUCTION',70,110,64);x.font='500 30px Inter, Arial, sans-serif';x.fillStyle='rgba(247,245,238,.85)';x.fillText(`${S.name} · ${S.mode==='mega'?'Mega':'Mini'} auction · room ${S.code}`,70,155);
+  T(`IPL ${YR()} AUCTION`,70,110,64);x.font='500 30px Inter, Arial, sans-serif';x.fillStyle='rgba(247,245,238,.85)';x.fillText(`${S.name} · ${S.mode==='mega'?'Mega':'Mini'} auction · room ${S.code}`,70,155);
   x.fillStyle=t.bg;x.fillRect(70,195,940,150);T(t.name,100,280,64,t.fg);x.font='600 30px Inter, Arial, sans-serif';x.fillStyle=t.fg;x.fillText(`${t.owner?t.owner+' · ':''}Team rating ${sel.a.rating} · #${rk.indexOf(sel)+1} of ${rk.length}`,100,325);
   const buys=t.squad.slice().sort((a,b)=>b.price-a.price).slice(0,7);
   x.font='600 34px Inter, Arial, sans-serif';buys.forEach((s,i)=>{const y=410+i*56;x.fillStyle='#f7f5ee';x.fillText(P[s.pid].n+(s.tag?` (${s.tag})`:''),90,y);x.textAlign='right';x.fillText(money(s.price),990,y);x.textAlign='left'});
@@ -1057,23 +1174,24 @@ async function doShareCard(){try{await navigator.share({files:[window.__cardFile
 function histSection(){
   const h=loadHist();if(!h.length)return '';
   return `<h2 style="margin-top:28px">Past auctions</h2>${h.map(x=>{const date=new Date(x.ts).toLocaleDateString(undefined,{day:'numeric',month:'short'}),mine=x.teams.find(t=>t.id===x.mine);
-    return `<div class="room"><div><b>${esc(x.name)}</b><span>${esc(date)} · ${x.mode==='mega'?'Mega':'Mini'} · ${esc(x.code)}${mine?` · you were ${esc(mine.id)}`:''}</span></div><button data-a="hview" data-c="${esc(x.code)}">View</button><button data-a="hdel" data-c="${esc(x.code)}">Delete</button></div>`}).join('')}`;
+    return `<div class="room"><div><b>${esc(x.name)}</b><span>${esc(date)} · ${(x.w&&x.w.y)||2027} ${x.mode==='mega'?'mega':'mini'} auction · ${esc(x.code)}${mine?` · you were ${esc(mine.id)}`:''}</span></div><button data-a="hview" data-c="${esc(x.code)}">View</button><button data-a="hdel" data-c="${esc(x.code)}">Delete</button></div>`}).join('')}`;
 }
 
 /* ---------- Automated season: every match simulated ball by ball from the auction squads ---------- */
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* where each player naturally bats */
-const BPOS={};Object.entries({1:'Ruturaj Gaikwad,Sanju Samson,Ayush Mhatre,Rohit Sharma,Ryan Rickelton,Quinton de Kock,Virat Kohli,Phil Salt,Finn Allen,Tim Seifert,Travis Head,Abhishek Sharma,Yashasvi Jaiswal,Vaibhav Suryavanshi,KL Rahul,Pathum Nissanka,Shubman Gill,Sai Sudharsan,Jos Buttler,Mitchell Marsh,Prabhsimran Singh,Priyansh Arya,Jonny Bairstow,Devon Conway,Ben Duckett,Rahmanullah Gurbaz,Jake Fraser-McGurk,Prithvi Shaw,Mayank Agarwal,Priyam Garg,Swastik Chikara',
+const BPOS={};Object.entries({1:'Matthew Short,Lhuan-dre Pretorius,Harnoor Singh,Aman Rao Perala,Aarush Velkar,Vedant Kulshetra,Tiaan Roodt,Ruturaj Gaikwad,Sanju Samson,Ayush Mhatre,Rohit Sharma,Ryan Rickelton,Quinton de Kock,Virat Kohli,Phil Salt,Finn Allen,Tim Seifert,Travis Head,Abhishek Sharma,Yashasvi Jaiswal,Vaibhav Suryavanshi,KL Rahul,Pathum Nissanka,Shubman Gill,Sai Sudharsan,Jos Buttler,Mitchell Marsh,Prabhsimran Singh,Priyansh Arya,Jonny Bairstow,Devon Conway,Ben Duckett,Rahmanullah Gurbaz,Jake Fraser-McGurk,Prithvi Shaw,Mayank Agarwal,Priyam Garg,Swastik Chikara',
  2:'Sunil Narine,Will Jacks,Ajinkya Rahane,Rachin Ravindra,Ishan Kishan,Abishek Porel,Aiden Markram,Josh Inglis,Cooper Connolly,Shai Hope,Tom Banton,Jacob Bethell,Anuj Rawat,Urvil Patel',
- 3:'Suryakumar Yadav,Devdutt Padikkal,Cameron Green,Angkrish Raghuvanshi,Venkatesh Iyer,Nicholas Pooran,Rahul Tripathi,Karun Nair,Steve Smith,Kane Williamson,Shreyas Iyer,Kamindu Mendis,Rilee Rossouw,Musheer Khan,Nitish Rana',
- 4:'Tilak Varma,Rajat Patidar,Heinrich Klaasen,Riyan Parag,Rishabh Pant,Harry Brook,Dewald Brevis,Sarfaraz Khan,Nehal Wadhera,Daryl Mitchell,Nitish Kumar Reddy,Glenn Phillips,Ayush Badoni,Robin Minz',
- 5:'Shivam Dube,Tristan Stubbs,Liam Livingstone,Hardik Pandya,Dhruv Jurel,Sameer Rizvi,Aniket Verma,Glenn Maxwell,Sikandar Raza,Naman Dhir,Axar Patel,Washington Sundar,Marcus Stoinis,Deepak Hooda,Vijay Shankar,Kartik Sharma,Donovan Ferreira,Suryansh Shedge,Sherfane Rutherford',
- 6:'Rinku Singh,Tim David,David Miller,Shimron Hetmyer,Shashank Singh,Ashutosh Sharma,Jitesh Sharma,Rovman Powell,Abdul Samad,Shahrukh Khan,Shubham Dubey,Azmatullah Omarzai,Michael Bracewell,Sam Curran',
+ 3:'R Smaran,Vihaan Malhotra,Yuvan Chettiar,Lachie Burnside,Suryakumar Yadav,Devdutt Padikkal,Cameron Green,Angkrish Raghuvanshi,Venkatesh Iyer,Nicholas Pooran,Rahul Tripathi,Karun Nair,Steve Smith,Kane Williamson,Shreyas Iyer,Kamindu Mendis,Rilee Rossouw,Musheer Khan,Nitish Rana',
+ 4:'Ben Stokes,Akshat Raghuwanshi,Reyansh Purkait,Tilak Varma,Rajat Patidar,Heinrich Klaasen,Riyan Parag,Rishabh Pant,Harry Brook,Dewald Brevis,Sarfaraz Khan,Nehal Wadhera,Daryl Mitchell,Nitish Kumar Reddy,Glenn Phillips,Ayush Badoni,Robin Minz',
+ 5:'Salil Arora,Jed Hathersage,Samar Dhillwan,Shivam Dube,Tristan Stubbs,Liam Livingstone,Hardik Pandya,Dhruv Jurel,Sameer Rizvi,Aniket Verma,Glenn Maxwell,Sikandar Raza,Naman Dhir,Axar Patel,Washington Sundar,Marcus Stoinis,Deepak Hooda,Vijay Shankar,Kartik Sharma,Donovan Ferreira,Suryansh Shedge,Sherfane Rutherford',
+ 6:'Dasun Shanaka,Tane Rawhiti,Rinku Singh,Tim David,David Miller,Shimron Hetmyer,Shashank Singh,Ashutosh Sharma,Jitesh Sharma,Rovman Powell,Abdul Samad,Shahrukh Khan,Shubham Dubey,Azmatullah Omarzai,Michael Bracewell,Sam Curran',
  7:'Ravindra Jadeja,Krunal Pandya,Rahul Tewatia,Ramandeep Singh,Romario Shepherd,Jason Holder,Marco Jansen,MS Dhoni,Jamie Overton,Prashant Veer,Corbin Bosch,Shahbaz Ahmed,Wanindu Hasaranga,Arshad Khan,Arjun Tendulkar',
- 8:'Mitchell Santner,Shardul Thakur,Rashid Khan,Pat Cummins,Deepak Chahar,Jofra Archer,Harshit Rana,Vipraj Nigam,Harpreet Brar,Brydon Carse,Akeal Hosein'}).forEach(([k,v])=>v.split(',').forEach(n=>BPOS[n]=+k));
+ 8:'Zak Foulkes,Swapnil Singh,Ben Dwarshuis,Mitchell Santner,Shardul Thakur,Rashid Khan,Pat Cummins,Deepak Chahar,Jofra Archer,Harshit Rana,Vipraj Nigam,Harpreet Brar,Brydon Carse,Akeal Hosein'}).forEach(([k,v])=>v.split(',').forEach(n=>BPOS[n]=+k));
 /* bowlers who can hold a bat; the other bowlers are tail-enders however good their bowling is */
 const BATB={'Mitchell Santner':69,'Rashid Khan':68,'Pat Cummins':67,'Wanindu Hasaranga':68,'Deepak Chahar':65,'Jofra Archer':65,'Harshit Rana':63,'Vipraj Nigam':64,'Harpreet Brar':62,'Brydon Carse':63,'Akeal Hosein':62,'Mitchell Starc':60,'Kagiso Rabada':59,'Bhuvneshwar Kumar':59,'Tushar Deshpande':58,'Matt Henry':60};
-const batSk=p=>p.role==='BAT'||p.role==='WK'?p.r:p.role==='AR'?p.r-4:(BATB[p.n]||55)+(P[p.id]?p.r-P[p.id].r:0)*.5;
+const dayR=p=>P[p.id]?p.r-P[p.id].r:0;/* form and captaincy on the day */
+const batSk=p=>p.role==='BAT'||p.role==='WK'?p.r:p.role==='AR'?p.r-4:(BATB[p.n]||55)+dayR(p)*.5;
 const natPos=p=>BPOS[p.n]||(p.role==='BAT'?4:p.role==='WK'?5:p.role==='AR'?7:10);
 const natSort=(a,b)=>natPos(a)-natPos(b)||batSk(b)-batSk(a);
 /* the team's batting order: the chosen one if there is one; anyone not in it (injury cover, Impact Player) slots in where he naturally bats */
@@ -1083,7 +1201,7 @@ function orderOf(ps,ids){
   ps.filter(p=>!out.includes(p)).sort(natSort).forEach(p=>{const i=out.findIndex(q=>natPos(q)>natPos(p));out.splice(i<0?out.length:i,0,p)});
   return out;
 }
-const bowlSk=p=>p.n in BOWLR?BOWLR[p.n]+(P[p.id]?p.r-P[p.id].r:0):p.role==='PACE'||p.role==='SPIN'?p.r:p.role==='AR'?p.r-6:p.r-40;
+const bowlSk=p=>p.n in BOWLR?BOWLR[p.n]+(P[p.id]?P[p.id].d:0)+dayR(p):p.role==='PACE'||p.role==='SPIN'?p.r:p.role==='AR'?p.r-6:p.r-40;
 const REPL=['BAT','BAT','WK','BAT','AR','AR','PACE','SPIN','PACE','PACE','SPIN'].map((role,k)=>({id:-1-k,n:`Replacement ${k+1}`,role,r:56,c:'IND',b:30,t:'-'}));
 /* Home grounds and how they play */
 const VENUE={CSK:{n:'MA Chidambaram Stadium, Chennai',runs:.94,spin:1.25,pace:.95},MI:{n:'Wankhede Stadium, Mumbai',runs:1.08,spin:.95,pace:1.12},
@@ -1096,10 +1214,15 @@ const NEUTRAL={n:'Narendra Modi Stadium, Ahmedabad (neutral)',runs:1.05,spin:1,p
 function autoImpact(t,xi){const bench=t.squad.map(s=>P[s.pid]).filter(p=>!xi.includes(p)).sort((a,b)=>b.r-a.r),osN=xi.filter(isOS).length;return (bench.find(p=>!isOS(p)||osN<4)||{}).id}
 /* who bowls if nobody has chosen: the best six real bowlers and all-rounders */
 const autoBowl=ps=>ps.filter(p=>p.role!=='BAT'&&p.role!=='WK'&&bowlOpt(p)).sort((a,b)=>bowlSk(b)-bowlSk(a)).slice(0,6).map(p=>p.id);
+/* the team sheet in force: while a season is being played out it moves with each mid-season change, otherwise it's the latest one */
+let CUR=null;
+/* how many can play: 11, or fewer if the squad is short once the 4-overseas limit is applied */
+const xiNeed=t=>{const o=t.squad.filter(q=>isOS(P[q.pid])).length;return Math.min(11,t.squad.length-o+Math.min(4,o))};
+const selOf=tid=>{if(CUR)return CUR[tid];const z=S&&S.season;if(!z)return null;const c=(z.chg||[]).filter(x=>x.t===tid).pop();return c?c.pick:(z.sel||{})[tid]};
 function pickOf(t){
-  const sq=t.squad.map(s=>P[s.pid]),sel=S.season&&S.season.sel&&S.season.sel[t.id];
+  const sq=t.squad.map(s=>P[s.pid]),sel=selOf(t.id);
   let xi=null,imp,bowl=null,order=null;
-  if(sel&&Array.isArray(sel.xi)){/* captain read in matchPick */const ps=sel.xi.map(id=>P[id]).filter(p=>p&&sq.includes(p));if(ps.length===Math.min(11,sq.length)&&ps.filter(isOS).length<=4){xi=ps;imp=sel.imp;if(Array.isArray(sel.bowl)&&sel.bowl.length)bowl=sel.bowl;if(Array.isArray(sel.order)&&sel.order.length)order=sel.order}}
+  if(sel&&Array.isArray(sel.xi)){/* captain read in matchPick */const ps=sel.xi.map(id=>P[id]).filter(p=>p&&sq.includes(p));if(ps.length===xiNeed(t)&&ps.filter(isOS).length<=4){xi=ps;imp=sel.imp;if(Array.isArray(sel.bowl)&&sel.bowl.length)bowl=sel.bowl;if(Array.isArray(sel.order)&&sel.order.length)order=sel.order}}
   if(!xi){xi=analyse(t).xi.slice();imp=autoImpact(t,xi)}
   const ip=P[imp];imp=ip&&sq.includes(ip)&&!xi.includes(ip)&&(!isOS(ip)||xi.filter(isOS).length<4)?ip:null;
   return {xi,imp,bowl,order};
@@ -1166,17 +1289,18 @@ const oversOf=b=>`${Math.floor(b/6)}${b%6?'.'+b%6:''}`;
 const INJ=['hamstring strain','side strain','finger injury','ankle sprain','back spasm','shoulder niggle','calf strain'];
 /* who is fit to play today: injured players are replaced from the bench (same role first), overseas limit kept */
 function matchPick(t,st){
-  const pk=pickOf(t),sq=t.squad.map(s=>P[s.pid]),inj=id=>(st.inj.get(id)||0)>0,cap=(S.season.sel&&S.season.sel[t.id]&&S.season.sel[t.id].cap);
+  const pk=pickOf(t),sq=t.squad.map(s=>P[s.pid]),inj=id=>(st.inj.get(id)||0)>0,cap=(selOf(t.id)||{}).cap;
   let ord=pk.order,xi=pk.xi.filter(p=>!inj(p.id));const out=pk.xi.filter(p=>inj(p.id));
   const bench=sq.filter(p=>!xi.includes(p)&&!inj(p.id)).sort((a,b)=>b.r-a.r);
   out.forEach(o=>{const okOS=p=>!isOS(p)||xi.filter(isOS).length<4,r=bench.find(p=>p.role===o.role&&okOS(p)&&!xi.includes(p))||bench.find(p=>okOS(p)&&!xi.includes(p));if(r){xi.push(r);if(ord&&r.role===o.role)ord=ord.map(id=>id===o.id?r.id:id)}});
   let imp=pk.imp&&!inj(pk.imp.id)&&!xi.includes(pk.imp)?pk.imp:null;
   if(!imp){const b2=bench.filter(p=>!xi.includes(p)&&(!isOS(p)||xi.filter(isOS).length<4));imp=b2[0]||null}
-  const capId=xi.some(p=>p.id===cap)?cap:(xi.slice().sort((a,b)=>b.r-a.r)[0]||{}).id;
-  const cp=p=>p&&p.id>=0?{...p,r:Math.max(40,Math.min(99,p.r+Math.round(st.form.get(p.id)||0)+(p.id===capId?2:0))),cap:p.id===capId}:p;
+  const capId=xi.some(p=>p.id===cap)?cap:capPick(xi,t);
+  const cp=p=>p&&p.id>=0?{...p,r:Math.max(40,Math.min(99,p.r+Math.round(st.form.get(p.id)||0)+(p.id===capId?capBoost(p):0))),cap:p.id===capId}:p;
   return {xi:xi.map(cp),imp:cp(imp),missing:out,bowl:pk.bowl,order:ord};
 }
 function playMatch(R,ta,tb,stage,no,home,st){
+  if(st.upTo)st.upTo(no);
   const V=home?VENUE[home.id]:NEUTRAL,pa=matchPick(ta,st),pb=matchPick(tb,st);
   const tossW=R()<.5?ta:tb,bf=R()<(V.runs>1.05?.38:.5)?tossW:(tossW===ta?tb:ta),cf=bf===ta?tb:ta,pBF=bf===ta?pa:pb,pCF=cf===ta?pa:pb;
   const H=t=>!!home&&home.id===t.id,day={[ta.id]:0,[tb.id]:0},side=(t,ps,ids)=>({...mkSide(t,ps,H(t),ids,(t===ta?pa:pb).order),day:day[t.id]}),subIn=(pk,sw)=>pk.bowl&&pk.imp&&sw.ps.includes(pk.imp)?pk.bowl.concat(pk.imp.id):pk.bowl;
@@ -1209,8 +1333,13 @@ function fixturesFor(ids){
   while(Object.values(g).some(v=>v<14)&&r<60){const c=Math.floor(r/rounds.length),rd=rounds[r%rounds.length].filter(([a,b])=>g[a]<14&&g[b]<14);rd.forEach(([a,b])=>{g[a]++;g[b]++});out.push(c%2?rd.map(([a,b])=>[b,a]):rd);r++}
   return out.flat();
 }
-function buildSeason(seed){
-  const R=rng(seed),ids=S.teams.map(t=>t.id),st={form:new Map(),inj:new Map()};
+function buildSeason(seed,selOnly){
+  const z=S.season||{},chg=selOnly?[]:(z.chg||[]).slice();CUR={...(selOnly||z.sel||{})};
+  const upTo=no=>{while(chg.length&&chg[0].at<no){const c=chg.shift();CUR[c.t]=c.pick}};
+  try{return buildSeason0(seed,upTo)}finally{CUR=null}
+}
+function buildSeason0(seed,upTo){
+  const R=rng(seed),ids=S.teams.map(t=>t.id),st={form:new Map(),inj:new Map(),upTo};
   for(let i=ids.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
   const M=fixturesFor(ids).map(([a,b],i)=>playMatch(R,tm(a),tm(b),'League',i+1,tm(a),st)),L0=M.length;
   const tab=tableOf(M),T=tab.map(x=>x.t),po=[];
@@ -1248,7 +1377,7 @@ function statsOf(ms){/* replacements never show in the caps */
 }
 let SEA=null,seaIdx=0,seaTimer=null,seaSpeed=1,seaTab='table',seaOpen=null;
 /* ---------- Season start: pick playing XI + Impact Player, then play ---------- */
-const seaKey=()=>S.season.seed+'|'+JSON.stringify(S.season.sel||{});
+const seaKey=()=>S.season.seed+'|'+YR()+'|'+JSON.stringify(S.season.sel||{})+JSON.stringify(S.season.chg||[]);
 function startSeason(){
   const had=!!S.season,hostDev=!S.fromHist&&S.code&&loadRooms()[S.code];
   if(CN&&!hostDev&&!had)return toast('Waiting for the host to start the season');
@@ -1262,21 +1391,31 @@ function startSeason(){
   if(mine.length)return xiScreen(mine[0].id,false);
   xiLobby();
 }
-function beginSeason(){S.season.started=true;const host=!S.fromHist&&S.code&&loadRooms()[S.code];if(host){save();pub()}saveHistSeason();openSeason()}
-function saveHistSeason(){try{const h=loadHist(),e=h.find(x=>x.code===S.code);if(e&&S.season){e.season=S.season;localStorage.setItem(HKEY,JSON.stringify(h))}}catch(e){}}
+function beginSeason(){PROG={};S.season.started=true;const host=!S.fromHist&&S.code&&loadRooms()[S.code];if(host){save();pub()}saveHistSeason();openSeason()}
+function saveHistSeason(){try{const h=loadHist(),e=h.find(x=>x.code===hCode());if(e&&S.season){e.season=S.season;localStorage.setItem(HKEY,JSON.stringify(h))}}catch(e){}}
 function openSeason(){
   if(!SEA||SEA.key!==seaKey()||SEA.code!==S.code){SEA=buildSeason(S.season.seed);SEA.key=seaKey();SEA.code=S.code;seaIdx=0}
   screen='season';seaRender(false);seaPlay(true);
 }
-let XS=null;
+let XS=null,PROG={};
+/* form and injuries after the matches played so far */
+function seaStatus(t){const m=SEA&&SEA.M.slice(0,seaIdx).filter(x=>x.snap&&x.snap[t.id]).pop();return m?Object.fromEntries(m.snap[t.id].map(([id,f,inj])=>[id,{f,inj}])):{}}
+function seaXI(tid){const t=tm(tid);if(!t||!SEA||seaIdx>=SEA.M.length)return;seaPlay(false);XS=null;const rem=!!(CN&&!isHostDev());screen='xi';xiScreen(tid,rem,true)}
+/* a change applies only to matches nobody in the room has seen yet */
+function pushChg(tid,pick,at){
+  const seen=Math.max(at,0,...Object.values(PROG).filter(Number.isInteger));
+  S.season.chg=[...(S.season.chg||[]).filter(c=>!(c.t===tid&&c.at>=seen)),{at:seen,t:tid,pick}].sort((a,b)=>a.at-b.at);
+  save();pub();saveHistSeason();seaRefresh();
+}
+function seaRefresh(){if(!SEA||!S.season||!S.season.started||SEA.key===seaKey())return;const code=SEA.code;SEA=buildSeason(S.season.seed);SEA.key=seaKey();SEA.code=code;seaIdx=Math.min(seaIdx,SEA.M.length);if(screen==='season')seaRender(true)}
 const canField5=t=>{const c=t.squad.map(s=>P[s.pid]).filter(bowlOpt),o=c.filter(isOS).length;return c.length-o+Math.min(3,o)>=5};
 function xiCheck(t,xi,imp,bowl){
-  const sq=t.squad.map(s=>P[s.pid]),ps=xi.map(id=>P[id]),need=Math.min(11,sq.length),msgs=[];
+  const sq=t.squad.map(s=>P[s.pid]),ps=xi.map(id=>P[id]),need=xiNeed(t),msgs=[];
   if(ps.length!==need)msgs.push(`Pick ${need} players (${ps.length} picked)`);
   if(ps.filter(isOS).length>4)msgs.push('Max 4 overseas players in the XI');
   if(sq.some(p=>p.role==='WK')&&!ps.some(p=>p.role==='WK'))msgs.push('Pick a wicketkeeper');
   const nb=(bowl||autoBowl(ps)).filter(id=>xi.includes(id)&&bowlOpt(P[id])).length;
-  if(nb<5&&bowl&&canField5(t))msgs.push(ps.filter(bowlOpt).length<5?`Your XI has only ${ps.filter(bowlOpt).length} players who can bowl. You need 5`:`Choose at least 5 bowlers (${nb} chosen)`);
+  if(nb<5&&bowl&&canField5(t)&&autoBowl(analyse(t).xi).length>=5)msgs.push(ps.filter(bowlOpt).length<5?`Your XI has only ${ps.filter(bowlOpt).length} players who can bowl. You need 5`:`Choose at least 5 bowlers (${nb} chosen)`);
   const warn=ps.length&&nb<5?'Your squad is short of bowlers, so someone else will have to fill in':'';
   const ip=P[imp];if(ip&&isOS(ip)&&ps.filter(isOS).length>=4)msgs.push('Impact Player cannot be overseas when the XI already has 4');
   return {ok:!msgs.length,msgs,warn};
@@ -1291,29 +1430,38 @@ function xiOrderHTML(t){const o=xiOrder();
    <select class="search" data-f="xipos" data-i="${i}" aria-label="Batting position of ${esc(p.n)}" style="width:66px;min-height:44px;margin:0;flex:none">${o.map((_,k)=>`<option value="${k}" ${k===i?'selected':''}>${k+1}</option>`).join('')}</select>
    <div style="flex:1;min-width:0"><b>${esc(p.n)}</b>${XS.cap===p.id?' (c)':''}<div class="note">${ROLE[p.role]}${XS.imp===p.id?' · Impact Player':''}</div></div>
    <button data-a="xiup" data-i="${i}" aria-label="Move ${esc(p.n)} up" ${i?'':'disabled'} style="min-width:44px;min-height:44px;flex:none">↑</button><button data-a="xidn" data-i="${i}" aria-label="Move ${esc(p.n)} down" ${i<o.length-1?'':'disabled'} style="min-width:44px;min-height:44px;flex:none">↓</button></div>`).join('')}`}
-function xiScreen(tid,remote){
+function xiScreen(tid,remote,mid){
   const keepY=screen==='xi'&&XS&&XS.tid===tid;screen='xi';const t=tm(tid);
-  if(!XS||XS.tid!==tid){const pk=pickOf(t);const sel0=S.season.sel&&S.season.sel[tid];XS={tid,remote,xi:pk.xi.filter(p=>p.id>=0).map(p=>p.id),imp:pk.imp?pk.imp.id:null,bowl:(pk.bowl||autoBowl(pk.xi)).slice(),order:pk.order?pk.order.slice():null,tab:'xi'};XS.cap=sel0&&XS.xi.includes(sel0.cap)?sel0.cap:(pk.xi.slice().sort((a,b)=>b.r-a.r)[0]||{}).id}
-  const sq=t.squad.map(s=>P[s.pid]).sort((a,b)=>({WK:0,BAT:1,AR:2,PACE:3,SPIN:4}[a.role]-{WK:0,BAT:1,AR:2,PACE:3,SPIN:4}[b.role])||b.r-a.r),c=xiCheck(t,XS.xi,XS.imp,XS.bowl);
-  const xiP=XS.xi.map(id=>P[id]);
-  app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · Team selection</b>${sndBtn()}<button data-a="${remote?'xiback':'sback'}">Back</button></div>
-  <div class="wrap stage" style="padding-top:6px"><p class="set">${badge(t)} ${esc(t.owner||t.name)}</p><h2 style="font-size:clamp(36px,8vw,56px)">Pick your playing XI</h2>
-  <p style="margin:4px 0 0">${xiP.length}/${Math.min(11,sq.length)} picked · ${xiP.filter(isOS).length}/4 overseas · ${XS.bowl.length} bowling${XS.imp?` · Impact Player: ${esc(P[XS.imp].n)}`:''}${XS.cap&&P[XS.cap]?` · Captain: ${esc(P[XS.cap].n)}`:''}</p>
-  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="big" data-a="xiok" ${c.ok?'':'disabled'}>Confirm XI</button><button data-a="xisug" style="min-height:52px">Suggested XI</button></div>
-  ${c.msgs.length?`<p class="call" style="margin-top:8px">${c.msgs.map(esc).join(' · ')}</p>`:c.warn?`<p class="call" style="margin-top:8px">${esc(c.warn)}</p>`:''}</div></div>
-  <section class="wrap sec"><div class="seg" style="margin-bottom:14px"><button data-a="xitab" data-v="xi" class="${XS.tab==='ord'?'':'on'}">Players<small>XI, Impact, captain, bowlers</small></button><button data-a="xitab" data-v="ord" class="${XS.tab==='ord'?'on':''}">Batting order<small>Who bats where</small></button></div>
-  ${XS.tab==='ord'?xiOrderHTML(t):`<p class="note" style="margin-top:0">Tap a player to put him in or take him out of the XI. Then choose an Impact Player from the bench (he comes in during each match, to bowl if your team bats first, or to bat if you chase) and a captain, who gets a small leadership boost. Under Bowling, choose who bowls: at least 5, and nobody bowls more than 4 overs. An Impact Player who is a bowler bowls too. Injured players are replaced from the bench automatically during the season.</p>
-  <table class="stack xit"><thead><tr><th>Player</th><th>Role</th><th>Rating</th><th>XI</th><th>Impact / captain</th><th>Bowling</th></tr></thead><tbody>${sq.map(p=>{const inXI=XS.xi.includes(p.id),isImp=XS.imp===p.id;
-   return `<tr><td><b>${esc(p.n)}</b>${isOS(p)?' <span class="mut">· OS</span>':''}${ST26[p.n]?`<div class="note">${esc(stat26(p).replace('IPL 2026: ',''))}</div>`:''}</td><td>${ROLE[p.role]}</td><td>${p.r}</td>
-   <td><button data-a="xit" data-p="${p.id}" style="min-width:90px;${inXI?`background:${t.bg};color:${t.fg};border-color:${t.bg}`:''}">${inXI?'In XI':'Bench'}</button></td>
-   <td>${inXI?`<button data-a="xicap" data-p="${p.id}" style="${XS.cap===p.id?'border:2px solid var(--acc);font-weight:700':''}">${XS.cap===p.id?'Captain ✓':'Make captain'}</button>`:isOS(p)&&xiP.filter(isOS).length>=4?'<span class="note">Overseas limit</span>':`<button data-a="xiimp" data-p="${p.id}" style="${isImp?'border:2px solid var(--acc);font-weight:700':''}">${isImp?'Impact ✓':'Make Impact'}</button>`}</td>
-   <td>${!bowlOpt(p)?(inXI?'<span class="note">Does not bowl</span>':''):inXI?`<button data-a="xibowl" data-p="${p.id}" aria-pressed="${XS.bowl.includes(p.id)}" style="${XS.bowl.includes(p.id)?'border:2px solid var(--acc);font-weight:700':''}">${XS.bowl.includes(p.id)?'Bowling ✓':'Not bowling'}${mainBowl(p)?'':' (part-timer)'}</button>`:isImp&&mainBowl(p)?'<span class="note">Bowls when he comes in</span>':''}</td></tr>`}).join('')}</tbody></table>`}</section>`,keepY);
+  if(!XS||XS.tid!==tid){const pk=pickOf(t);const sel0=selOf(tid);XS={tid,remote,xi:pk.xi.filter(p=>p.id>=0).map(p=>p.id),imp:pk.imp?pk.imp.id:null,bowl:(pk.bowl||autoBowl(pk.xi)).slice(),order:pk.order?pk.order.slice():null,tab:'xi',mid:!!mid};XS.cap=sel0&&XS.xi.includes(sel0.cap)?sel0.cap:capPick(pk.xi,t)}
+  const RO={WK:0,BAT:1,AR:2,PACE:3,SPIN:4},sq=t.squad.map(s=>P[s.pid]),c=xiCheck(t,XS.xi,XS.imp,XS.bowl),need=xiNeed(t);
+  if(!XS.xi.includes(XS.cap))XS.cap=XS.xi.length?capPick(XS.xi.map(id=>P[id]),t):null;
+  const xiP=XS.xi.map(id=>P[id]),stt=XS.mid?seaStatus(t):{},osFull=xiP.filter(isOS).length>=4;
+  const inn=xiP.slice().sort((a,b)=>RO[a.role]-RO[b.role]||b.r-a.r),out=sq.filter(p=>!XS.xi.includes(p.id)).sort((a,b)=>(XS.imp===b.id)-(XS.imp===a.id)||b.r-a.r);
+  const tg=(act,id,on,l)=>`<button class="tg ${on?'on':''}" data-a="${act}" data-p="${id}" aria-pressed="${on}">${l}</button>`;
+  const row=(p,inXI)=>{const z=stt[p.id];return `<div class="xr ${inXI?'in':''}"><button class="xb" data-a="xit" data-p="${p.id}" aria-label="${inXI?'Take out':'Put in'} ${esc(p.n)}" style="${inXI?`background:${t.bg};color:${t.fg};border-color:${t.bg}`:''}">${inXI?'✓':'+'}</button>
+   <div><b>${esc(p.n)}</b>${XS.cap===p.id?' <b>(c)</b>':''}<span class="note"> ${ROLE[p.role]} · ${p.r}${isOS(p)?' · OS':''}</span>${z&&(z.inj||Math.abs(z.f)>=3)?`<span class="note" style="display:block;color:${z.inj||z.f<0?'var(--acc)':'#1a8f3c'};font-weight:600">${z.inj?`Injured for ${z.inj} match${z.inj>1?'es':''}`:z.f>0?'In hot form':'Out of form'}</span>`:''}
+   <div class="tgs">${inXI?tg('xicap',p.id,XS.cap===p.id,'Captain')+(bowlOpt(p)?tg('xibowl',p.id,XS.bowl.includes(p.id),mainBowl(p)?'Bowls':'Bowls (part-time)'):''):isOS(p)&&osFull?'<span class="note">Overseas limit reached</span>':tg('xiimp',p.id,XS.imp===p.id,'Impact Player')}</div></div></div>`};
+  const capP=P[XS.cap],impP=P[XS.imp];
+  app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b>${sndBtn()}<button data-a="${XS.mid?'xiback2':remote?'xiback':'sback'}">Back</button></div>
+  <div class="wrap stage" style="padding-top:6px">${XS.mid?'':steps(2)}<h2 style="font-size:clamp(36px,8vw,56px);margin-top:8px">${XS.mid?'Change your team':'Pick your playing XI'}</h2>
+  <p style="margin:4px 0 0">${badge(t)} ${XS.mid?'Your changes start from the next match.':esc(t.owner||t.name)}</p></div></div>
+  <div class="xbar"><div class="wrap"><div class="xsum"><span class="${xiP.length===need?'ok':''}"><b>${xiP.length}/${need}</b> players</span><span class="${xiP.filter(isOS).length<=4?'ok':''}"><b>${xiP.filter(isOS).length}/4</b> overseas</span><span class="${XS.bowl.length>=5?'ok':''}"><b>${XS.bowl.length}</b> bowlers</span></div>
+   <button class="big" data-a="xiok" ${c.ok?'':'disabled'}>Confirm</button></div>${c.msgs.length||c.warn?`<div class="wrap"><p class="call" style="color:var(--acc);margin:0 0 6px">${(c.msgs.length?c.msgs:[c.warn]).map(esc).join(' · ')}</p></div>`:''}</div>
+  <section class="wrap sec" style="padding-top:12px"><div class="seg" style="margin-bottom:12px"><button data-a="xitab" data-v="xi" class="${XS.tab==='ord'?'':'on'}">Players<small>XI, captain, bowlers, Impact</small></button><button data-a="xitab" data-v="ord" class="${XS.tab==='ord'?'on':''}">Batting order<small>Who bats where</small></button></div>
+  ${XS.tab==='ord'?xiOrderHTML(t):`<div class="two"><button data-a="xisug">Use suggested XI</button><button data-a="xiclr">Clear, pick myself</button></div>
+   <p class="note">Captain: <b>${capP?esc(capP.n):'not picked'}</b> · Impact Player: <b>${impP?esc(impP.n):'not picked'}</b>. Leaders with real captaincy experience play better as captain. Nobody bowls more than 4 overs.</p>
+   <h2 style="font-size:28px">Playing XI</h2>${inn.map(p=>row(p,true)).join('')||'<p class="mut">Tap + next to a player below.</p>'}
+   <h2 style="font-size:28px;margin-top:20px">Bench</h2>${out.map(p=>row(p,false)).join('')||'<p class="mut">Everyone is in the XI.</p>'}`}</section>`,keepY);
 }
-function xiFix(){const t=tm(XS.tid),ps=XS.xi.map(id=>P[id]),ip=P[XS.imp];XS.bowl=XS.bowl.filter(id=>XS.xi.includes(id));if(!XS.xi.includes(XS.cap))XS.cap=(ps.slice().sort((a,b)=>b.r-a.r)[0]||{}).id;if(ip&&(XS.xi.includes(XS.imp)||isOS(ip)&&ps.filter(isOS).length>=4))XS.imp=null}
-function xiToggle(pid){const t=tm(XS.tid),need=Math.min(11,t.squad.length);if(XS.xi.includes(pid))XS.xi=XS.xi.filter(x=>x!==pid);else{if(XS.xi.length>=need)return toast(`Your XI already has ${need}. Take someone out first.`);XS.xi.push(pid);if(mainBowl(P[pid]))XS.bowl.push(pid);if(XS.imp===pid)XS.imp=null}xiFix();xiScreen(XS.tid,XS.remote)}
+function xiFix(){const t=tm(XS.tid),ps=XS.xi.map(id=>P[id]),ip=P[XS.imp];XS.bowl=XS.bowl.filter(id=>XS.xi.includes(id));if(!XS.xi.includes(XS.cap))XS.cap=capPick(ps,t)||null;if(ip&&(XS.xi.includes(XS.imp)||isOS(ip)&&ps.filter(isOS).length>=4))XS.imp=null}
+function xiToggle(pid){const t=tm(XS.tid),need=xiNeed(t);if(XS.xi.includes(pid))XS.xi=XS.xi.filter(x=>x!==pid);else{if(XS.xi.length>=need)return toast(`Your XI already has ${need}. Take someone out first.`);XS.xi.push(pid);if(mainBowl(P[pid]))XS.bowl.push(pid);if(XS.imp===pid)XS.imp=null}xiFix();xiScreen(XS.tid,XS.remote)}
 function xiConfirm(){
   const t=tm(XS.tid),c=xiCheck(t,XS.xi,XS.imp,XS.bowl);if(!c.ok)return toast(c.msgs[0]);
   const pick={xi:XS.xi.slice(),imp:XS.imp,cap:XS.xi.includes(XS.cap)?XS.cap:null,bowl:XS.bowl.slice()};if(XS.order)pick.order=xiOrder().map(p=>p.id);
+  if(XS.mid){const tid=t.id,at=seaIdx;XS=null;
+    if(CN&&!isHostDev()){CN.presence({xc:{n:Date.now(),at,pick}}).catch(()=>{});toast('Team sent. It starts from the next match.')}
+    else{pushChg(tid,pick,at);toast('Team changed from the next match')}
+    screen='season';return seaRender(false)}
   if(XS.remote){CN&&CN.presence({xi:pick}).catch(()=>{});toast('XI sent to the host');XS=null;return results(true)}
   S.season.sel[t.id]=pick;XS=null;const host=!S.fromHist&&S.code&&loadRooms()[S.code];if(host){save();pub()}
   const next=S.teams.find(x=>x.human&&!x.remote&&!S.season.sel[x.id]);if(next)return xiScreen(next.id,false);
@@ -1332,7 +1480,7 @@ function seaPlay(on){clearInterval(seaTimer);seaTimer=null;if(on&&seaIdx<SEA.M.l
 function seaStep(){if(screen!=='season'){seaPlay(false);return}seaIdx=Math.min(SEA.M.length,seaIdx+1);seaAnnounce(SEA.M[seaIdx-1]);seaRender(true);if(seaIdx>=SEA.M.length)seaPlay(false)}
 const isMine=t=>t&&t.human;
 function seaAnnounce(m){if(!m)return;
-  if(m.stage==='Final'){SFX.cheer();confetti([m.win.bg,m.win.fg,'#fff']);say(`${m.win.name} are the IPL 2027 champions!`,true)}
+  if(m.stage==='Final'){SFX.cheer();confetti([m.win.bg,m.win.fg,'#fff']);say(`${m.win.name} are the IPL ${YR()} champions!`,true)}
   else if(m.stage!=='League'||isMine(m.inn[0].t)||isMine(m.inn[1].t)){SFX.hammer();say(`${m.stage==='League'?'Match '+m.no:m.stage}. ${m.res.replace(m.win.id,m.win.name)}.`,true)}}
 const scoreStr=I=>`${I.tot}/${Math.min(I.wk,10)} (${oversOf(I.wk>=10&&!I.balls?120:I.balls)})`;
 function matchCard(m,big){
@@ -1356,19 +1504,29 @@ function scorecardHTML(m){
   </div></div>`;
 }
 function priceOf(p){if(p.id<0)return 0;for(const t of S.teams){const s=t.squad.find(q=>q.pid===p.id);if(s)return s.price}return 0}
+function nextCTA(cl){
+  const y=YR(),all=[...(S.cyc||[]),cycRow()];
+  if(y>=2029){const n={};all.forEach(c=>n[c.ch]=(n[c.ch]||0)+1);const top=Object.entries(n).sort((a,b)=>b[1]-a[1])[0];
+    return `<p style="margin:6px 0 10px;font-size:18px"><b>The 3-year cycle is complete.</b> ${all.map(c=>`${c.y}: ${esc(TM[c.ch].name)}`).join(' · ')}.${top[1]>1?` ${esc(TM[top[0]].name)} are the team of the cycle with ${top[1]} titles.`:' Three different champions.'}</p><button class="big" data-a="new">Start a new cycle</button>`}
+  if(S.fromHist)return '';
+  const m=modeOf(S,y+1);if(cl||!isHostDev())return `<p style="margin:6px 0 10px">The host can now start the ${y+1} ${m} auction.</p>`;
+  return `<p style="margin:6px 0 10px">${m==='mini'?`Next is the ${y+1} mini auction: keep your best players, release the rest and fill the gaps.`:`Next is the ${y+1} mega auction: keep up to 6 players and rebuild.`} Ratings change and some players retire.</p><button class="big" data-a="nexty">Go to the ${y+1} ${m} auction</button>`;
+}
 function seaRender(keep){
   const done=seaIdx>=SEA.M.length,shown=SEA.M.slice(0,seaIdx),last=shown[shown.length-1],tab=tableOf(shown),st=statsOf(shown);
   const orange=st.slice().sort((a,b)=>b.r-a.r).slice(0,5),purple=st.slice().sort((a,b)=>b.w-a.w||a.rc-b.rc).slice(0,5);
-  const nm=SEA.M[seaIdx],mine=S.teams.find(t=>t.human)||null,ch=SEA.champ;
+  const nm=SEA.M[seaIdx],cl=!!(CN&&!isHostDev()),mine=(cl&&myTeam()&&tm(myTeam()))||S.teams.find(t=>t.human&&!t.remote)||S.teams.find(t=>t.human)||null,ch=SEA.champ,y=YR();
+  const canChg=!done&&!S.fromHist&&nm&&(nm.no<=SEA.league||last)?S.teams.filter(t=>cl?t.id===myTeam():t.human&&!t.remote):[],nxt=!done&&mine?SEA.M.slice(seaIdx).find(m=>m.stage==='League'&&m.inn.some(I=>I.t===mine)):null;
+  if(cl&&PROG.me!==seaIdx){PROG.me=seaIdx;CN.presence({sp:seaIdx}).catch(()=>{})}
   let aw='';
   if(done){const mvp=st.slice().sort((a,b)=>b.mvp-a.mvp)[0],em=st.filter(z=>!isCapped(z.p)).sort((a,b)=>b.mvp-a.mvp)[0],
       buy=st.filter(z=>priceOf(z.p)>0).sort((a,b)=>b.mvp/priceOf(b.p)-a.mvp/priceOf(a.p))[0],flop=st.filter(z=>priceOf(z.p)>=800).sort((a,b)=>a.mvp/priceOf(a.p)-b.mvp/priceOf(b.p))[0];
     const A=[['Orange Cap',orange[0],`${orange[0].r} runs`],['Purple Cap',purple[0],`${purple[0].w} wickets`],['Most Valuable Player',mvp,`${Math.round(mvp.mvp)} points`],em?['Emerging player',em,`${em.r} runs · ${em.w} wickets`]:null,buy?['Best buy of the auction',buy,`${money(priceOf(buy.p))} · ${buy.r} runs · ${buy.w} wkts`]:null,flop?['Costliest flop',flop,`${money(priceOf(flop.p))} · ${flop.r} runs · ${flop.w} wkts`]:null].filter(Boolean);
     aw=`<h2 style="margin-top:20px">Season awards</h2>${awardsHTML(A.map(([k,z,why])=>[k,z.p.n,z.t,why]))}<h2 style="margin-top:20px">Season highlights</h2>${awardsHTML(highlights(shown))}`}
-  app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · IPL 2027 season</b>${sndBtn()}<button data-a="sback">Back to results</button></div>
-  <div class="wrap stage" style="padding-top:6px">
-   ${done?`<p class="set">Champions</p><h2 style="font-size:clamp(44px,10vw,80px)">${esc(ch.name)} win IPL 2027</h2>`:`<p class="set">${nm?(nm.stage==='League'?`League · match ${nm.no} of ${SEA.league} next`:nm.stage+' next'):''}</p><h2 style="font-size:clamp(36px,8vw,56px)">${seaIdx?`${seaIdx} of ${SEA.M.length} matches played`:'Season about to start'}</h2>`}
-   <div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">${done?'':`<button class="big" data-a="splay">${seaTimer?'Pause':'Play'}</button><button data-a="sstep" style="min-height:52px">Next match</button><button data-a="sspeed" style="min-height:52px">${seaSpeed===1?'Speed: normal':'Speed: fast'}</button><button data-a="send" style="min-height:52px">Skip to the end</button>`}</div>
+  app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · IPL ${y}</b>${sndBtn()}<button data-a="sback">Results</button></div>
+  <div class="wrap stage" style="padding-top:6px">${steps(3)}
+   ${done?`<p class="set" style="margin-top:10px">Champions</p><h2 style="font-size:clamp(44px,10vw,80px)">${esc(ch.name)} win IPL ${y}</h2>${nextCTA(cl)}`:`<p class="set">${nm?(nm.stage==='League'?`League · match ${nm.no} of ${SEA.league} next`:nm.stage+' next'):''}</p><h2 style="font-size:clamp(36px,8vw,56px)">${seaIdx?`${seaIdx} of ${SEA.M.length} matches played`:'Season about to start'}</h2>${nxt?`<p style="margin:2px 0 0">Your next match: ${esc(mine.id)} v ${esc(nxt.inn.find(I=>I.t!==mine).t.name)}, match ${nxt.no}</p>`:''}`}
+   <div class="sbt">${done?'':`<button class="big" data-a="splay">${seaTimer?'Pause':'Play'}</button><button data-a="sstep" style="min-height:52px">Next match</button><button data-a="sspeed" style="min-height:52px">${seaSpeed===1?'Speed: normal':'Speed: fast'}</button>${canChg.map(t=>`<button data-a="seaxi" data-t="${t.id}" style="min-height:52px">Change ${canChg.length>1?t.id:'my'} team</button>`).join('')}<button data-a="send" style="min-height:52px">Skip to the end</button>`}</div>
    ${last?matchCard(last,true):''}</div></div>
   <section class="wrap sec">
   ${aw}
@@ -1385,6 +1543,50 @@ function seaRender(keep){
   }</div></section>${seaOpen?scorecardHTML(SEA.M[seaOpen-1]):''}`,keep);
 }
 
+/* ---------- Next year of the 3-year cycle ---------- */
+const seaDone=()=>!!(SEA&&S&&S.season&&S.season.started&&SEA.key===seaKey()&&seaIdx>=SEA.M.length);
+function cycRow(){const st=statsOf(SEA.M),mvp=st.slice().sort((a,b)=>b.mvp-a.mvp)[0];return {y:YR(),m:S.mode,ch:SEA.champ.id,mvp:mvp?mvp.p.id:-1}}
+function offSeason(){
+  /* ratings move with age and with how the season went compared with the player's rating */
+  const y=YR()+1,st=new Map(statsOf(SEA.M).map(z=>[z.p.id,z.mvp])),own=S.teams.flatMap(t=>t.squad.map(q=>q.pid)),n=own.length||1;
+  const byR=own.slice().sort((a,b)=>P[b].r-P[a].r),byM=own.slice().sort((a,b)=>(st.get(b)||0)-(st.get(a)||0)),rR=new Map(byR.map((id,i)=>[id,i])),rM=new Map(byM.map((id,i)=>[id,i]));
+  const team=new Map(),price=new Map();S.teams.forEach(t=>t.squad.forEach(q=>{team.set(q.pid,TEAMS.findIndex(x=>x[0]===t.id));price.set(q.pid,q.price)}));
+  const ret=[],mv=[],nw=[];let d='',tt='',c=[];
+  P.forEach(p=>{
+    let out=p.gone;
+    if(p.from===y){out=false;nw.push(p.id);d+='P';tt+='-';c.push('');return}
+    if(!out){const age=y-bornOf(p),q=(age>=41?.6:age===40?.4:age===39?.25:age===38?.14:age===37?.07:age===36?.03:0)*(p.r>=85?.6:1);if(Math.random()<q){out=true;ret.push(p.id)}}
+    if(out){d+='-';tt+='-';c.push('');return}
+    const age=y-bornOf(p),drift=age<=21?2.2:age<=24?1.2:age<=30?0:age<=33?-.6:age<=35?-1.4:-2.3,perf=rR.has(p.id)?(rR.get(p.id)-rM.get(p.id))/n*4:-.5;
+    const nd=Math.max(-15,Math.min(10,Math.round(p.d+Math.max(-5,Math.min(5,drift+perf+rnd(-1.3,1.3)))))),nr=Math.max(50,Math.min(97,p.r0+nd)),real=nr-p.r0;
+    if(team.has(p.id)&&nr!==p.r)mv.push([p.id,nr-p.r]);
+    d+=String.fromCharCode(80+Math.max(-15,Math.min(10,real)));tt+=team.has(p.id)?team.get(p.id):'-';c.push(team.has(p.id)&&price.get(p.id)>0?price.get(p.id).toString(36):'');
+  });
+  mv.sort((a,b)=>b[1]-a[1]);
+  return {w:{y,d,t:tt,c:c.join(',')},offs:{ret:ret.sort((a,b)=>P[b].r-P[a].r).slice(0,12),up:mv.filter(x=>x[1]>0).slice(0,6),dn:mv.filter(x=>x[1]<0).slice(-6).reverse(),nw}};
+}
+function nextYear(){
+  if(!S||S.fromHist||!seaDone()||YR()>=2029||!isHostDev())return;
+  saveHist((S.teams.find(t=>t.human&&!t.remote)||{}).id||null);
+  const row=cycRow(),o=offSeason(),y=o.w.y,mode=modeOf(S,y),was=S.mode;
+  S.cyc=[...(S.cyc||[]),row];S.w=o.w;S.offs=o.offs;
+  S.cfg.purse=Math.round(S.cfg.purse*1.04/50)*50;
+  if(mode!==was){const m=MODES[mode];S.cfg.maxRet=m.maxRet;S.cfg.rtm=m.rtm;S.cfg.cap=m.cap*100}
+  S.mode=mode;S.start='ret';S.phase='pre';S.ret={};S.order=[];S.setOf={};S.lot=0;S.unsold=[];S.accel=false;S.log=[];
+  ['season','trades','tradesDone','tradeNews','lastSold','tgt','draft'].forEach(k=>delete S[k]);
+  S.teams.forEach(t=>{t.squad=[];t.purse=S.cfg.purse;delete t.rtm;delete t.auto;t.aggr=rnd(.85,1.2)});
+  seaPlay(false);SEA=null;seaIdx=0;seaTab='table';seaOpen=null;XS=null;resTeam=null;
+  setWorld(S.w);S.teams.forEach(t=>{if(t.human)S.ret[t.id]=aiRet(t)});
+  save();active({role:'host',code:S.code});SFX.hammer();
+  const go=()=>{window.scrollTo(0,0);retention();pub()};
+  if(S.online&&!NR&&RM)hostJoin().then(go);else go();
+}
+function offsHTML(o){
+  if(!o)return '';const nm=id=>P[id]?esc(P[id].n):'',L2=(t,h)=>h?`<div><b>${t}</b><p class="note" style="margin:2px 0 0">${h}</p></div>`:'';
+  return `<details class="tc" open style="margin-bottom:16px"><summary style="padding:12px 14px;font-weight:700;cursor:pointer">What changed since ${YR()-1}</summary><div style="display:grid;gap:10px;padding:0 14px 14px">
+   ${L2('Improved',o.up.map(([id,v])=>`${nm(id)} <b style="color:#1a8f3c">+${v}</b>`).join(', '))}${L2('Dropped',o.dn.map(([id,v])=>`${nm(id)} <b style="color:var(--acc)">${v}</b>`).join(', '))}
+   ${L2('Retired in this game',o.ret.map(nm).join(', '))}${L2('New young players (made up)',o.nw.map(nm).join(', '))}</div></details>`;
+}
 /* ---------- Trade window (after the auction, before the season) ---------- */
 const tradeOpen=()=>S&&S.phase==='done'&&!S.fromHist&&!(S.season&&S.season.started);
 const pVal=p=>30*Math.exp((p.r-60)*.12);
@@ -1429,7 +1631,7 @@ const myTradeTeams=()=>CN&&!isHostDev()?(myTeam()?[myTeam()]:[]):S.teams.filter(
 function tradeSection(){
   const open=tradeOpen(),mine=myTradeTeams(),pend=S.trades||[],done=S.tradesDone||[];
   if(!open&&!done.length)return '';
-  return `<h2 style="margin-top:24px">Trade window</h2>${open?`<p class="note" style="margin-top:0">Swap players and cash with other teams before the season starts. Computer teams accept only if they get more value; friends accept or reject on their own phone.</p>
+  return `<h2>Trade window</h2>${open?`<p class="note" style="margin-top:0">Swap players and cash with other teams before the season starts. Computer teams accept only if they get more value; friends accept or reject on their own phone.</p>
    <div style="display:flex;flex-wrap:wrap;gap:8px">${mine.map(id=>`<button class="big" data-a="trnew" data-t="${id}">Make a trade${mine.length>1?' · '+id:''}</button>`).join('')||'<span class="mut">Take a team to make trades.</span>'}</div>`:'<p class="note" style="margin-top:0">The trade window closed when the season started.</p>'}
    ${pend.length?`<div class="cards" style="margin-top:12px">${pend.map(tr=>`<div class="tc"><div style="padding:12px 14px"><p class="note" style="margin:0">Offer waiting</p><p style="margin:4px 0">${esc(trText(tr))}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${open&&mine.includes(tr.to)?`<button class="big" data-a="tracc" data-id="${esc(tr.id)}">Accept</button><button data-a="trrej" data-id="${esc(tr.id)}">Reject</button>`:''}${open&&mine.includes(tr.from)?`<button data-a="trcan" data-id="${esc(tr.id)}">Cancel offer</button>`:''}</div></div></div>`).join('')}</div>`:''}
    ${done.length?`<table style="margin-top:12px"><tbody>${done.map(tr=>`<tr><td>${badge(tm(tr.from))} ⇄ ${badge(tm(tr.to))}</td><td>${esc(trText(tr))}</td></tr>`).join('')}</tbody></table>`:''}
@@ -1453,7 +1655,7 @@ function tradeScreen(){
 }
 
 function copySum(){
-  const txt=`${S.name} (${S.code}) · IPL 2027 ${S.mode} auction\n\n`+S.teams.map(t=>`${t.id} · rating ${analyse(t).rating} · left ${money(t.purse)}\n`+t.squad.map(s=>`  ${P[s.pid].n} ${money(s.price)}${s.tag?' ('+s.tag+')':''}`).join('\n')).join('\n\n');
+  const txt=`${S.name} (${S.code}) · IPL ${YR()} ${S.mode} auction\n\n`+S.teams.map(t=>`${t.id} · rating ${analyse(t).rating} · left ${money(t.purse)}\n`+t.squad.map(s=>`  ${P[s.pid].n} ${money(s.price)}${s.tag?' ('+s.tag+')':''}`).join('\n')).join('\n\n');
   try{navigator.clipboard.writeText(txt).then(()=>toast('Summary copied'),()=>toast('Copy was blocked here'))}catch(e){toast('Copy was blocked here')}
 }
 
@@ -1468,17 +1670,25 @@ function onlineNames(){
   if(!NR)return new Set();
   return new Set(NR.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.c).map(p=>String(p.presence.name||'').trim()));
 }
+/* squads travel as short text so a full room fits in one message: player.price.tag in base 36 */
+const TAGS=['','Retained','RTM','Drafted','Accelerated'];
+const packSq=q=>q.map(x=>{const k=TAGS.indexOf(x.tag||'');return x.pid.toString(36)+'.'+x.price.toString(36)+(k>0?'.'+k:'')}).join();
+const unpackSq=z=>z?z.split(',').map(x=>{const [a,b,c]=x.split('.');return [parseInt(a,36),parseInt(b,36),TAGS[+c||0]]}):[];
+const SEEN=new WeakMap();
+const openSnap=s=>{if(!s||!s.t||!s.t.some(r=>typeof r[3]==='string'))return s;let o=SEEN.get(s);if(!o){o={...s,t:s.t.map(r=>typeof r[3]==='string'?Object.assign(r.slice(),{3:unpackSq(r[3])}):r)};SEEN.set(s,o)}return o};
 function snap(){
   const done=S.phase==='done';
   const o={v:1,code:S.code,name:S.name,mode:S.mode,ph:S.phase,start:S.start,
     cfg:{min:S.cfg.min,max:S.cfg.max,os:S.cfg.os,maxRet:S.cfg.maxRet,cap:S.cfg.cap,rtm:S.cfg.rtm,rounds:S.cfg.rounds,timer:S.cfg.timer,purse:S.cfg.purse},
     seats:S.seats||{},ht:S.teams.filter(t=>t.human&&!t.remote).map(t=>t.id),
-    t:S.teams.map(t=>[t.id,t.owner||'',t.purse,done?t.squad.map(x=>[x.pid,x.price,x.tag||'']):t.squad.map(x=>x.pid),t.human?1:0,t.rtm?[t.rtm.n,t.rtm.c,t.rtm.u]:null,t.auto?1:0])};
+    t:S.teams.map(t=>[t.id,t.owner||'',t.purse,done?packSq(t.squad):t.squad.map(x=>x.pid),t.human?1:0,t.rtm?[t.rtm.n,t.rtm.c,t.rtm.u]:null,t.auto?1:0])};
   if(S.ret)o.ret=S.ret;
   if(S.draft)o.dr={order:S.draft.order,i:S.draft.i,log:S.draft.log,n:S.draft.n||10};
   if(L&&screen==='auction'&&!done)o.lot={q:L.seq,pid:L.p.id,set:S.setOf[L.p.id]||'',pr:L.leader?L.price:0,ld:L.leader,left:Math.max(0,Math.round(L.endAt-Date.now())),n:Math.min(S.lot+1,S.order.length),N:S.order.length,ps:[...L.passed],f:L.feed.slice(0,6).map(f=>f.m?[f.id,f.amt,f.m]:[f.id,f.amt]),done:L.done?1:0,pz:paused?1:0,st:L.stage,rt:L.rt,w:L.w,tie:[...L.tie],fl:stageFull(L.stage==='done'?'bid':L.stage)};
   if(S.lastSold)o.sold=S.lastSold;
   if(S.season)o.season=S.season;
+  if(S.w)o.w=done?{y:S.w.y,d:S.w.d}:S.phase==='pre'?S.w:{y:S.w.y,d:S.w.d,t:S.w.t};
+  if(S.m0)o.m0=S.m0;if(S.cyc)o.cyc=S.cyc;if(S.offs&&S.phase==='pre')o.offs=S.offs;
   if(S.phase==='done'){o.trades=S.trades||[];o.tdone=S.tradesDone||[];o.tnews=(S.tradeNews||[]).slice(-5)}
   return o;
 }
@@ -1486,7 +1696,7 @@ function pub(){
   if(!NR||!S||!S.online)return;
   lastPub=Date.now();
   let o=snap();
-  if(!window.PEER_ROOM&&new TextEncoder().encode(JSON.stringify({host:1,s:o})).length>4000){o.t.forEach(x=>{x[3]=x[3].length});if(o.lot)o.lot.f=o.lot.f.slice(0,2)}
+  if(!window.PEER_ROOM&&new TextEncoder().encode(JSON.stringify({host:1,s:o})).length>4000){o.t.forEach(x=>{x[3]=typeof x[3]==='string'?(x[3]?x[3].split(',').length:0):x[3].length});if(o.lot)o.lot.f=o.lot.f.slice(0,2)}
   NR.presence({host:1,s:o}).catch(()=>{});
   announce();
 }
@@ -1495,6 +1705,10 @@ async function hostJoin(){
   hostT0=Date.now();NR.onPeers(hostPeers);
   pub();return true;
 }
+/* a friend's team sheet, with anything that isn't in their squad removed */
+function cleanPick(t,x){const has=id=>t.squad.some(q=>q.pid===id),pk={xi:[...new Set(x.xi.map(Number))].filter(has),imp:Number.isInteger(x.imp)&&has(x.imp)?x.imp:null,cap:Number.isInteger(x.cap)?x.cap:null};
+  if(Array.isArray(x.order))pk.order=[...new Set(x.order.map(Number))].filter(id=>pk.xi.includes(id)||id===pk.imp);
+  if(Array.isArray(x.bowl))pk.bowl=[...new Set(x.bowl.map(Number))].filter(id=>pk.xi.includes(id)&&bowlOpt(P[id]));return pk}
 function hostPeers(ch){
   if(!S||!S.online||!NR)return;
   let changed=false;
@@ -1509,14 +1723,18 @@ function hostPeers(ch){
     }
     let tid=Object.keys(S.seats).find(k=>S.seats[k]===nm);
     if(!tid&&S.phase!=='done'&&TM[pr.want]){const t=tm(pr.want);if(t&&!t.human&&!S.seats[t.id]){S.seats[t.id]=nm;t.human=true;t.remote=true;t.owner=nm;tid=t.id;changed=true;save();toast(nm+' took '+t.id);if(screen==='auction')renderBids();else if(screen==='ret')retention();else if(screen==='ready')ready()}}
-    if(!tid)continue;
+    if(!tid||(pr.y||2027)!==YR())continue;
     const t=tm(tid),st=(seen[nm]=seen[nm]||{});
     if(S.phase==='pre'&&S.start==='ret'&&S.ret&&Array.isArray(pr.ret)){const arr=[...new Set(pr.ret.map(Number))].filter(id=>P[id]&&P[id].t===tid);if(JSON.stringify(arr)!==JSON.stringify(S.ret[tid]||[])&&retCheck(arr).ok){S.ret[tid]=arr;changed=true;if(screen==='ret')retention()}}
     if(tradeOpen()&&pr.trp&&pr.trp.id&&pr.trp.id!==st.trp){st.trp=pr.trp.id;const ar=x=>Array.isArray(x)?x.map(Number).filter(Number.isInteger).slice(0,10):[];
       proposeTrade({id:String(pr.trp.id).slice(0,60),from:tid,to:TM[pr.trp.to]?pr.trp.to:'',give:ar(pr.trp.give),get:ar(pr.trp.get),cash:Math.max(-20000,Math.min(20000,Math.round(+pr.trp.cash||0)))});changed=true;if(screen==='results')results(true)}
     if(tradeOpen()&&pr.tra&&pr.tra.id&&(pr.tra.id+pr.tra.ok)!==st.tra){st.tra=pr.tra.id+pr.tra.ok;const tr=(S.trades||[]).find(x=>x.id===pr.tra.id&&x.to===tid);if(tr){answerTrade(tr.id,!!pr.tra.ok);changed=true;if(screen==='results')results(true)}}
     if(tradeOpen()&&pr.trc&&pr.trc!==st.trc){st.trc=pr.trc;const n=(S.trades||[]).length;S.trades=(S.trades||[]).filter(x=>!(x.id===pr.trc&&x.from===tid));if(S.trades.length!==n){changed=true;if(screen==='results')results(true)}}
-    if(S.phase==='done'&&S.season&&!S.season.started&&pr.xi&&Array.isArray(pr.xi.xi)){const pk={xi:pr.xi.xi.map(Number).filter(id=>t.squad.some(q=>q.pid===id)),imp:Number.isInteger(pr.xi.imp)&&t.squad.some(q=>q.pid===pr.xi.imp)?pr.xi.imp:null,cap:Number.isInteger(pr.xi.cap)?pr.xi.cap:null};if(Array.isArray(pr.xi.order))pk.order=[...new Set(pr.xi.order.map(Number))].filter(id=>pk.xi.includes(id)||id===pk.imp);if(Array.isArray(pr.xi.bowl))pk.bowl=[...new Set(pr.xi.bowl.map(Number))].filter(id=>pk.xi.includes(id)&&P[id]&&bowlOpt(P[id]));
+    if(S.phase==='done'&&S.season&&S.season.started){
+      if(Number.isInteger(pr.sp))PROG[nm]=pr.sp;
+      if(pr.xc&&pr.xc.pick&&Array.isArray(pr.xc.pick.xi)&&pr.xc.n!==st.xc){st.xc=pr.xc.n;const k=cleanPick(t,pr.xc.pick);
+        if(xiCheck(t,k.xi,k.imp,k.bowl).ok){if(SEA&&SEA.key===seaKey()&&screen!=='results')PROG['']=seaIdx;pushChg(tid,k,Math.max(0,Math.min(200,pr.xc.at|0)));toast(nm+' changed their team')}}}
+    if(S.phase==='done'&&S.season&&!S.season.started&&pr.xi&&Array.isArray(pr.xi.xi)){const pk=cleanPick(t,pr.xi);
       if(JSON.stringify(pk)!==JSON.stringify(S.season.sel[tid])&&xiCheck(t,pk.xi,pk.imp,pk.bowl).ok){S.season.sel[tid]=pk;changed=true;if(screen==='xilobby')xiLobby()}}
     if(S.phase==='pre'&&S.start==='draft'&&S.draft&&pr.dp&&pr.dp.i===S.draft.i&&S.draft.order[S.draft.i]===tid){const pid=+pr.dp.pid;if(P[pid]&&!owned().has(pid)){draftPick(t,pid);continue}}
     if(pr.au!==undefined&&!!t.auto!==!!pr.au&&S.phase!=='done'){t.auto=!!pr.au;changed=true;if(screen==='auction'){renderBids();if(t.auto&&L&&!L.done)setTimeout(loop,0)}}
@@ -1633,16 +1851,17 @@ const cOS=r=>cPids(r).filter(id=>isOS(P[id])).length;
 const cCan=(r,amt,p)=>(!CS.cfg.cap||amt<=CS.cfg.cap)&&cLen(r)<CS.cfg.max&&!(isOS(p)&&cOS(r)>=CS.cfg.os)&&amt<=r[2];
 const myTeam=()=>CS&&me?Object.keys(CS.seats||{}).find(k=>CS.seats[k]===me.name):null;
 function clientUpdate(force){
-  if(!CN||!['client','results','xi','season'].includes(screen))return;
+  if(!CN||!['client','results','xi','season','trade'].includes(screen))return;
   const h=CN.peers().find(p=>p.presence&&p.presence.host&&p.presence.s&&p.presence.s.code===me.code);
   if(!h&&screen!=='client')return;
   if(!h){CS=null;if(cv!=='wait'){cv='wait';screen='client';app(`<div class="turf"><div class="wrap bar"><b>Room ${esc(me.code)}</b><button data-a="cleave">Leave</button></div>
     <div class="wrap stage"><h2 style="font-size:48px">Looking for the host…</h2><p>Connecting to room ${esc(me.code)}. This reconnects by itself, so you don't need to reload. If it takes more than 20 seconds, ask the host to keep the game open on screen, or switch between Wi-Fi and mobile data.</p></div></div>`)}return}
-  const s=h.presence.s,prev=CS;CS=s;
+  const s=openSnap(h.presence.s),prev=CS;CS=s;setWorld(s.w);
+  if((me.y||2027)!==YR()){me.y=YR();cTrKey='';SEA=null;seaIdx=0;XS=null;CN.presence({y:me.y,bid:null,pass:null,ret:null,dp:null,tie:null,rd:null,rz:null,xi:null,xc:null,trp:null,tra:null,trc:null,sp:0,au:0}).catch(()=>{})}
   if(s!==prev)cEnd=Date.now()+(s.lot?s.lot.left:0);
   if(s.sold&&cSold!==s.sold.k){if(cSold!==null&&s.ph==='auction'){const p=P[s.sold.pid];if(p){const st=stampShow(p,s.sold.team?TM[s.sold.team]:null,s.sold.price,s.sold.how,s.sold.fee);drama.sold(p,s.sold.team?TM[s.sold.team]:null,s.sold.price,s.sold.how);setTimeout(()=>{st.hidden=true},s.sold.how||s.sold.fee?2600:1500)}}cSold=s.sold.k}
   if(cSold===null)cSold=s.sold?s.sold.k:-1;
-  const key=`${s.ph}|${s.lot?s.lot.q:''}|${s.dr?s.dr.i:''}`;
+  const key=`${YR()}|${s.ph}|${s.lot?s.lot.q:''}|${s.dr?s.dr.i:''}`;
   if(key!==cv||force){const first=key!==cv;cv=key;screen='client';
     ({lobby:cLobby,pre:s.start==='draft'?cDraft:cRet,ready:cReady,auction:s.lot?cAuction:cReady,done:cResults}[s.ph]||cReady)(!first);return}
   if(s.ph==='auction'&&s.lot)cUpd();
@@ -1654,7 +1873,8 @@ function clientUpdate(force){
     const fresh=(s.tnews||[]).filter(n=>!cSeenNews.has(n.k));fresh.forEach(n=>cSeenNews.add(n.k));const first=cTrKey==='';cTrKey=JSON.stringify([s.t,s.trades,s.tdone]);
     if(!first)fresh.slice(-2).forEach(n=>toast(n.text));if(screen==='results'){const sea=S.season;cResults(true);if(sea&&!S.season)S.season=sea}}
   else if(s.ph==='done'&&s.season&&S&&JSON.stringify(S.season)!==JSON.stringify(s.season)){const was=S.season;S.season=JSON.parse(JSON.stringify(s.season));saveHistSeason();
-    if(s.season.started&&!(was&&was.started)){toast('The host started the 2027 season');if(screen==='results'||screen==='xi')openSeason()}
+    if(was&&was.started&&s.season.started){seaRefresh();return}
+    if(s.season.started&&!(was&&was.started)){toast(`The host started the ${YR()} season`);if(screen==='results'||screen==='xi')openSeason()}
     else if(!s.season.started&&!was){toast('Pick your playing XI for the season');if(screen==='results'&&myTeam())startSeason();else if(screen==='results')results(true)}}
 }
 const cFree=()=>{const s=CS;if(!s||myTeam()||s.ph==='done')return '';const fr=s.t.filter(r=>!r[4]&&!(s.seats||{})[r[0]]);return fr.length?`<div style="padding:10px 0"><p class="lab" style="margin:0 0 6px">Take a computer team and play</p><div class="chips">${fr.map(r=>`<button class="chip" data-a="cwant" data-t="${r[0]}">${r[0]}</button>`).join('')}</div>${me.want?'<p class="note">Asking the host…</p>':''}</div>`:''};
@@ -1669,9 +1889,9 @@ function cLobby(keep){
 }
 function cRet(keep){
   const s=CS,mt=myTeam(),mega=s.mode==='mega',sel=(mt&&s.ret&&s.ret[mt])||[],c=retCheckFor(sel,s.mode,s.cfg);
-  const mine=mt?P.filter(p=>p.t===mt).sort((a,b)=>b.r-a.r):[],t=mt?TM[mt]:null;
+  const mine=mt?P.filter(p=>!p.gone&&p.t===mt).sort((a,b)=>b.r-a.r):[],t=mt?TM[mt]:null;
   app(`<div class="turf">${cBar()}<div class="wrap stage" style="padding-top:6px"><h2 style="font-size:44px">${mega?'Retentions and RTM':'Keep your squad'}</h2><p style="margin:0">${esc(retRuleText(s.mode,s.cfg))} The host locks it in.</p></div></div>
-  <section class="wrap sec">${mt?`<p class="note">${sel.length} kept · costs ${money(c.cost)} · purse left ${money(s.cfg.purse-c.cost)}${mega&&s.cfg.rtm?` · RTM cards ${Math.max(0,s.cfg.maxRet-sel.length)}`:''}</p>
+  <section class="wrap sec">${offsHTML(s.offs)}${mt?`<p class="note">${sel.length} kept · costs ${money(c.cost)} · purse left ${money(s.cfg.purse-c.cost)}${mega&&s.cfg.rtm?` · RTM cards ${Math.max(0,s.cfg.maxRet-sel.length)}`:''}</p>
   <div class="chips" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${mine.map(p=>{const on=sel.includes(p.id),pr=on?c.pr[p.id]:(mega?(isCapped(p)?0:400):miniCost(p));
    return `<button data-a="cret" data-p="${p.id}" style="text-align:left;${on?`background:${t.bg};color:${t.fg};border-color:${t.bg}`:''}">${esc(p.n)}<br><small style="font-weight:400">${ROLE[p.role]} · ${p.r}${isCapped(p)?'':' · uncapped'}${pr?' · '+money(pr):''}</small></button>`}).join('')}</div>`:'<p class="mut">You are watching this auction.</p>'+cFree()}</section>`,keep);
 }
@@ -1683,7 +1903,7 @@ function cDraft(){
   <section class="wrap sec">${mine?`<input class="search" id="cq" type="search" placeholder="Search players" aria-label="Search players" value="${esc(cdq)}"><div id="clist"></div>`:mt?'':cFree()}</section>`);
   cDraftHead();
   if(mine){const draw=()=>{const o=new Set(s.t.flatMap(cPids)),q=cdq.toLowerCase(),t=TM[cur],r=cRow(cur);
-    $('#clist').innerHTML=P.filter(p=>!o.has(p.id)&&p.n.toLowerCase().includes(q)).sort((a,b)=>b.r-a.r).slice(0,40).map(p=>{const ok=draftOkOf(d,cur,p,r[2],cLen(r),cOS(r),s.cfg);
+    $('#clist').innerHTML=P.filter(p=>!p.gone&&!o.has(p.id)&&p.n.toLowerCase().includes(q)).sort((a,b)=>b.r-a.r).slice(0,40).map(p=>{const ok=draftOkOf(d,cur,p,r[2],cLen(r),cOS(r),s.cfg);
       return `<div class="pick"><div><b>${esc(p.n)}</b><small>${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''}${isCapped(p)?'':' · uncapped'} · rating ${p.r} · ${money(draftCostOf(d,cur,p))}</small></div><button data-a="cdp" data-p="${p.id}" style="background:${t.bg};color:${t.fg};border:0" ${ok?'':'disabled'}>Pick</button></div>`}).join('')};
     draw();$('#cq').addEventListener('input',e=>{cdq=e.target.value;draw()})}
 }
@@ -1697,7 +1917,7 @@ function cAuction(){
   app(`<div class="turf">${cBar()}
   <section class="stage"><div class="wrap"><p class="set">${esc(l.set)} · lot ${l.n} / ${l.N}${s.cfg.cap?' · max bid '+money(s.cfg.cap):''}</p>
   <h2 class="pname">${esc(p.n)}</h2>
-  <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${isCapped(p)?'capped':'uncapped'} · rating ${p.r} · 2026: ${p.t==='-'?'unsold':p.t}${s.mode==='mega'&&s.cfg.rtm&&TM[p.t]?' (RTM possible)':''}</p>
+  <p class="meta">${ROLE[p.role]} · ${p.c}${isOS(p)?' · overseas':''} · ${isCapped(p)?'capped':'uncapped'} · rating ${p.r} · ${p.fic&&p.from===YR()?'new this year':YR()-1+': '+(p.t==='-'?'unsold':p.t)}${s.mode==='mega'&&s.cfg.rtm&&TM[p.t]?' (RTM possible)':''}</p>
   ${statLine(p)}<div class="price"><span>Base ${money(p.b)}</span><strong id="cur"></strong><span class="lead" id="lead"></span></div>
   <div class="timer"><i id="tbar"></i></div><p class="call" id="call"></p><p class="call" id="stg" style="color:var(--chalk)"></p></div></section></div>
   <section class="wrap"><div class="bids" id="bids"></div><div class="feed" id="feed"></div><div id="tabc" style="padding-bottom:40px"></div></section>`,true);
@@ -1745,7 +1965,7 @@ function cTimer(){
 }
 function cResults(keep){
   const s=CS;if(!keep){cTrKey=JSON.stringify([s.t,s.trades,s.tdone]);(s.tnews||[]).forEach(n=>cSeenNews.add(n.k))}
-  S={name:s.name,code:s.code,mode:s.mode,cfg:s.cfg,online:false,phase:'done',log:[],
+  S={name:s.name,code:s.code,mode:s.mode,m0:s.m0,cyc:s.cyc,w:s.w,cfg:s.cfg,online:false,phase:'done',log:[],
     teams:s.t.map(r=>({...TM[r[0]],human:!!r[4],owner:r[1],purse:r[2],squad:(Array.isArray(r[3])?r[3]:[]).map(x=>Array.isArray(x)?{pid:x[0],price:x[1],tag:x[2]||''}:{pid:x,price:0,tag:''})}))};
   S.teams.forEach(t=>t.squad.forEach(q=>S.log.push({pid:q.pid,team:t.id,price:q.price})));
   if(s.season)S.season=JSON.parse(JSON.stringify(s.season));
@@ -1850,7 +2070,7 @@ document.addEventListener('click',e=>{
   if(a==='trcan'){const id=b.dataset.id;if(CN&&!isHostDev()){CN.presence({trc:id}).catch(()=>{});b.disabled=true;return}S.trades=(S.trades||[]).filter(x=>x.id!==id);save();pub();return results(true)}
   if(a==='xit')return xiToggle(+b.dataset.p);
   if(a==='xiimp'){XS.imp=XS.imp===+b.dataset.p?null:+b.dataset.p;return xiScreen(XS.tid,XS.remote)}
-  if(a==='xisug'){const t=tm(XS.tid),xi=analyse(t).xi;XS.xi=xi.map(p=>p.id);XS.imp=autoImpact(t,xi)||null;XS.bowl=autoBowl(xi);XS.order=null;XS.cap=(xi.slice().sort((x,y)=>y.r-x.r)[0]||{}).id;return xiScreen(XS.tid,XS.remote)}
+  if(a==='xisug'){const t=tm(XS.tid),xi=analyse(t).xi;XS.xi=xi.map(p=>p.id);XS.imp=autoImpact(t,xi)||null;XS.bowl=autoBowl(xi);XS.order=null;XS.cap=capPick(xi,t);return xiScreen(XS.tid,XS.remote)}
   if(a==='xiok')return xiConfirm();
   if(a==='xitab'){XS.tab=v;return xiScreen(XS.tid,XS.remote)}
   if(a==='xiup')return xiMove(+b.dataset.i,+b.dataset.i-1);
@@ -1859,6 +2079,7 @@ document.addEventListener('click',e=>{
   if(a==='xibowl'){const id=+b.dataset.p;XS.bowl=XS.bowl.includes(id)?XS.bowl.filter(x=>x!==id):XS.bowl.concat(id);return xiScreen(XS.tid,XS.remote)}
   if(a==='xicap'){XS.cap=+b.dataset.p;return xiScreen(XS.tid,XS.remote)}
   if(a==='xistart')return beginSeason();
+  if(a==='xiback2'){XS=null;screen='season';return seaRender(false)}
   if(a==='xiback'){XS=null;return results(true)}
   if(a==='splay'){seaPlay(!seaTimer);return seaRender(true)}
   if(a==='sstep'){seaPlay(false);return seaStep()}
@@ -1873,8 +2094,12 @@ document.addEventListener('click',e=>{
   if(a==='cclose'){$('#cardm')?.remove();return}
   if(a==='hview')return openHist(b.dataset.c);
   if(a==='hdel'){if(armed!=='h'+b.dataset.c){armed='h'+b.dataset.c;b.textContent='Tap again';return}armed=null;try{localStorage.setItem(HKEY,JSON.stringify(loadHist().filter(x=>x.code!==b.dataset.c)))}catch(e){}return home()}
+  if(a==='rtab'){resTab=v;return results(true)}
+  if(a==='nexty')return nextYear();
+  if(a==='seaxi')return seaXI(tid);
+  if(a==='xiclr'){XS.xi=[];XS.imp=null;XS.bowl=[];XS.order=null;XS.cap=null;return xiScreen(XS.tid,XS.remote)}
+  if(a==='rsug'){S.ret[tid]=v==='1'?aiRet(tm(tid)):[];save();return retention()}
   if(a==='rteam'){resTeam=tid;return results(true)}
-  if(a==='sim'){const rk=S.teams.map(t=>({t,a:analyse(t)}));lastSim=simSeason(rk);const ch=tm(lastSim.champ);drama.sold&&SFX.cheer();say(`${ch.name} win the 2027 title!`,true);confetti([ch.bg,ch.fg,'#fff']);results(true);const so=$('#simout');if(so)so.scrollIntoView({block:'start'});return}
 });
 document.addEventListener('input',e=>{
   const f=e.target.dataset.f;if(!f||!SU)return;

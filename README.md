@@ -54,3 +54,12 @@ On the Playing XI screen, tap **Bowling** under a player to decide who bowls (at
 ## Batting order
 
 The **Batting order** tab on the Playing XI screen sets who bats where, including your Impact Player when your team chases. The suggested order follows each player's usual position.
+
+## 3-year cycle
+
+Play 2027, 2028 and 2029 in one room. Start with a mega auction (then mini, mini) or a mini auction (then mega, mini). Squads and contract prices carry over, ratings change with age and form, older players can retire, and made-up young players join the pool.
+
+- **Prediction**: plays the season 150 times with the real match engine and shows average points, playoff and title chances.
+- **Captains**: computer teams choose by real captaincy experience.
+- **Change your team mid-season**: changes start from the next match nobody in the room has seen.
+- Players who left the IPL before 2027 are no longer in the pool.
