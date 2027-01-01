@@ -124,8 +124,12 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .steps li{flex:1;display:flex;flex-direction:column;gap:4px;border-top:4px solid rgba(255,255,255,.25);padding-top:6px;opacity:.75}
 .steps li i{display:none}.steps li.done{border-color:#7fd6a4;opacity:1}.steps li.on{border-color:var(--acc);opacity:1;font-weight:700}
 .yrs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:13px}.yrs span{padding:3px 9px;border-radius:20px;border:1px solid rgba(255,255,255,.3);opacity:.8}.yrs .on{background:var(--chalk);color:#0f4a33;opacity:1;font-weight:700}
-.tabs.scrollx button{flex:1 0 auto;padding:0 8px}.sbt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;max-width:460px}.sbt button{min-height:50px;padding:0 8px}.sbt .big{grid-column:1/-1}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:460px}.two button{padding:0 6px;font-size:15px}.chips.t5{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}.chips.t5 .chip{padding:0 4px}
+.tabs.scrollx{gap:0}.tabs.scrollx button{flex:1 0 auto;padding:0 7px}.sbt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;max-width:460px}.sbt button{min-height:50px;padding:0 8px}.sbt .big{grid-column:1/-1}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:460px}.two button{padding:0 6px;font-size:15px}.chips.t5{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}.chips.t5 .chip{padding:0 4px}
 .hostn{background:rgba(255,255,255,.14);border-left:4px solid #ffd24d;border-radius:8px;padding:10px 12px;margin:0 0 14px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tiles>div{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px}.tiles span,.tiles small{display:block;font-size:13px;color:var(--mut)}.tiles b{font-family:Teko,sans-serif;font-size:32px;line-height:1.1}
+.ps{border-bottom:1px solid var(--line)}.psb{display:grid;gap:5px;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:12px 0;font-weight:400}.psb:disabled{opacity:.65}.pst{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline}.pst b{font-size:17px}
+.psl{display:flex;gap:8px;align-items:baseline;font-size:14px}.psl>i{flex:0 0 44px;font-style:normal;color:var(--mut);font-size:13px}.psl>span{flex:1}.psl em{font-style:normal;text-decoration:underline;color:var(--mut);font-size:13px}
+.lc{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin:0 4px 4px 0;background:var(--card);font-size:13px}.lc.hot{border-color:#1a8f3c;color:#1a8f3c;font-weight:700}
 .scrollx{overflow-x:auto;scrollbar-width:none}.scrollx button{flex:none}
 .rank.light i{outline:1px solid rgba(0,0,0,.08)}.lh{font-weight:700;border:0!important;padding-top:12px!important}
 .pt td,.pt th{font-size:15px;padding:9px 4px}.pbar{display:inline-block;width:44px;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-right:6px;vertical-align:middle}.pbar i{display:block;height:100%}
@@ -1456,7 +1460,7 @@ function buildSeason0(seed,upTo){
 }
 function highlights(ms){
   const H=[];let bestBat=null,bestBowl=null,hiTot=null,close=null,big=null;
-  ms.forEach(m=>{m.inn.forEach((I,k)=>{I.bat.forEach(x=>{if(x.p.id>=0&&(!bestBat||x.r>bestBat.x.r))bestBat={x,t:I.t,m}});m.inn[1-k].bw.forEach(x=>{if(x.p.id>=0&&(!bestBowl||x.w>bestBowl.x.w||x.w===bestBowl.x.w&&x.r<bestBowl.x.r))bestBowl={x,t:m.inn[1-k].t,m}});if(!hiTot||I.tot>hiTot.I.tot)hiTot={I,m}});
+  ms.forEach(m=>{m.inn.forEach((I,k)=>{I.bat.forEach(x=>{if(x.p.id>=0&&(!bestBat||x.r>bestBat.x.r))bestBat={x,t:I.t,m}});m.inn[1-k].bw.forEach(x=>{if(x.p.id>=0&&(!bestBowl||x.w>bestBowl.x.w||x.w===bestBowl.x.w&&x.r<bestBowl.x.r))bestBowl={x,t:I.t,m}});if(!hiTot||I.tot>hiTot.I.tot)hiTot={I,m}});
     const [a,b]=m.inn,marg=b.tot>a.tot?(120-b.balls)/6:a.tot-b.tot;if(b.tot!==a.tot){if(!close||marg<close.v)close={m,v:marg};if(!big||marg>big.v)big={m,v:marg}}});
   const ml=m=>m.stage==='League'?`match ${m.no}`:m.stage;
   if(bestBat)H.push(['Highest score',`${bestBat.x.p.n} ${bestBat.x.r}${bestBat.x.out?'':'*'} off ${bestBat.x.b}`,bestBat.t,`${ml(bestBat.m)}, ${bestBat.m.venue.split(',').pop().trim()}`]);
@@ -1476,10 +1480,40 @@ function tableOf(ms){
 }
 function statsOf(ms){/* replacements never show in the caps */
   const st=new Map(),g=(p,t)=>{if(p.id<0)return {r:0,b:0,s:0,w:0,o:0,rc:0,mvp:0};if(!st.has(p.id))st.set(p.id,{p,t,r:0,b:0,s:0,w:0,o:0,rc:0,m:0,mvp:0});return st.get(p.id)};
-  ms.forEach(m=>m.inn.forEach((I,k)=>{const opp=m.inn[1-k].t;
+  ms.forEach(m=>m.inn.forEach((I,k)=>{
     I.bat.forEach(x=>{const z=g(x.p,I.t);z.r+=x.r;z.b+=x.b;z.s+=x.s;z.mvp+=x.r+x.f+x.s*2});
-    m.inn[1-k].bw.forEach(x=>{const z=g(x.p,opp);z.w+=x.w;z.o+=x.o;z.rc+=x.r;z.mvp+=x.w*25})}));
+    m.inn[1-k].bw.forEach(x=>{const z=g(x.p,I.t);z.w+=x.w;z.o+=x.o;z.rc+=x.r;z.mvp+=x.w*25})}));
   return [...st.values()];
+}
+/* every player's season so far: totals plus one line per match */
+function playerLog(ms){
+  const L=new Map(),g=(p,t)=>{if(!L.has(p.id))L.set(p.id,{p,t,m:0,i:0,no:0,r:0,b:0,f:0,s:0,hs:-1,hsn:false,c50:0,c100:0,w:0,o:0,rc:0,bw:-1,br:0,mvp:0,g:[]});return L.get(p.id)};
+  ms.forEach(m=>m.inn.forEach((I,k)=>{
+    const op=m.inn[1-k],row=new Map(),q=(p)=>{if(p.id<0)return null;if(!row.has(p.id)){const z=g(p,I.t),e={no:m.no,st:m.stage,vs:op.t.id,won:m.win===I.t,bat:null,bowl:null};z.m++;z.g.push(e);row.set(p.id,[z,e])}return row.get(p.id)};
+    I.bat.forEach(x=>{const h=q(x.p);if(!h||!(x.b||x.out))return;const [z,e]=h;z.i++;if(!x.out)z.no++;z.r+=x.r;z.b+=x.b;z.f+=x.f;z.s+=x.s;z.mvp+=x.r+x.f+x.s*2;if(x.r>=100)z.c100++;else if(x.r>=50)z.c50++;if(x.r>z.hs||x.r===z.hs&&!x.out){z.hs=x.r;z.hsn=!x.out}e.bat={r:x.r,b:x.b,n:!x.out}});
+    op.bw.forEach(x=>{if(!x.o)return;const h=q(x.p);if(!h)return;const [z,e]=h;z.w+=x.w;z.o+=x.o;z.rc+=x.r;z.mvp+=x.w*25;if(x.w>z.bw||x.w===z.bw&&x.r<z.br){z.bw=x.w;z.br=x.r}e.bowl={w:x.w,r:x.r,o:x.o}})}));
+  return L;
+}
+const batLine=e=>`${e.bat.r}${e.bat.n?'*':''} (${e.bat.b})`,bowlLine=e=>`${e.bowl.w}/${e.bowl.r}`;
+const statBat=z=>z.i?[`<b>${z.r}</b> runs`,`avg ${z.i>z.no?(z.r/(z.i-z.no)).toFixed(1):'–'}`,`SR ${(z.r/Math.max(1,z.b)*100).toFixed(0)}`,`best ${z.hs}${z.hsn?'*':''}`,z.c100?`${z.c100} hundred${z.c100>1?'s':''}`:'',z.c50?`${z.c50} fift${z.c50>1?'ies':'y'}`:''].filter(Boolean).join(' · '):'';
+const statBowl=z=>z.o?[`<b>${z.w}</b> wicket${z.w===1?'':'s'}`,`economy ${(z.rc/z.o).toFixed(1)}`,`best ${z.bw}/${z.br}`,`${z.o} overs`].join(' · '):'';
+const FORM=f=>f>=3?['Excellent form','#1a8f3c']:f>=1?['Good form','#1a8f3c']:f<=-3?['Very poor form','var(--acc)']:f<=-1?['Poor form','var(--acc)']:['Normal form','var(--mut)'];
+let seaTeam=null,seaSort='mvp',seaPl=null;
+function squadStats(shown,mine){
+  const t=tm(seaTeam)||mine||S.teams[0],L=playerLog(shown),lm=shown.filter(m=>m.snap&&m.snap[t.id]).pop(),st=lm?Object.fromEntries(lm.snap[t.id].map(([id,f,inj])=>[id,{f,inj}])):{};
+  const key={mvp:z=>z.mvp,r:z=>z.r,w:z=>z.w*1000-z.rc/Math.max(1,z.o)}[seaSort],none={m:0,i:0,r:0,w:0,o:0,rc:0,mvp:0,g:[]};
+  const rows=t.squad.map(q=>({p:P[q.pid],z:L.get(q.pid)||none})).sort((a,b)=>(b.z.m>0)-(a.z.m>0)||key(b.z)-key(a.z)||b.p.r-a.p.r);
+  const pl=rows.filter(x=>x.z.m),tr=pl.slice().sort((a,b)=>b.z.r-a.z.r)[0],tw=pl.slice().sort((a,b)=>b.z.w-a.z.w)[0],rec=tableOf(shown).find(z=>z.t===t);
+  const chip=e=>{const big=e.bat&&e.bat.r>=50||e.bowl&&e.bowl.w>=3;return `<span class="lc ${big?'hot':''}">${[e.bat?batLine(e):'',e.bowl?bowlLine(e):''].filter(Boolean).join(' & ')||'did not bat'}</span>`};
+  return `<div class="chips t5" style="margin-bottom:12px">${S.teams.map(x=>`<button class="chip" data-a="seatm" data-t="${x.id}" aria-pressed="${x===t}" style="${x===t?`background:${x.bg};color:${x.fg};border-color:${x.bg}`:''}">${x.id}</button>`).join('')}</div>
+  <div class="tiles"><div><span>Won / lost</span><b>${rec?rec.w:0} / ${rec?rec.l:0}</b><small>${rec?rec.pts:0} points</small></div><div><span>Most runs</span><b>${tr&&tr.z.r?tr.z.r:'–'}</b><small>${tr&&tr.z.r?esc(tr.p.n):'No matches yet'}</small></div><div><span>Most wickets</span><b>${tw&&tw.z.w?tw.z.w:'–'}</b><small>${tw&&tw.z.w?esc(tw.p.n):'No matches yet'}</small></div></div>
+  <div class="two" style="grid-template-columns:repeat(3,1fr);margin:12px 0">${[['mvp','Best overall'],['r','Most runs'],['w','Most wickets']].map(([k,l])=>`<button data-a="seasrt" data-v="${k}" style="${seaSort===k?'border:2px solid var(--acc);font-weight:700':''}">${l}</button>`).join('')}</div>
+  ${rows.map(({p,z})=>{const f=st[p.id]||{f:0,inj:0},[fl,fc]=FORM(f.f),op=seaPl===p.id;
+    return `<div class="ps"><button class="psb" data-a="seapl" data-p="${p.id}" aria-expanded="${op}" ${z.m?'':'disabled'}><span class="pst"><b>${esc(p.n)}</b><span class="note">${ROLE[p.role]} · ${z.m} match${z.m===1?'':'es'}</span></span>
+     ${z.m?`${statBat(z)?`<span class="psl"><i>Bat</i><span>${statBat(z)}</span></span>`:''}${statBowl(z)?`<span class="psl"><i>Bowl</i><span>${statBowl(z)}</span></span>`:''}<span class="psl"><i>Last ${Math.min(5,z.g.length)}</i><span>${z.g.slice(-5).reverse().map(chip).join('')}</span></span>`:'<span class="note">Has not played yet</span>'}
+     <span class="psl"><i>Now</i><span style="font-weight:600;color:${f.inj?'var(--acc)':fc}">${f.inj?`Injured, misses ${f.inj} more match${f.inj>1?'es':''}`:z.m?fl:'Available'}</span>${z.m?`<em>${op?'Hide matches':'All matches'}</em>`:''}</span></button>
+     ${op?`<div class="scroll"><table><thead><tr><th>Match</th><th>Against</th><th>Batting</th><th>Bowling</th><th>Result</th></tr></thead><tbody>${z.g.slice().reverse().map(e=>`<tr class="tap" data-a="smatch" data-n="${e.no}"><td>${e.st==='League'?e.no:e.st}</td><td>${badge(TM[e.vs])}</td><td>${e.bat?batLine(e):'–'}</td><td>${e.bowl?`${bowlLine(e)} (${e.bowl.o})`:'–'}</td><td>${e.won?'Won':'Lost'}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`}).join('')}
+  <p class="note">Scores are runs (balls), * means not out. Bowling is wickets/runs given. Form comes from the last few matches and makes a player a little better or worse in the next one.</p>`;
 }
 let SEA=null,seaIdx=0,seaTimer=null,seaSpeed=1,seaTab='table',seaOpen=null;
 /* ---------- Season start: pick playing XI + Impact Player, then play ---------- */
@@ -1501,7 +1535,7 @@ function beginSeason(){PROG={};S.season.started=true;const host=!S.fromHist&&S.c
 function saveHistSeason(){try{const h=loadHist(),e=h.find(x=>x.code===hCode());if(e&&S.season){e.season=S.season;localStorage.setItem(HKEY,JSON.stringify(h))}}catch(e){}}
 function openSeason(){
   if(!SEA||SEA.key!==seaKey()||SEA.code!==S.code){SEA=buildSeason(S.season.seed);SEA.key=seaKey();SEA.code=S.code;seaIdx=0}
-  screen='season';seaRender(false);seaPlay(true);
+  seaTeam=null;seaPl=null;screen='season';seaRender(false);seaPlay(true);
 }
 let XS=null,PROG={};
 /* form and injuries after the matches played so far */
@@ -1541,11 +1575,12 @@ function xiScreen(tid,remote,mid){
   if(!XS||XS.tid!==tid){const pk=pickOf(t);const sel0=selOf(tid);XS={tid,remote,xi:pk.xi.filter(p=>p.id>=0).map(p=>p.id),imp:pk.imp?pk.imp.id:null,bowl:(pk.bowl||autoBowl(pk.xi)).slice(),order:pk.order?pk.order.slice():null,tab:'xi',mid:!!mid};XS.cap=sel0&&XS.xi.includes(sel0.cap)?sel0.cap:capPick(pk.xi,t)}
   const RO={WK:0,BAT:1,AR:2,PACE:3,SPIN:4},sq=t.squad.map(s=>P[s.pid]),c=xiCheck(t,XS.xi,XS.imp,XS.bowl),need=xiNeed(t);
   if(!XS.xi.includes(XS.cap))XS.cap=XS.xi.length?capPick(XS.xi.map(id=>P[id]),t):null;
-  const xiP=XS.xi.map(id=>P[id]),stt=XS.mid?seaStatus(t):{},osFull=xiP.filter(isOS).length>=4;
+  const xiP=XS.xi.map(id=>P[id]),stt=XS.mid?seaStatus(t):{},plog=XS.mid&&SEA?playerLog(SEA.M.slice(0,seaIdx)):null,osFull=xiP.filter(isOS).length>=4;
   const inn=xiP.slice().sort((a,b)=>RO[a.role]-RO[b.role]||b.r-a.r),out=sq.filter(p=>!XS.xi.includes(p.id)).sort((a,b)=>(XS.imp===b.id)-(XS.imp===a.id)||b.r-a.r);
   const tg=(act,id,on,l)=>`<button class="tg ${on?'on':''}" data-a="${act}" data-p="${id}" aria-pressed="${on}">${l}</button>`;
   const row=(p,inXI)=>{const z=stt[p.id];return `<div class="xr ${inXI?'in':''}"><button class="xb" data-a="xit" data-p="${p.id}" aria-label="${inXI?'Take out':'Put in'} ${esc(p.n)}" style="${inXI?`background:${t.bg};color:${t.fg};border-color:${t.bg}`:''}">${inXI?'✓':'+'}</button>
    <div><b>${esc(p.n)}</b>${XS.cap===p.id?' <b>(c)</b>':''}<span class="note"> ${ROLE[p.role]} · ${p.r}${isOS(p)?' · OS':''}</span>${z&&(z.inj||Math.abs(z.f)>=3)?`<span class="note" style="display:block;color:${z.inj||z.f<0?'var(--acc)':'#1a8f3c'};font-weight:600">${z.inj?`Injured for ${z.inj} match${z.inj>1?'es':''}`:z.f>0?'In hot form':'Out of form'}</span>`:''}
+   ${plog?(l=>`<span class="note" style="display:block">${l&&l.m?[l.i?`${l.r} runs, SR ${(l.r/Math.max(1,l.b)*100).toFixed(0)}`:'',l.o?`${l.w} wicket${l.w===1?'':'s'}, econ ${(l.rc/l.o).toFixed(1)}`:''].filter(Boolean).join(' · ')+` in ${l.m} match${l.m===1?'':'es'}`:'Has not played yet'}</span>`)(plog.get(p.id)):''}
    <div class="tgs">${inXI?tg('xicap',p.id,XS.cap===p.id,'Captain')+(bowlOpt(p)?tg('xibowl',p.id,XS.bowl.includes(p.id),mainBowl(p)?'Bowls':'Bowls (part-time)'):''):isOS(p)&&osFull?'<span class="note">Overseas limit reached</span>':tg('xiimp',p.id,XS.imp===p.id,'Impact Player')}</div></div></div>`};
   const capP=P[XS.cap],impP=P[XS.imp];
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b>${sndBtn()}<button data-a="${XS.mid?'xiback2':remote?'xiback':'sback'}">Back</button></div>
@@ -1588,6 +1623,9 @@ const isMine=t=>t&&t.human;
 function seaAnnounce(m){if(!m)return;
   if(m.stage==='Final'){SFX.cheer();confetti([m.win.bg,m.win.fg,'#fff']);say(`${m.win.name} are the IPL ${YR()} champions!`,true)}
   else if(m.stage!=='League'||isMine(m.inn[0].t)||isMine(m.inn[1].t)){SFX.hammer();say(`${m.stage==='League'?'Match '+m.no:m.stage}. ${m.res.replace(m.win.id,m.win.name)}.`,true)}}
+/* how your own players did in this match */
+function mineIn(m,t){const k=m.inn.findIndex(I=>I.t===t);if(k<0)return '';const bt=m.inn[k].bat.filter(x=>x.p.id>=0&&x.b).sort((a,b)=>b.r-a.r).slice(0,3),bo=m.inn[1-k].bw.filter(x=>x.p.id>=0&&x.w).sort((a,b)=>b.w-a.w||a.r-b.r).slice(0,3);
+  return `<p style="margin:4px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:14px"><b>${esc(t.id)} players</b><br>${[...bt.map(x=>`${esc(x.p.n)} ${x.r}${x.out?'':'*'} (${x.b})`),...bo.map(x=>`${esc(x.p.n)} ${x.w}/${x.r}`)].join(' · ')}</p>`}
 const scoreStr=I=>`${I.tot}/${Math.min(I.wk,10)} (${oversOf(I.wk>=10&&!I.balls?120:I.balls)})`;
 function matchCard(m,big){
   const [a,b]=m.inn;
@@ -1597,6 +1635,7 @@ function matchCard(m,big){
    <p style="margin:0;font-weight:700">${esc(m.res)}</p>
    ${m.potm?`<p class="note" style="margin:0">Player of the match: ${esc(m.potm.n)}</p>`:''}
    ${big&&(a.hl.length||b.hl.length)?`<p class="note" style="margin:0">${[...a.hl,...b.hl].slice(0,3).map(esc).join(' · ')}</p>`:''}
+   ${big?S.teams.filter(t=>t.human).map(t=>mineIn(m,t)).join(''):''}
    ${big&&m.imp&&m.imp.length?`<p class="note" style="margin:0">Impact: ${m.imp.map(esc).join(' · ')}</p>`:''}
    ${big&&m.news&&m.news.length?`<p class="note" style="margin:0;color:var(--acc)">${m.news.map(esc).join(' · ')}</p>`:''}</div></div>`;
 }
@@ -1620,7 +1659,7 @@ function nextCTA(cl){
 }
 function seaRender(keep){
   const done=seaIdx>=SEA.M.length,shown=SEA.M.slice(0,seaIdx),last=shown[shown.length-1],tab=tableOf(shown),st=statsOf(shown);
-  const orange=st.slice().sort((a,b)=>b.r-a.r).slice(0,5),purple=st.slice().sort((a,b)=>b.w-a.w||a.rc-b.rc).slice(0,5);
+  const orange=st.slice().sort((a,b)=>b.r-a.r).slice(0,10),purple=st.slice().sort((a,b)=>b.w-a.w||a.rc-b.rc).slice(0,10);
   const nm=SEA.M[seaIdx],cl=!!(CN&&!isHostDev()),mine=(cl&&myTeam()&&tm(myTeam()))||S.teams.find(t=>t.human&&!t.remote)||S.teams.find(t=>t.human)||null,ch=SEA.champ,y=YR();
   const canChg=!done&&!S.fromHist&&nm&&(nm.no<=SEA.league||last)?S.teams.filter(t=>cl?t.id===myTeam():t.human&&!t.remote):[],nxt=!done&&mine?SEA.M.slice(seaIdx).find(m=>m.stage==='League'&&m.inn.some(I=>I.t===mine)):null;
   if(cl&&PROG.me!==seaIdx){PROG.me=seaIdx;CN.presence({sp:seaIdx}).catch(()=>{})}
@@ -1632,19 +1671,17 @@ function seaRender(keep){
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · IPL ${y}</b>${sndBtn()}<button data-a="sback">Results</button></div>
   <div class="wrap stage" style="padding-top:6px">${steps(3)}
    ${done?`<p class="set" style="margin-top:10px">Champions</p><h2 style="font-size:clamp(44px,10vw,80px)">${esc(ch.name)} win IPL ${y}</h2>${nextCTA(cl)}`:`<p class="set">${nm?(nm.stage==='League'?`League · match ${nm.no} of ${SEA.league} next`:nm.stage+' next'):''}</p><h2 style="font-size:clamp(36px,8vw,56px)">${seaIdx?`${seaIdx} of ${SEA.M.length} matches played`:'Season about to start'}</h2>${nxt?`<p style="margin:2px 0 0">Your next match: ${esc(mine.id)} v ${esc(nxt.inn.find(I=>I.t!==mine).t.name)}, match ${nxt.no}</p>`:''}`}
-   <div class="sbt">${done?'':`<button class="big" data-a="splay">${seaTimer?'Pause':'Play'}</button><button data-a="sstep" style="min-height:52px">Next match</button><button data-a="sspeed" style="min-height:52px">${seaSpeed===1?'Speed: normal':'Speed: fast'}</button>${canChg.map(t=>`<button data-a="seaxi" data-t="${t.id}" style="min-height:52px">Change ${canChg.length>1?t.id:'my'} team</button>`).join('')}<button data-a="send" style="min-height:52px">Skip to the end</button>`}</div>
+   <div class="sbt">${done?'':`<button class="big" data-a="splay">${seaTimer?'Pause':'Play'}</button><button data-a="sstep" style="min-height:52px">Next match</button><button data-a="sspeed" style="min-height:52px">${seaSpeed===1?'Speed: normal':'Speed: fast'}</button>${canChg.map(t=>`<button data-a="seaxi" data-t="${t.id}" style="min-height:52px">Change ${canChg.length>1?t.id:'my'} team</button>`).join('')}<button data-a="send" style="min-height:52px">Skip to the end</button>`}${mine&&seaIdx?`<button data-a="seamy" style="grid-column:1/-1">${esc(mine.id)} players: runs, wickets and form</button>`:''}</div>
    ${last?matchCard(last,true):''}</div></div>
   <section class="wrap sec">
   ${aw}
-  <div class="tabs">${[['table','Points table'],['caps','Caps'],['news','News'],['mine',mine?esc(mine.id)+' squad':'Results'],['all','All results']].map(([k,l])=>`<button data-a="stab" data-v="${k}" class="${seaTab===k?'on':''}">${l}</button>`).join('')}</div>
+  <div class="tabs scrollx" id="seat">${[['table','Table'],['mine',mine?'My players':'Players'],['caps','Top 10'],['news','News'],['all','Results']].map(([k,l])=>`<button data-a="stab" data-v="${k}" class="${seaTab===k?'on':''}">${l}</button>`).join('')}</div>
   <div style="padding:10px 0 40px">${
    seaTab==='table'?`<div class="scroll"><table><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>Pts</th><th>NRR</th><th>Home</th><th>Away</th></tr></thead><tbody>${tab.map((z,i)=>`<tr style="${i===(tab.length>=4?3:1)?'border-bottom:3px solid var(--acc)':''}${z.t.human?';font-weight:700':''}"><td>${i+1}</td><td>${badge(z.t)}</td><td>${z.p}</td><td>${z.w}</td><td>${z.l}</td><td><b>${z.pts}</b></td><td>${(z.nrr>=0?'+':'')+z.nrr.toFixed(3)}</td><td>${z.hw}-${z.hl}</td><td>${z.aw}-${z.al}</td></tr>`).join('')}</tbody></table></div><p class="note">${tab.length>=4?'Top 4 go to the playoffs':'Top 2 meet in the final'}. Each team plays 14 league games, half at its home ground and half away; the playoffs are at a neutral venue.</p>`
-   :seaTab==='caps'?`<div class="cards"><div class="tc"><header style="background:#f58220;color:#111"><b>Orange Cap</b><span>runs</span></header><ul>${orange.map(z=>`<li><span>${esc(z.p.n)} <span class="mut">· ${z.t.id}</span></span><b>${z.r}</b></li>`).join('')||'<li class="mut">No matches yet</li>'}</ul></div>
-     <div class="tc"><header style="background:#6a1b9a;color:#fff"><b>Purple Cap</b><span>wickets</span></header><ul>${purple.map(z=>`<li><span>${esc(z.p.n)} <span class="mut">· ${z.t.id}</span></span><b>${z.w}</b></li>`).join('')||'<li class="mut">No matches yet</li>'}</ul></div></div>`
+   :seaTab==='caps'?`<div class="cards"><div class="tc"><header style="background:#f58220;color:#111"><b>Orange Cap</b><span>runs</span></header><ul>${orange.map(z=>`<li><span>${esc(z.p.n)} <span class="mut">· ${z.t.id} · SR ${(z.r/Math.max(1,z.b)*100).toFixed(0)}</span></span><b>${z.r}</b></li>`).join('')||'<li class="mut">No matches yet</li>'}</ul></div>
+     <div class="tc"><header style="background:#6a1b9a;color:#fff"><b>Purple Cap</b><span>wickets</span></header><ul>${purple.map(z=>`<li><span>${esc(z.p.n)} <span class="mut">· ${z.t.id} · econ ${z.o?(z.rc/z.o).toFixed(1):'–'}</span></span><b>${z.w}</b></li>`).join('')||'<li class="mut">No matches yet</li>'}</ul></div></div>`
    :seaTab==='news'?(()=>{const N=shown.flatMap(m=>m.news.map(n=>[m,n])).reverse();return N.length?`<table><tbody>${N.slice(0,60).map(([m,n])=>`<tr><td class="note" style="white-space:nowrap">${m.stage==='League'?'After match '+m.no:m.stage}</td><td>${esc(n)}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">No news yet. Injuries and form swings show up here.</p>'})()
-   :seaTab==='mine'&&mine?(()=>{const lm=shown.filter(m=>m.snap&&m.snap[mine.id]).pop(),rows=lm?lm.snap[mine.id]:mine.squad.map(s=>[s.pid,0,0]);
-     return `<table><thead><tr><th>Player</th><th>Form</th><th>Status</th></tr></thead><tbody>${rows.map(([pid,f,inj])=>`<tr><td>${esc(P[pid].n)}</td><td>${f>=3?'<b style="color:#1a8f3c">Hot</b>':f>=1?'Good':f<=-3?'<b style="color:var(--acc)">Cold</b>':f<=-1?'Poor':'Steady'} <span class="mut">(${f>0?'+':''}${f})</span></td><td>${inj?`<b style="color:var(--acc)">Injured · ${inj} match${inj>1?'es':''}</b>`:'Fit'}</td></tr>`).join('')}</tbody></table>
-     <div class="cards" style="margin-top:14px">${shown.filter(m=>m.inn.some(I=>I.t===mine)).slice().reverse().map(m=>matchCard(m,false)).join('')}</div>`})()
+   :seaTab==='mine'?`${squadStats(shown,mine)}<h2 style="margin-top:20px">${esc((tm(seaTeam)||mine||S.teams[0]).id)} matches</h2><div class="cards">${shown.filter(m=>m.inn.some(I=>I.t===(tm(seaTeam)||mine||S.teams[0]))).slice().reverse().map(m=>matchCard(m,false)).join('')||'<p class="mut">No matches yet.</p>'}</div>`
    :`<div class="cards">${shown.slice().reverse().map(m=>matchCard(m,false)).join('')||'<p class="mut">No matches played yet.</p>'}</div>`
   }</div></section>${seaOpen?scorecardHTML(SEA.M[seaOpen-1]):''}`,keep);
 }
@@ -1680,7 +1717,7 @@ function nextYear(){
   S.mode=mode;S.start='ret';S.phase='pre';S.ret={};S.order=[];S.setOf={};S.lot=0;S.unsold=[];S.accel=false;S.log=[];
   ['season','trades','tradesDone','tradeNews','lastSold','tgt','draft'].forEach(k=>delete S[k]);
   S.teams.forEach(t=>{t.squad=[];t.purse=S.cfg.purse;delete t.rtm;delete t.auto;t.aggr=rnd(.85,1.2)});
-  seaPlay(false);SEA=null;seaIdx=0;seaTab='table';seaOpen=null;XS=null;resTeam=null;
+  seaPlay(false);SEA=null;seaIdx=0;seaTab='table';seaOpen=null;seaTeam=null;seaPl=null;XS=null;resTeam=null;
   setWorld(S.w);S.teams.forEach(t=>{if(t.human)S.ret[t.id]=aiRet(t)});
   save();active({role:'host',code:S.code});SFX.hammer();
   const go=()=>{window.scrollTo(0,0);retention();pub()};
@@ -2193,6 +2230,10 @@ document.addEventListener('click',e=>{
   if(a==='sspeed'){seaSpeed=seaSpeed===1?3:1;if(seaTimer)seaPlay(true);return seaRender(true)}
   if(a==='send'){seaPlay(false);seaIdx=SEA.M.length;seaAnnounce(SEA.M[SEA.M.length-1]);return seaRender(true)}
   if(a==='stab'){seaTab=v;return seaRender(true)}
+  if(a==='seamy'){seaTab='mine';seaTeam=null;seaRender(true);const el=$('#seat');if(el)el.scrollIntoView({block:'start'});return}
+  if(a==='seatm'){seaTeam=tid;seaPl=null;return seaRender(true)}
+  if(a==='seasrt'){seaSort=v;return seaRender(true)}
+  if(a==='seapl'){const id=+b.dataset.p;seaPl=seaPl===id?null:id;return seaRender(true)}
   if(a==='smatch'){seaOpen=+b.dataset.n;return seaRender(true)}
   if(a==='scclose'){seaOpen=null;return seaRender(true)}
   if(a==='sback'){seaPlay(false);XS=null;return results(true)}

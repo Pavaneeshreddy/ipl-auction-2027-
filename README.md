@@ -67,3 +67,7 @@ Play 2027, 2028 and 2029 in one room. Start with a mega auction (then mini, mini
 ## Squads
 
 Retentions and "Keep squads" use the real 2027 squads and prices after the December 2026 auction. Ratings are the game's own estimates.
+
+## Player stats
+
+During the season, **My players** shows runs, average, strike rate, wickets, economy, best figures, last 5 scores and form for every player of any team. Tap a player for match-by-match figures.
