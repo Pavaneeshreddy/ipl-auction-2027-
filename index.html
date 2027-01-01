@@ -118,7 +118,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .room{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .room div{flex:1 1 200px}.room span{display:block;color:var(--mut);font-size:14px}
 .sec{padding-top:24px;padding-bottom:24px}
-@media(max-width:640px){table.xit thead{display:none}table.xit,table.xit tbody{display:block}table.xit tr{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:'n n' 'r g' 'x c';gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}table.xit td{border:0;padding:0}table.xit td:nth-child(1){grid-area:n}table.xit td:nth-child(2){grid-area:r;color:var(--mut,#666);font-size:14px}table.xit td:nth-child(3){grid-area:g;font-size:14px;text-align:right}table.xit td:nth-child(3)::before{content:'Rating '}table.xit td:nth-child(4){grid-area:x}table.xit td:nth-child(5){grid-area:c}table.xit td button{width:100%;min-height:44px}}
+@media(max-width:640px){table.xit thead{display:none}table.xit,table.xit tbody{display:block}table.xit tr{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:'n n' 'r g' 'x c' 'b b';gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}table.xit td{border:0;padding:0}table.xit td:nth-child(1){grid-area:n}table.xit td:nth-child(2){grid-area:r;color:var(--mut,#666);font-size:14px}table.xit td:nth-child(3){grid-area:g;font-size:14px;text-align:right}table.xit td:nth-child(3)::before{content:'Rating '}table.xit td:nth-child(4){grid-area:x}table.xit td:nth-child(5){grid-area:c}table.xit td:nth-child(6){grid-area:b}table.xit td:empty{display:none}table.xit td button{width:100%;min-height:44px}}
 .btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:600;text-decoration:none}
 .autob{width:100%;margin-top:8px;min-height:44px;background:rgba(255,255,255,.55);border:1px dashed currentColor;color:inherit;font-weight:600}
 .sec h2{font-size:32px;margin-bottom:8px}
@@ -914,14 +914,20 @@ function outbid(){try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){
 const sndBtn=()=>`<button data-a="snd">${sndOn?'Sound on':'Sound off'}</button>`;
 
 /* ---------- Squad analysis & season simulator ---------- */
+/* bowling skill of batting all-rounders and the few batters who really do bowl; every other batter and keeper never bowls */
+const BOWLR={'Abhishek Sharma':66,'Shivam Dube':66,'Venkatesh Iyer':60,'Riyan Parag':67,'Will Jacks':69,'Naman Dhir':62,'Ramandeep Singh':61,'Jacob Bethell':66,'Cooper Connolly':67,'Liam Livingstone':69,'Rahul Tewatia':66,'Glenn Phillips':68,'Kamindu Mendis':67,'Mitchell Marsh':67,'Daryl Mitchell':66,'Rachin Ravindra':70,'Deepak Hooda':61,'Glenn Maxwell':72,'Suryansh Shedge':59,'Musheer Khan':60,'Vijay Shankar':60,'Cameron Green':77,'Marcus Stoinis':73,'Nitish Kumar Reddy':71,
+ 'Aiden Markram':66,'Travis Head':64,'Nitish Rana':62,'Tilak Varma':60,'Ayush Badoni':60};
+const bowlOpt=p=>p.role==='PACE'||p.role==='SPIN'||p.role==='AR'||p.n in BOWLR;
+/* frontline bowlers can be trusted with four overs; the rest are part-timers */
+const mainBowl=p=>p.role==='PACE'||p.role==='SPIN'||(p.role==='AR'&&(BOWLR[p.n]||99)>=70);
 const IDEAL={BAT:6,WK:2,AR:5,PACE:6,SPIN:3};
 function analyse(t){
   const sq=t.squad.map(s=>P[s.pid]).sort((a,b)=>b.r-a.r),xi=[];let os=0;
   const add=p=>{if(!p||xi.includes(p)||xi.length>=11)return false;if(isOS(p)){if(os>=4)return false;os++}xi.push(p);return true};
   add(sq.find(p=>p.role==='WK'));
-  const bowl=p=>p.role==='PACE'||p.role==='SPIN'||p.role==='AR';
-  for(const p of sq){if(xi.filter(bowl).length>=5)break;if(bowl(p))add(p)}
-  for(const p of sq){if(xi.filter(q=>q.role==='BAT'||q.role==='WK'||q.role==='AR').length>=6)break;if(p.role==='BAT'||p.role==='WK')add(p)}
+  for(const p of sq.slice().sort((a,b)=>bowlSk(b)-bowlSk(a))){if(xi.filter(mainBowl).length>=5)break;if(mainBowl(p))add(p)}
+  for(const p of sq){if(xi.filter(bowlOpt).length>=5)break;if(bowlOpt(p))add(p)}
+  for(const p of sq){if(xi.filter(q=>q.role==='BAT'||q.role==='WK'||q.role==='AR').length>=6)break;if(!mainBowl(p))add(p)}
   for(const p of sq)add(p);
   const bench=sq.filter(p=>!xi.includes(p)),xiAvg=xi.length?xi.reduce((a,p)=>a+p.r,0)/11:0,benchAvg=bench.length?bench.slice(0,5).reduce((a,p)=>a+p.r,0)/Math.min(5,bench.length):0;
   const rating=Math.round((xiAvg+benchAvg*.08)*10)/10;
@@ -1057,7 +1063,7 @@ function histSection(){
 /* ---------- Automated season: every match simulated ball by ball from the auction squads ---------- */
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const batSk=p=>p.role==='BAT'||p.role==='WK'?p.r:p.role==='AR'?p.r-4:p.r-EP.tail;
-const bowlSk=p=>p.role==='PACE'||p.role==='SPIN'?p.r:p.role==='AR'?p.r-6:p.r-40;
+const bowlSk=p=>p.n in BOWLR?BOWLR[p.n]+(P[p.id]?p.r-P[p.id].r:0):p.role==='PACE'||p.role==='SPIN'?p.r:p.role==='AR'?p.r-6:p.r-40;
 const REPL=['BAT','BAT','WK','BAT','AR','AR','PACE','SPIN','PACE','PACE','SPIN'].map((role,k)=>({id:-1-k,n:`Replacement ${k+1}`,role,r:56,c:'IND',b:30,t:'-'}));
 /* Home grounds and how they play */
 const VENUE={CSK:{n:'MA Chidambaram Stadium, Chennai',runs:.94,spin:1.25,pace:.95},MI:{n:'Wankhede Stadium, Mumbai',runs:1.08,spin:.95,pace:1.12},
@@ -1066,24 +1072,33 @@ const VENUE={CSK:{n:'MA Chidambaram Stadium, Chennai',runs:.94,spin:1.25,pace:.9
   DC:{n:'Arun Jaitley Stadium, Delhi',runs:1.1,spin:1,pace:.98},GT:{n:'Narendra Modi Stadium, Ahmedabad',runs:1.05,spin:1,pace:1.06},
   LSG:{n:'Ekana Cricket Stadium, Lucknow',runs:.95,spin:1.15,pace:1},PBKS:{n:'Maharaja Yadavindra Singh Stadium, Mullanpur',runs:1,spin:.95,pace:1.15}};
 const NEUTRAL={n:'Narendra Modi Stadium, Ahmedabad (neutral)',runs:1.05,spin:1,pace:1.05};
-const bowlOpt=p=>p.role==='PACE'||p.role==='SPIN'||p.role==='AR';
 /* a team's playing XI and Impact Player: the friend/host pick if valid, otherwise the suggested one */
 function autoImpact(t,xi){const bench=t.squad.map(s=>P[s.pid]).filter(p=>!xi.includes(p)).sort((a,b)=>b.r-a.r),osN=xi.filter(isOS).length;return (bench.find(p=>!isOS(p)||osN<4)||{}).id}
+/* who bowls if nobody has chosen: the best six real bowlers and all-rounders */
+const autoBowl=ps=>ps.filter(p=>p.role!=='BAT'&&p.role!=='WK'&&bowlOpt(p)).sort((a,b)=>bowlSk(b)-bowlSk(a)).slice(0,6).map(p=>p.id);
 function pickOf(t){
   const sq=t.squad.map(s=>P[s.pid]),sel=S.season&&S.season.sel&&S.season.sel[t.id];
-  let xi=null,imp;
-  if(sel&&Array.isArray(sel.xi)){/* captain read in matchPick */const ps=sel.xi.map(id=>P[id]).filter(p=>p&&sq.includes(p));if(ps.length===Math.min(11,sq.length)&&ps.filter(isOS).length<=4){xi=ps;imp=sel.imp}}
+  let xi=null,imp,bowl=null;
+  if(sel&&Array.isArray(sel.xi)){/* captain read in matchPick */const ps=sel.xi.map(id=>P[id]).filter(p=>p&&sq.includes(p));if(ps.length===Math.min(11,sq.length)&&ps.filter(isOS).length<=4){xi=ps;imp=sel.imp;if(Array.isArray(sel.bowl)&&sel.bowl.length)bowl=sel.bowl}}
   if(!xi){xi=analyse(t).xi.slice();imp=autoImpact(t,xi)}
   const ip=P[imp];imp=ip&&sq.includes(ip)&&!xi.includes(ip)&&(!isOS(ip)||xi.filter(isOS).length<4)?ip:null;
-  return {xi,imp};
+  return {xi,imp,bowl};
 }
-const mkSide=(t,ps,home)=>{const xi=ps.slice();for(const r of REPL){if(xi.length>=11)break;xi.push(r)}
-  return {t,home,xi,order:xi.slice().sort((a,b)=>(batSk(b)+(b.role==='BAT'||b.role==='WK'?10:0))-(batSk(a)+(a.role==='BAT'||a.role==='WK'?10:0))),bowlers:xi.slice().sort((a,b)=>bowlSk(b)-bowlSk(a)).slice(0,6)}};
+/* the attack for one innings: the chosen bowlers who are playing, topped up with real bowlers, then part-timers, so 20 overs can always be bowled */
+function attack(xi,ids){
+  const by=(a,b)=>bowlSk(b)-bowlSk(a);let bw=xi.filter(p=>(ids||autoBowl(xi)).includes(p.id)||p.id<0&&mainBowl(p));
+  const fill=f=>{for(const p of xi.filter(q=>!bw.includes(q)&&f(q)).sort(by)){if(bw.length>=5)break;bw.push(p)}};
+  fill(mainBowl);fill(bowlOpt);
+  if(bw.length<5)for(const p of xi.filter(q=>!bw.includes(q)).sort((a,b)=>(a.role==='WK')-(b.role==='WK')||a.r-b.r)){if(bw.length>=5)break;bw.push(p)}
+  return bw.sort(by);
+}
+const mkSide=(t,ps,home,ids)=>{const xi=ps.slice();for(const r of REPL){if(xi.length>=11)break;xi.push(r)}
+  return {t,home,xi,order:xi.slice().sort((a,b)=>(batSk(b)+(b.role==='BAT'||b.role==='WK'?10:0))-(batSk(a)+(a.role==='BAT'||a.role==='WK'?10:0))),bowlers:attack(xi,ids)}};
 /* Impact Player: who he replaces depends on whether the team needs runs or overs */
-function impactSwap(pk,forBowling){if(!pk.imp)return {ps:pk.xi,note:''};const imp=pk.imp,wantBowl=bowlOpt(imp);
-  if(forBowling!==wantBowl&&imp.role!=='AR')return {ps:pk.xi,note:''};
+function impactSwap(pk,forBowling){if(!pk.imp)return {ps:pk.xi,note:''};const imp=pk.imp;
+  if(forBowling?!mainBowl(imp):mainBowl(imp)&&imp.role!=='AR')return {ps:pk.xi,note:''};
   const cand=pk.xi.filter(p=>p.role!=='WK'||pk.xi.filter(q=>q.role==='WK').length>1);if(!cand.length)return {ps:pk.xi,note:''};
-  const out=forBowling?cand.filter(p=>!bowlOpt(p)).sort((a,b)=>batSk(a)-batSk(b))[0]||cand[0]:cand.filter(p=>p.role==='PACE'||p.role==='SPIN').sort((a,b)=>bowlSk(a)-bowlSk(b))[0]||cand[0];
+  const out=forBowling?cand.filter(p=>!mainBowl(p)&&!(pk.bowl||[]).includes(p.id)).sort((a,b)=>batSk(a)-batSk(b))[0]||cand.slice().sort((a,b)=>bowlSk(a)-bowlSk(b))[0]:cand.filter(p=>p.role==='PACE'||p.role==='SPIN').sort((a,b)=>bowlSk(a)-bowlSk(b))[0]||cand[0];
   return {ps:pk.xi.filter(p=>p!==out).concat(imp),note:`${imp.n} came in as Impact Player for ${out.n}`};
 }
 /* engine parameters, tuned by simulating thousands of matches against IPL 2026 season numbers */
@@ -1100,7 +1115,9 @@ function innings(R,A,B,target,V){
   /* innings luck: collapse days and flat-track days hit the whole batting side */
   const iw=Math.exp((R()-.5)*2*EP.dv),ir=Math.exp((R()-.5)*2*EP.rv);
   for(let ov=0;ov<20&&wk<10&&!(target&&tot>=target);ov++){
-    const av=bw.filter((x,i)=>i!==last&&x.o<4),fit=x=>x.p.role==='SPIN'?(ov>=6&&ov<15?6:-3):x.p.role==='PACE'?(ov<6||ov>=16?5:0):0;
+    /* only give the ball to someone who leaves a legal way to finish the innings (4 overs each, never two in a row) */
+    const N=19-ov,legal=c=>bw.reduce((a,x)=>a+Math.min(4-x.o-(x===c?1:0),x===c?Math.floor(N/2):Math.ceil(N/2)),0)>=N;
+    let av=bw.filter((x,i)=>i!==last&&x.o<4);{const lg=av.filter(legal);if(lg.length)av=lg}const fit=x=>x.p.role==='SPIN'?(ov>=6&&ov<15?6:-3):x.p.role==='PACE'?(ov<6||ov>=16?5:0):0;
     const b=av.sort((x,y)=>(wS(y.p)+fit(y)-y.o*4)-(wS(x.p)+fit(x)-x.o*4))[Math.floor(R()*Math.min(2,av.length))]||bw.find(x=>x.o<4)||bw[0];
     last=bw.indexOf(b);const ph=ov<6?EP.pp:ov<15?1:EP.dth,vw=b.p.role==='SPIN'?V.spin:b.p.role==='PACE'?V.pace:1;
     for(let k=0;k<6&&wk<10;k++){
@@ -1137,15 +1154,15 @@ function matchPick(t,st){
   if(!imp){const b2=bench.filter(p=>!xi.includes(p)&&(!isOS(p)||xi.filter(isOS).length<4));imp=b2[0]||null}
   const capId=xi.some(p=>p.id===cap)?cap:(xi.slice().sort((a,b)=>b.r-a.r)[0]||{}).id;
   const cp=p=>p&&p.id>=0?{...p,r:Math.max(40,Math.min(99,p.r+Math.round(st.form.get(p.id)||0)+(p.id===capId?2:0))),cap:p.id===capId}:p;
-  return {xi:xi.map(cp),imp:cp(imp),missing:out};
+  return {xi:xi.map(cp),imp:cp(imp),missing:out,bowl:pk.bowl};
 }
 function playMatch(R,ta,tb,stage,no,home,st){
   const V=home?VENUE[home.id]:NEUTRAL,pa=matchPick(ta,st),pb=matchPick(tb,st);
   const tossW=R()<.5?ta:tb,bf=R()<(V.runs>1.05?.38:.5)?tossW:(tossW===ta?tb:ta),cf=bf===ta?tb:ta,pBF=bf===ta?pa:pb,pCF=cf===ta?pa:pb;
-  const H=t=>!!home&&home.id===t.id,day={[ta.id]:0,[tb.id]:0},side=(t,ps)=>({...mkSide(t,ps,H(t)),day:day[t.id]});
-  const i1=innings(R,side(bf,pBF.xi),side(cf,pCF.xi),0,V);
+  const H=t=>!!home&&home.id===t.id,day={[ta.id]:0,[tb.id]:0},side=(t,ps,ids)=>({...mkSide(t,ps,H(t),ids),day:day[t.id]}),subIn=(pk,sw)=>pk.bowl&&pk.imp&&sw.ps.includes(pk.imp)?pk.bowl.concat(pk.imp.id):pk.bowl;
+  const i1=innings(R,side(bf,pBF.xi),side(cf,pCF.xi,pCF.bowl),0,V);
   const bfS=impactSwap(pBF,true),cfS=impactSwap(pCF,false);
-  const i2=innings(R,side(cf,cfS.ps),side(bf,bfS.ps),i1.tot+1,V);
+  const i2=innings(R,side(cf,cfS.ps),side(bf,bfS.ps,subIn(pBF,bfS)),i1.tot+1,V);
   let win,res;
   if(i2.tot>i1.tot){win=cf;res=`${win.id} won by ${10-i2.wk} wicket${10-i2.wk===1?'':'s'}`}
   else if(i1.tot>i2.tot){win=bf;res=`${win.id} won by ${i1.tot-i2.tot} run${i1.tot-i2.tot===1?'':'s'}`}
@@ -1232,36 +1249,40 @@ function openSeason(){
   screen='season';seaRender(false);seaPlay(true);
 }
 let XS=null;
-function xiCheck(t,xi,imp){
+const canField5=t=>{const c=t.squad.map(s=>P[s.pid]).filter(bowlOpt),o=c.filter(isOS).length;return c.length-o+Math.min(3,o)>=5};
+function xiCheck(t,xi,imp,bowl){
   const sq=t.squad.map(s=>P[s.pid]),ps=xi.map(id=>P[id]),need=Math.min(11,sq.length),msgs=[];
   if(ps.length!==need)msgs.push(`Pick ${need} players (${ps.length} picked)`);
   if(ps.filter(isOS).length>4)msgs.push('Max 4 overseas players in the XI');
   if(sq.some(p=>p.role==='WK')&&!ps.some(p=>p.role==='WK'))msgs.push('Pick a wicketkeeper');
-  const warn=ps.length&&ps.filter(bowlOpt).length<5?'Fewer than 5 bowling options: part-timers will bowl':'';
+  const nb=(bowl||autoBowl(ps)).filter(id=>xi.includes(id)&&bowlOpt(P[id])).length;
+  if(nb<5&&bowl&&canField5(t))msgs.push(ps.filter(bowlOpt).length<5?`Your XI has only ${ps.filter(bowlOpt).length} players who can bowl. You need 5`:`Choose at least 5 bowlers (${nb} chosen)`);
+  const warn=ps.length&&nb<5?'Your squad is short of bowlers, so someone else will have to fill in':'';
   const ip=P[imp];if(ip&&isOS(ip)&&ps.filter(isOS).length>=4)msgs.push('Impact Player cannot be overseas when the XI already has 4');
   return {ok:!msgs.length,msgs,warn};
 }
 function xiScreen(tid,remote){
   screen='xi';const t=tm(tid);
-  if(!XS||XS.tid!==tid){const pk=pickOf(t);const sel0=S.season.sel&&S.season.sel[tid];XS={tid,remote,xi:pk.xi.filter(p=>p.id>=0).map(p=>p.id),imp:pk.imp?pk.imp.id:null};XS.cap=sel0&&XS.xi.includes(sel0.cap)?sel0.cap:(pk.xi.slice().sort((a,b)=>b.r-a.r)[0]||{}).id}
-  const sq=t.squad.map(s=>P[s.pid]).sort((a,b)=>({WK:0,BAT:1,AR:2,PACE:3,SPIN:4}[a.role]-{WK:0,BAT:1,AR:2,PACE:3,SPIN:4}[b.role])||b.r-a.r),c=xiCheck(t,XS.xi,XS.imp);
+  if(!XS||XS.tid!==tid){const pk=pickOf(t);const sel0=S.season.sel&&S.season.sel[tid];XS={tid,remote,xi:pk.xi.filter(p=>p.id>=0).map(p=>p.id),imp:pk.imp?pk.imp.id:null,bowl:(pk.bowl||autoBowl(pk.xi)).slice()};XS.cap=sel0&&XS.xi.includes(sel0.cap)?sel0.cap:(pk.xi.slice().sort((a,b)=>b.r-a.r)[0]||{}).id}
+  const sq=t.squad.map(s=>P[s.pid]).sort((a,b)=>({WK:0,BAT:1,AR:2,PACE:3,SPIN:4}[a.role]-{WK:0,BAT:1,AR:2,PACE:3,SPIN:4}[b.role])||b.r-a.r),c=xiCheck(t,XS.xi,XS.imp,XS.bowl);
   const xiP=XS.xi.map(id=>P[id]);
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)} · Team selection</b>${sndBtn()}<button data-a="${remote?'xiback':'sback'}">Back</button></div>
   <div class="wrap stage" style="padding-top:6px"><p class="set">${badge(t)} ${esc(t.owner||t.name)}</p><h2 style="font-size:clamp(36px,8vw,56px)">Pick your playing XI</h2>
-  <p style="margin:4px 0 0">${xiP.length}/${Math.min(11,sq.length)} picked · ${xiP.filter(isOS).length}/4 overseas · ${xiP.filter(bowlOpt).length} bowling options${XS.imp?` · Impact Player: ${esc(P[XS.imp].n)}`:''}${XS.cap&&P[XS.cap]?` · Captain: ${esc(P[XS.cap].n)}`:''}</p>
+  <p style="margin:4px 0 0">${xiP.length}/${Math.min(11,sq.length)} picked · ${xiP.filter(isOS).length}/4 overseas · ${XS.bowl.length} bowling${XS.imp?` · Impact Player: ${esc(P[XS.imp].n)}`:''}${XS.cap&&P[XS.cap]?` · Captain: ${esc(P[XS.cap].n)}`:''}</p>
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="big" data-a="xiok" ${c.ok?'':'disabled'}>Confirm XI</button><button data-a="xisug" style="min-height:52px">Suggested XI</button></div>
   ${c.msgs.length?`<p class="call" style="margin-top:8px">${c.msgs.map(esc).join(' · ')}</p>`:c.warn?`<p class="call" style="margin-top:8px">${esc(c.warn)}</p>`:''}</div></div>
-  <section class="wrap sec"><p class="note" style="margin-top:0">Tap a player to put him in or take him out of the XI. Then choose an Impact Player from the bench (he comes in during each match, to bowl if your team bats first, or to bat if you chase) and a captain, who gets a small leadership boost. Injured players are replaced from the bench automatically during the season.</p>
-  <table class="stack xit"><thead><tr><th>Player</th><th>Role</th><th>Rating</th><th>XI</th><th>Impact / captain</th></tr></thead><tbody>${sq.map(p=>{const inXI=XS.xi.includes(p.id),isImp=XS.imp===p.id;
+  <section class="wrap sec"><p class="note" style="margin-top:0">Tap a player to put him in or take him out of the XI. Then choose an Impact Player from the bench (he comes in during each match, to bowl if your team bats first, or to bat if you chase) and a captain, who gets a small leadership boost. Under Bowling, choose who bowls: at least 5, and nobody bowls more than 4 overs. An Impact Player who is a bowler bowls too. Injured players are replaced from the bench automatically during the season.</p>
+  <table class="stack xit"><thead><tr><th>Player</th><th>Role</th><th>Rating</th><th>XI</th><th>Impact / captain</th><th>Bowling</th></tr></thead><tbody>${sq.map(p=>{const inXI=XS.xi.includes(p.id),isImp=XS.imp===p.id;
    return `<tr><td><b>${esc(p.n)}</b>${isOS(p)?' <span class="mut">· OS</span>':''}${ST26[p.n]?`<div class="note">${esc(stat26(p).replace('IPL 2026: ',''))}</div>`:''}</td><td>${ROLE[p.role]}</td><td>${p.r}</td>
    <td><button data-a="xit" data-p="${p.id}" style="min-width:90px;${inXI?`background:${t.bg};color:${t.fg};border-color:${t.bg}`:''}">${inXI?'In XI':'Bench'}</button></td>
-   <td>${inXI?`<button data-a="xicap" data-p="${p.id}" style="${XS.cap===p.id?'border:2px solid var(--acc);font-weight:700':''}">${XS.cap===p.id?'Captain ✓':'Make captain'}</button>`:isOS(p)&&xiP.filter(isOS).length>=4?'<span class="note">Overseas limit</span>':`<button data-a="xiimp" data-p="${p.id}" style="${isImp?'border:2px solid var(--acc);font-weight:700':''}">${isImp?'Impact ✓':'Make Impact'}</button>`}</td></tr>`}).join('')}</tbody></table></section>`);
+   <td>${inXI?`<button data-a="xicap" data-p="${p.id}" style="${XS.cap===p.id?'border:2px solid var(--acc);font-weight:700':''}">${XS.cap===p.id?'Captain ✓':'Make captain'}</button>`:isOS(p)&&xiP.filter(isOS).length>=4?'<span class="note">Overseas limit</span>':`<button data-a="xiimp" data-p="${p.id}" style="${isImp?'border:2px solid var(--acc);font-weight:700':''}">${isImp?'Impact ✓':'Make Impact'}</button>`}</td>
+   <td>${!bowlOpt(p)?(inXI?'<span class="note">Does not bowl</span>':''):inXI?`<button data-a="xibowl" data-p="${p.id}" aria-pressed="${XS.bowl.includes(p.id)}" style="${XS.bowl.includes(p.id)?'border:2px solid var(--acc);font-weight:700':''}">${XS.bowl.includes(p.id)?'Bowling ✓':'Not bowling'}${mainBowl(p)?'':' (part-timer)'}</button>`:isImp&&mainBowl(p)?'<span class="note">Bowls when he comes in</span>':''}</td></tr>`}).join('')}</tbody></table></section>`);
 }
-function xiFix(){const t=tm(XS.tid),ps=XS.xi.map(id=>P[id]),ip=P[XS.imp];if(!XS.xi.includes(XS.cap))XS.cap=(ps.slice().sort((a,b)=>b.r-a.r)[0]||{}).id;if(ip&&(XS.xi.includes(XS.imp)||isOS(ip)&&ps.filter(isOS).length>=4))XS.imp=null}
-function xiToggle(pid){const t=tm(XS.tid),need=Math.min(11,t.squad.length);if(XS.xi.includes(pid))XS.xi=XS.xi.filter(x=>x!==pid);else{if(XS.xi.length>=need)return toast(`Your XI already has ${need}. Take someone out first.`);XS.xi.push(pid);if(XS.imp===pid)XS.imp=null}xiFix();xiScreen(XS.tid,XS.remote)}
+function xiFix(){const t=tm(XS.tid),ps=XS.xi.map(id=>P[id]),ip=P[XS.imp];XS.bowl=XS.bowl.filter(id=>XS.xi.includes(id));if(!XS.xi.includes(XS.cap))XS.cap=(ps.slice().sort((a,b)=>b.r-a.r)[0]||{}).id;if(ip&&(XS.xi.includes(XS.imp)||isOS(ip)&&ps.filter(isOS).length>=4))XS.imp=null}
+function xiToggle(pid){const t=tm(XS.tid),need=Math.min(11,t.squad.length);if(XS.xi.includes(pid))XS.xi=XS.xi.filter(x=>x!==pid);else{if(XS.xi.length>=need)return toast(`Your XI already has ${need}. Take someone out first.`);XS.xi.push(pid);if(mainBowl(P[pid]))XS.bowl.push(pid);if(XS.imp===pid)XS.imp=null}xiFix();xiScreen(XS.tid,XS.remote)}
 function xiConfirm(){
-  const t=tm(XS.tid),c=xiCheck(t,XS.xi,XS.imp);if(!c.ok)return toast(c.msgs[0]);
-  const pick={xi:XS.xi.slice(),imp:XS.imp,cap:XS.xi.includes(XS.cap)?XS.cap:null};
+  const t=tm(XS.tid),c=xiCheck(t,XS.xi,XS.imp,XS.bowl);if(!c.ok)return toast(c.msgs[0]);
+  const pick={xi:XS.xi.slice(),imp:XS.imp,cap:XS.xi.includes(XS.cap)?XS.cap:null,bowl:XS.bowl.slice()};
   if(XS.remote){CN&&CN.presence({xi:pick}).catch(()=>{});toast('XI sent to the host');XS=null;return results(true)}
   S.season.sel[t.id]=pick;XS=null;const host=!S.fromHist&&S.code&&loadRooms()[S.code];if(host){save();pub()}
   const next=S.teams.find(x=>x.human&&!x.remote&&!S.season.sel[x.id]);if(next)return xiScreen(next.id,false);
@@ -1464,8 +1485,8 @@ function hostPeers(ch){
       proposeTrade({id:String(pr.trp.id).slice(0,60),from:tid,to:TM[pr.trp.to]?pr.trp.to:'',give:ar(pr.trp.give),get:ar(pr.trp.get),cash:Math.max(-20000,Math.min(20000,Math.round(+pr.trp.cash||0)))});changed=true;if(screen==='results')results(true)}
     if(tradeOpen()&&pr.tra&&pr.tra.id&&(pr.tra.id+pr.tra.ok)!==st.tra){st.tra=pr.tra.id+pr.tra.ok;const tr=(S.trades||[]).find(x=>x.id===pr.tra.id&&x.to===tid);if(tr){answerTrade(tr.id,!!pr.tra.ok);changed=true;if(screen==='results')results(true)}}
     if(tradeOpen()&&pr.trc&&pr.trc!==st.trc){st.trc=pr.trc;const n=(S.trades||[]).length;S.trades=(S.trades||[]).filter(x=>!(x.id===pr.trc&&x.from===tid));if(S.trades.length!==n){changed=true;if(screen==='results')results(true)}}
-    if(S.phase==='done'&&S.season&&!S.season.started&&pr.xi&&Array.isArray(pr.xi.xi)){const pk={xi:pr.xi.xi.map(Number).filter(id=>t.squad.some(q=>q.pid===id)),imp:Number.isInteger(pr.xi.imp)&&t.squad.some(q=>q.pid===pr.xi.imp)?pr.xi.imp:null,cap:Number.isInteger(pr.xi.cap)?pr.xi.cap:null};
-      if(JSON.stringify(pk)!==JSON.stringify(S.season.sel[tid])&&xiCheck(t,pk.xi,pk.imp).ok){S.season.sel[tid]=pk;changed=true;if(screen==='xilobby')xiLobby()}}
+    if(S.phase==='done'&&S.season&&!S.season.started&&pr.xi&&Array.isArray(pr.xi.xi)){const pk={xi:pr.xi.xi.map(Number).filter(id=>t.squad.some(q=>q.pid===id)),imp:Number.isInteger(pr.xi.imp)&&t.squad.some(q=>q.pid===pr.xi.imp)?pr.xi.imp:null,cap:Number.isInteger(pr.xi.cap)?pr.xi.cap:null};if(Array.isArray(pr.xi.bowl))pk.bowl=[...new Set(pr.xi.bowl.map(Number))].filter(id=>pk.xi.includes(id)&&P[id]&&bowlOpt(P[id]));
+      if(JSON.stringify(pk)!==JSON.stringify(S.season.sel[tid])&&xiCheck(t,pk.xi,pk.imp,pk.bowl).ok){S.season.sel[tid]=pk;changed=true;if(screen==='xilobby')xiLobby()}}
     if(S.phase==='pre'&&S.start==='draft'&&S.draft&&pr.dp&&pr.dp.i===S.draft.i&&S.draft.order[S.draft.i]===tid){const pid=+pr.dp.pid;if(P[pid]&&!owned().has(pid)){draftPick(t,pid);continue}}
     if(pr.au!==undefined&&!!t.auto!==!!pr.au&&S.phase!=='done'){t.auto=!!pr.au;changed=true;if(screen==='auction'){renderBids();if(t.auto&&L&&!L.done)setTimeout(loop,0)}}
     if(L&&!L.done&&screen==='auction'&&!paused){
@@ -1798,8 +1819,9 @@ document.addEventListener('click',e=>{
   if(a==='trcan'){const id=b.dataset.id;if(CN&&!isHostDev()){CN.presence({trc:id}).catch(()=>{});b.disabled=true;return}S.trades=(S.trades||[]).filter(x=>x.id!==id);save();pub();return results(true)}
   if(a==='xit')return xiToggle(+b.dataset.p);
   if(a==='xiimp'){XS.imp=XS.imp===+b.dataset.p?null:+b.dataset.p;return xiScreen(XS.tid,XS.remote)}
-  if(a==='xisug'){const t=tm(XS.tid),xi=analyse(t).xi;XS.xi=xi.map(p=>p.id);XS.imp=autoImpact(t,xi)||null;XS.cap=(xi.slice().sort((x,y)=>y.r-x.r)[0]||{}).id;return xiScreen(XS.tid,XS.remote)}
+  if(a==='xisug'){const t=tm(XS.tid),xi=analyse(t).xi;XS.xi=xi.map(p=>p.id);XS.imp=autoImpact(t,xi)||null;XS.bowl=autoBowl(xi);XS.cap=(xi.slice().sort((x,y)=>y.r-x.r)[0]||{}).id;return xiScreen(XS.tid,XS.remote)}
   if(a==='xiok')return xiConfirm();
+  if(a==='xibowl'){const id=+b.dataset.p;XS.bowl=XS.bowl.includes(id)?XS.bowl.filter(x=>x!==id):XS.bowl.concat(id);return xiScreen(XS.tid,XS.remote)}
   if(a==='xicap'){XS.cap=+b.dataset.p;return xiScreen(XS.tid,XS.remote)}
   if(a==='xistart')return beginSeason();
   if(a==='xiback'){XS=null;return results(true)}

@@ -46,3 +46,7 @@ Made by **Pavaneesh Reddy**. Suggestions, bugs or ideas for updates:
 
 - Instagram: [@this_engineer_explores](https://www.instagram.com/this_engineer_explores/)
 - Email: [Pavaneesh99@gmail.com](mailto:Pavaneesh99@gmail.com)
+
+## Choosing your bowlers
+
+On the Playing XI screen, tap **Bowling** under a player to decide who bowls (at least 5, 4 overs each). Specialist batters and keepers never bowl, and batting all-rounders are marked as part-timers.
