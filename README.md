@@ -78,3 +78,5 @@ During the season, **My players** shows runs, average, strike rate, wickets, eco
 **Playoff venues:** last year's champions host Qualifier 2 and the final; last year's runners-up host Qualifier 1 and the Eliminator. For 2027 that is Bengaluru and Ahmedabad. This is the game's rule, not an official schedule.
 
 **Auto play:** a bar at the bottom shows progress, with **Take back control** always in reach and a choice of speed: Slow, Fast or Finish now.
+
+**Reloads:** your place in the season is saved on your device after every match, so a reload carries on from there.

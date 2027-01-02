@@ -763,7 +763,7 @@ function routeIn(){
   if(S.phase==='pre')return S.start==='ret'?retention():draftScreen();
   if(S.phase==='ready')return ready();
   if(S.phase==='auction'){screen='auction';return startLot()}
-  results();
+  results();backToSeason();
 }
 
 /* ---------- Retention (IPL rules) ---------- */
@@ -1609,8 +1609,17 @@ function startSeason(){
 }
 function beginSeason(){PROG={};S.trades=[];S.season.started=true;const host=!S.fromHist&&S.code&&loadRooms()[S.code];if(host){save();pub()}saveHistSeason();openSeason()}
 function saveHistSeason(){try{const h=loadHist(),e=h.find(x=>x.code===hCode());if(e&&S.season){e.season=S.season;localStorage.setItem(HKEY,JSON.stringify(h))}}catch(e){}}
+/* your place in the season is saved on this device after every match, so a reload carries on from there */
+const PKEY='ipl27place';
+function placeAll(){try{return JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){return {}}}
+function place(){const x=S&&S.season&&placeAll()[hCode()];return x&&x.s===S.season.seed?x:null}
+function savePlace(on){if(!S||!S.season||!SEA)return;try{const a=placeAll(),c=hCode();a[c]={s:S.season.seed,i:seaIdx,on,tab:seaTab,sp:seaSpeed,t:Date.now()};
+  Object.keys(a).sort((x,y)=>a[y].t-a[x].t).slice(30).forEach(k=>delete a[k]);localStorage.setItem(PKEY,JSON.stringify(a))}catch(e){}}
+/* after a reload: straight back to the season screen, paused */
+function backToSeason(){const x=place();if(!x||!x.on||!S.season.started)return false;seaTab=x.tab||'table';seaSpeed=x.sp||1;openSeason();seaPlay(false);seaRender(true);
+  if(seaIdx&&seaIdx<SEA.M.length)toast(`Welcome back: ${seaIdx} of ${SEA.M.length} matches played. Press Play to carry on.`);return true}
 function openSeason(){
-  if(!SEA||SEA.key!==seaKey()||SEA.code!==S.code){SEA=buildSeason(S.season.seed);SEA.key=seaKey();SEA.code=S.code;seaIdx=0}
+  if(!SEA||SEA.key!==seaKey()||SEA.code!==S.code){SEA=buildSeason(S.season.seed);SEA.key=seaKey();SEA.code=S.code;const x=place();seaIdx=x&&Number.isInteger(x.i)?Math.max(0,Math.min(x.i,SEA.M.length)):0;if(S.fromHist&&seaIdx>=SEA.M.length)seaIdx=0}
   seaTeam=null;seaPl=null;screen='season';seaRender(false);seaPlay(true);
 }
 let XS=null,PROG={};
@@ -1734,6 +1743,7 @@ function nextCTA(cl){
   return `<p style="margin:6px 0 10px">${m==='mini'?`Next is the ${y+1} mini auction: keep your best players, release the rest and fill the gaps.`:`Next is the ${y+1} mega auction: keep up to 6 players and rebuild.`} Ratings change and new young players arrive.</p><button class="big" data-a="nexty">Go to the ${y+1} ${m} auction</button>`;
 }
 function seaRender(keep){
+  savePlace(true);
   const done=seaIdx>=SEA.M.length,shown=SEA.M.slice(0,seaIdx),last=shown[shown.length-1],tab=tableOf(shown),st=statsOf(shown);
   const orange=st.slice().sort((a,b)=>b.r-a.r).slice(0,10),purple=st.slice().sort((a,b)=>b.w-a.w||a.rc-b.rc).slice(0,10);
   const nm=SEA.M[seaIdx],cl=!!(CN&&!isHostDev()),mine=(cl&&myTeam()&&tm(myTeam()))||S.teams.find(t=>t.human&&!t.remote)||S.teams.find(t=>t.human)||null,ch=SEA.champ,y=YR();
@@ -2266,7 +2276,7 @@ function cResults(keep){
   S.teams.forEach(t=>t.squad.forEach(q=>S.log.push({pid:q.pid,team:t.id,price:q.price})));
   if(s.season)S.season=JSON.parse(JSON.stringify(s.season));
   S.trades=s.trades||[];S.tradesDone=s.tdone||[];S.tradeNews=s.tnews||[];
-  results(keep);screen='results';
+  results(keep);screen='results';if(!keep)backToSeason();
 }
 let rmReady=false,bootA=null;
 function resumeActive(a){
@@ -2392,7 +2402,7 @@ document.addEventListener('click',e=>{
   if(a==='seapl'){const id=+b.dataset.p;seaPl=seaPl===id?null:id;return seaRender(true)}
   if(a==='smatch'){seaOpen=+b.dataset.n;return seaRender(true)}
   if(a==='scclose'){seaOpen=null;return seaRender(true)}
-  if(a==='sback'){seaPlay(false);XS=null;return results(true)}
+  if(a==='sback'){seaPlay(false);if(screen==='season')savePlace(false);XS=null;return results(true)}
   if(a==='cshare')return doShareCard();
   if(a==='cdl')return dlCard();
   if(a==='cclose'){$('#cardm')?.remove();return}
