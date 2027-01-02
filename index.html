@@ -1387,41 +1387,43 @@ const soleWK=(xi,p)=>p.role==='WK'&&xi.filter(q=>q.role==='WK').length<2;
 function impDone(pk,p,out,balls,why){p.ip=true;pk.cur=pk.cur.filter(x=>x!==out).concat(p);pk.used={p,out,note:`${p.n} for ${out.n} ${balls?`after ${oversOf(balls)} overs`:'at the innings break'}: ${why}`};if(pk.bowl&&mainBowl(p))pk.bowl=pk.bowl.concat(p.id)}
 /* the bowling side brings on a bowler */
 function impBowl(pk,B,g){
-  if(!pk||pk.used)return;const w=p=>bowlSk(p)*(p.role==='SPIN'?V01(g.V.spin):p.role==='PACE'?V01(g.V.pace):1),o=pk.subs.filter(mainBowl).sort((a,b)=>w(b)-w(a))[0];if(!o)return;
+  if(!pk||pk.used)return;const w=p=>bowlSk(p)*(p.role==='SPIN'?V01(g.V.spin):p.role==='PACE'?V01(g.V.pace):1),L=pk.subs.filter(mainBowl),o=pk.pri?L[0]:L.sort((a,b)=>w(b)-w(a))[0];if(!o)return;
   const par=IMPAR*g.V.runs,rr=g.balls?g.tot*6/g.balls:0;let why='',out=null;
   if(!g.target){/* first innings: only when the bowling is being hit, and for the bowler taking the punishment */
+    if(pk.pri&&!mainBowl(pk.subs[0]))return;/* first choice is a batter: wait for the chase */
     if(g.ov<6||g.ov>15||rr<par+1.3||g.wk>3)return;
-    const x=g.bw.filter(x=>x.o&&!x.gone&&x.r/x.o>rr-.5&&x.p.id>=0&&batSk(x.p)<batSk(o)+18).sort((a,b)=>!!a.p.cap-!!b.p.cap||b.r/b.o-a.r/a.o)[0];if(!x||w(o)<w(x.p)-8)return;
+    const x=g.bw.filter(x=>x.o&&!x.gone&&x.r/x.o>rr-.5&&x.p.id>=0&&batSk(x.p)<batSk(o)+18).sort((a,b)=>!!a.p.cap-!!b.p.cap||b.r/b.o-a.r/a.o)[0];if(!x||!pk.pri&&w(o)<w(x.p)-8)return;
     out=x.p;x.gone=true;why=`the other team was racing at ${rr.toFixed(1)} an over`;
   }else{/* second innings: straight away when the total is gettable, later if a big total starts to slip */
     const T=g.target-1,big=T>par*20+18;
     if(!g.balls){if(big)return;why=T<par*20-12?`a low total of ${T} to defend`:o.role==='SPIN'&&g.V.spin>=1.1?'a pitch that helps spin':o.role==='PACE'&&g.V.pace>=1.1?'a pitch that helps pace':`extra bowling to defend ${T}`}
     else{const need=(g.target-g.tot)*6/Math.max(1,120-g.balls);if(!big||g.ov<4||g.ov>16||g.wk>4||need>par+2.2)return;why=`the chase was on track at ${g.tot}/${g.wk}`}
     const ids=g.bw.map(x=>x.p),f=pk.cur.filter(p=>!ids.includes(p)&&!soleWK(pk.cur,p)).sort((a,b)=>!!a.cap-!!b.cap||batSk(a)-batSk(b))[0];
-    if(f)out=f;else{const x=g.bw.filter(x=>!x.gone&&!x.o).sort((a,b)=>w(a.p)-w(b.p))[0];if(!x||w(x.p)>=w(o))return;out=x.p;x.gone=true}
+    if(f)out=f;else{const x=g.bw.filter(x=>!x.gone&&!x.o).sort((a,b)=>w(a.p)-w(b.p))[0];if(!x||!pk.pri&&w(x.p)>=w(o))return;out=x.p;x.gone=true}
   }
   impDone(pk,o,out,g.balls,why);B.xi=B.xi.filter(p=>p!==out).concat(o);g.bw.push({p:o,o:0,r:0,w:0,ec:ecoOf(o),wk:wktOf(o)});
 }
 const V01=v=>1+(v-1)*.35;
 /* the batting side brings on a batter: called when a wicket falls (he walks in next) or before a chase starts */
 function impBatIn(pk,g){
-  if(!pk||pk.used)return;const par=IMPAR*g.V.runs,late=g.ov>=13,v=p=>batSk(p)+(late?(aggOf(p)-1)*45:0),L=pk.subs.filter(impBat).sort((a,b)=>v(b)-v(a)),o=L[0];if(!o||g.wk>=9||g.balls>=114)return;
+  if(!pk||pk.used)return;const par=IMPAR*g.V.runs,late=g.ov>=13,v=p=>batSk(p)+(late?(aggOf(p)-1)*45:0),L=pk.subs.filter(impBat),o=pk.pri?L[0]:L.sort((a,b)=>v(b)-v(a))[0];if(!o||g.wk>=9||g.balls>=114)return;
   const rest=g.bat.slice(g.next),sc=`${g.tot}/${g.wk}`;let why='',out=null;
   if(!g.target){const rr=g.balls?g.tot*6/g.balls:0;
-    if(!g.balls)return;
+    if(!g.balls||pk.pri&&!impBat(pk.subs[0]))return;/* first choice is a bowler: save him for the second innings */
     if(rr<par+.3&&(g.wk>=3&&g.ov<7||g.wk>=4&&g.ov<12||g.wk>=5&&g.ov<16))why=`to rebuild from ${sc}`;
     else if(g.ov>=11&&g.ov<18&&rr<par-1)why=`to lift a slow innings at ${sc}`;
     else if(g.ov>=14&&!pk.subs.some(mainBowl))why=`for a strong finish from ${sc}`;
     else return;
-    if(!rest.some(x=>v(x.p)<v(o)-4))return;
+    if(!pk.pri&&!rest.some(x=>v(x.p)<v(o)-4))return;
     const atk=attack(pk.cur,pk.bowl);out=g.bat.filter(x=>x.out&&x.p.id>=0&&!atk.includes(x.p)&&!soleWK(pk.cur,x.p)).map(x=>x.p).sort((a,b)=>!!a.cap-!!b.cap||bowlSk(a)-bowlSk(b))[0];if(!out)return;
   }else{const need=(g.target-g.tot)*6/Math.max(1,120-g.balls);
     if(!g.balls){if(g.target-1<par*20+18)return;why=`a big chase of ${g.target}`}
     else if(need<6.5&&g.wk<6||need<par-1&&g.wk<4)return;
     else if(g.wk>=2&&g.ov<6||g.wk>=4)why=`to steady the chase at ${sc}`;
     else if(need>par+1.5)why=`${need.toFixed(1)} an over needed`;
+    else if(pk.pri&&g.wk>=2&&g.ov>=8)why=`to keep the chase moving at ${sc}`;
     else return;
-    const x=rest.slice().sort((a,b)=>batSk(a.p)-batSk(b.p))[0];if(!x||v(x.p)>=v(o)-4)return;out=x.p;
+    const x=rest.slice().sort((a,b)=>batSk(a.p)-batSk(b.p))[0];if(!x||!pk.pri&&v(x.p)>=v(o)-4)return;out=x.p;
   }
   impDone(pk,o,out,g.balls,why);const e={p:o,r:0,b:0,f:0,s:0,out:'',ag:aggOf(o)};
   if(g.target){const i=g.bat.findIndex(x=>x.p===out),[y]=g.bat.splice(i,1);g.bat.push(y)}/* he has bowled already, so he drops out of the order */
@@ -1478,12 +1480,14 @@ const INJ=['hamstring strain','side strain','finger injury','ankle sprain','back
 function matchPick(t,st){
   const pk=pickOf(t),sq=t.squad.map(s=>P[s.pid]),inj=id=>(st.inj.get(id)||0)>0,cap=(selOf(t.id)||{}).cap;
   let ord=pk.order,xi=pk.xi.filter(p=>!inj(p.id));const out=pk.xi.filter(p=>inj(p.id));
+  /* ranked Impact options only play as Impact: they cover an injury only if nobody else is fit */
+  const pri=!!((selOf(t.id)||{}).pr&&pk.imp.length),res=p=>pri&&pk.imp.includes(p);
   const bench=sq.filter(p=>!xi.includes(p)&&!inj(p.id)).sort((a,b)=>b.r-a.r);
-  out.forEach(o=>{const okOS=p=>!isOS(p)||xi.filter(isOS).length<4,r=bench.find(p=>p.role===o.role&&okOS(p)&&!xi.includes(p))||bench.find(p=>okOS(p)&&!xi.includes(p));if(r){xi.push(r);if(ord&&r.role===o.role)ord=ord.map(id=>id===o.id?r.id:id)}});
+  out.forEach(o=>{const okOS=p=>!isOS(p)||xi.filter(isOS).length<4,r=bench.find(p=>p.role===o.role&&okOS(p)&&!xi.includes(p)&&!res(p))||bench.find(p=>okOS(p)&&!xi.includes(p)&&!res(p))||bench.find(p=>okOS(p)&&!xi.includes(p));if(r){xi.push(r);if(ord&&r.role===o.role)ord=ord.map(id=>id===o.id?r.id:id)}});
   let subs=pk.imp.filter(p=>!inj(p.id)&&!xi.includes(p)&&(!isOS(p)||xi.filter(isOS).length<4));if(!subs.length)subs=autoImpact(t,xi,inj).map(id=>P[id]);
   const capId=xi.some(p=>p.id===cap)?cap:capPick(xi,t);
   const cp=p=>p&&p.id>=0?{...p,r:Math.max(40,Math.min(99,p.r+Math.round(st.form.get(p.id)||0)+(p.id===capId?capBoost(p):0))),cap:p.id===capId}:p;
-  const X=xi.map(cp);return {xi:X,cur:X.slice(),subs:subs.map(cp),used:null,missing:out,bowl:pk.bowl,order:ord};
+  const X=xi.map(cp);return {xi:X,cur:X.slice(),subs:subs.map(cp),pri,used:null,missing:out,bowl:pk.bowl,order:ord};
 }
 function playMatch(R,ta,tb,stage,no,home,st,at){
   if(st.upTo)st.upTo(no);
@@ -1665,7 +1669,7 @@ function xiScreen(tid,remote,mid){
   const row=(p,inXI)=>{const z=stt[p.id];return `<div class="xr ${inXI?'in':''}"><button class="xb" data-a="xit" data-p="${p.id}" aria-label="${inXI?'Take out':'Put in'} ${esc(p.n)}" style="${inXI?`background:${t.bg};color:${t.fg};border-color:${t.bg}`:''}">${inXI?'✓':'+'}</button>
    <div><b>${esc(p.n)}</b>${XS.cap===p.id?' <b>(c)</b>':''}<span class="note"> ${ROLE[p.role]} · ${p.r}${isOS(p)?' · OS':''}</span>${z&&(z.inj||Math.abs(z.f)>=3)?`<span class="note" style="display:block;color:${z.inj||z.f<0?'var(--acc)':'#1a8f3c'};font-weight:600">${z.inj?`Injured for ${z.inj} match${z.inj>1?'es':''}`:z.f>0?'In hot form':'Out of form'}</span>`:''}
    ${plog?(l=>`<span class="note" style="display:block">${l&&l.m?[l.i?`${l.r} runs, SR ${(l.r/Math.max(1,l.b)*100).toFixed(0)}`:'',l.o?`${l.w} wicket${l.w===1?'':'s'}, econ ${(l.rc/l.o).toFixed(1)}`:''].filter(Boolean).join(' · ')+` in ${l.m} match${l.m===1?'':'es'}`:'Has not played yet'}</span>`)(plog.get(p.id)):''}
-   <div class="tgs">${inXI?tg('xicap',p.id,XS.cap===p.id,'Captain')+(bowlOpt(p)?tg('xibowl',p.id,XS.bowl.includes(p.id),mainBowl(p)?'Bowls':'Bowls (part-time)'):''):isOS(p)&&osFull?'<span class="note">Overseas limit reached</span>':tg('xiimp',p.id,XS.imp.includes(p.id),'Impact option')}</div></div></div>`};
+   <div class="tgs">${inXI?tg('xicap',p.id,XS.cap===p.id,'Captain')+(bowlOpt(p)?tg('xibowl',p.id,XS.bowl.includes(p.id),mainBowl(p)?'Bowls':'Bowls (part-time)'):''):isOS(p)&&osFull?'<span class="note">Overseas limit reached</span>':tg('xiimp',p.id,XS.imp.includes(p.id),XS.imp.includes(p.id)?'Impact '+(XS.imp.indexOf(p.id)+1):'Impact only')}</div></div></div>`};
   const capP=P[XS.cap];
   app(`<div class="turf"><div class="wrap bar"><b>${esc(S.name)}</b>${sndBtn()}<button data-a="${XS.mid?'xiback2':remote?'xiback':'sback'}">Back</button></div>
   <div class="wrap stage" style="padding-top:6px">${XS.mid?'':steps(2)}<h2 style="font-size:clamp(36px,8vw,56px);margin-top:8px">${XS.mid?'Change your team':'Pick your playing XI'}</h2>
@@ -1674,16 +1678,19 @@ function xiScreen(tid,remote,mid){
    <button class="big" data-a="xiok" ${c.ok?'':'disabled'}>Confirm</button></div>${c.msgs.length||c.warn?`<div class="wrap"><p class="call" style="color:var(--acc);margin:0 0 6px">${(c.msgs.length?c.msgs:[c.warn]).map(esc).join(' · ')}</p></div>`:''}</div>
   <section class="wrap sec" style="padding-top:12px"><div class="seg" style="margin-bottom:12px"><button data-a="xitab" data-v="xi" class="${XS.tab==='ord'?'':'on'}">Players<small>XI, captain, bowlers, Impact</small></button><button data-a="xitab" data-v="ord" class="${XS.tab==='ord'?'on':''}">Batting order<small>Who bats where</small></button></div>
   ${XS.tab==='ord'?xiOrderHTML(t):`<div class="two"><button data-a="xisug">Use suggested XI</button><button data-a="xiclr">Clear, pick myself</button></div>
-   <p class="note">Captain: <b>${capP?esc(capP.n):'not picked'}</b> . Leaders with real captaincy experience play better as captain. Nobody bowls more than 4 overs.</p>
-   <p class="note">Impact options: <b>${XS.imp.length?XS.imp.map(id=>esc(P[id].n)).join(', '):'none picked'}</b> (${XS.imp.length}/5). One of them comes on when the match needs him: a batter after early wickets or in a tough chase, a bowler when runs are leaking or there is a total to defend. Pick both kinds.</p>
-   <h2 style="font-size:28px">Playing XI</h2>${inn.map(p=>row(p,true)).join('')||'<p class="mut">Tap + next to a player below.</p>'}
-   <h2 style="font-size:28px;margin-top:20px">Bench and Impact options</h2>${out.map(p=>row(p,false)).join('')||'<p class="mut">Everyone is in the XI.</p>'}`}</section>`,keepY);
+   <p class="note">Captain: <b>${capP?esc(capP.n):'not picked'}</b>. Leaders with real captaincy experience play better as captain. Nobody bowls more than 4 overs.</p>
+   <h2 style="font-size:28px;margin-top:16px">Impact Player priority</h2>
+   <p class="note" style="margin:0 0 6px">${XS.imp.length?'Number 1 is your first choice. One comes on per match, in this order, when the match needs his skill. They only play as Impact, never in the XI, unless injuries leave you nobody else.':'None picked. Tap <b>Impact only</b> on a bench player below. You can rank up to 5.'}</p>
+   ${XS.imp.map((id,i)=>{const p=P[id];return `<div class="tc" style="display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:6px"><b style="font-size:20px;width:22px;flex:none;text-align:center">${i+1}</b><div style="flex:1;min-width:0"><b>${esc(p.n)}</b><div class="note">${ROLE[p.role]} · ${p.r} · ${impBat(p)&&mainBowl(p)?'bats or bowls':mainBowl(p)?'comes on to bowl':'comes on to bat'}</div></div>
+   ${[['impup',-1,'↑','up',i>0],['impdn',1,'↓','down',i<XS.imp.length-1]].map(([k,d,l,w,ok])=>`<button data-a="${k}" data-p="${id}" aria-label="Move ${esc(p.n)} ${w}" ${ok?'':'disabled'} style="min-width:44px;min-height:44px;flex:none">${l}</button>`).join('')}<button data-a="xiimp" data-p="${id}" aria-label="Remove ${esc(p.n)}" style="min-width:44px;min-height:44px;flex:none">✕</button></div>`}).join('')}
+   <h2 style="font-size:28px;margin-top:20px">Playing XI</h2>${inn.map(p=>row(p,true)).join('')||'<p class="mut">Tap + next to a player below.</p>'}
+   <h2 style="font-size:28px;margin-top:20px">Bench</h2>${out.map(p=>row(p,false)).join('')||'<p class="mut">Everyone is in the XI.</p>'}`}</section>`,keepY);
 }
 function xiFix(){const t=tm(XS.tid),ps=XS.xi.map(id=>P[id]);XS.bowl=XS.bowl.filter(id=>XS.xi.includes(id));if(!XS.xi.includes(XS.cap))XS.cap=capPick(ps,t)||null;XS.imp=XS.imp.filter(id=>!XS.xi.includes(id)&&!(isOS(P[id])&&ps.filter(isOS).length>=4))}
 function xiToggle(pid){const t=tm(XS.tid),need=xiNeed(t);if(XS.xi.includes(pid))XS.xi=XS.xi.filter(x=>x!==pid);else{if(XS.xi.length>=need)return toast(`Your XI already has ${need}. Take someone out first.`);XS.xi.push(pid);if(mainBowl(P[pid]))XS.bowl.push(pid);}xiFix();xiScreen(XS.tid,XS.remote)}
 function xiConfirm(){
   const t=tm(XS.tid),c=xiCheck(t,XS.xi,XS.imp,XS.bowl);if(!c.ok)return toast(c.msgs[0]);
-  const pick={xi:XS.xi.slice(),imp:XS.imp.slice(),cap:XS.xi.includes(XS.cap)?XS.cap:null,bowl:XS.bowl.slice()};if(XS.order)pick.order=xiOrder().map(p=>p.id);
+  const pick={xi:XS.xi.slice(),imp:XS.imp.slice(),cap:XS.xi.includes(XS.cap)?XS.cap:null,bowl:XS.bowl.slice(),pr:1};if(XS.order)pick.order=xiOrder().map(p=>p.id);
   if(XS.mid){const tid=t.id,at=seaIdx;XS=null;
     if(CN&&!isHostDev()){CN.presence({xc:{n:Date.now(),at,pick}}).catch(()=>{});toast('Team sent. It starts from the next match.')}
     else{pushChg(tid,pick,at);toast('Team changed from the next match')}
@@ -1975,9 +1982,9 @@ const SEEN=new WeakMap();
 const openSnap=s=>{if(!s||!s.t||!s.season&&!s.t.some(r=>typeof r[3]==='string'))return s;let o=SEEN.get(s);if(!o){o={...s,t:s.t.map(r=>typeof r[3]==='string'?Object.assign(r.slice(),{3:unpackSq(r[3])}):r),...(s.season?{season:openSea(s.season)}:{})};SEEN.set(s,o)}return o};
 /* team sheets travel as short strings: XI | Impact options | captain | bowlers | batting order (the last three as places in the XI) */
 function packPk(k){if(!k||!Array.isArray(k.xi))return k;const a=L=>L.map(x=>x.toString(36)).join('.'),ix=L=>Array.isArray(L)?L.map(id=>k.xi.indexOf(id)).filter(i=>i>=0).map(i=>i.toString(36)).join(''):'-',c=k.xi.indexOf(k.cap);
-  return [a(k.xi),a(impL(k.imp)),c<0?'':c,ix(k.bowl),ix(k.order)].join('|')}
-function unpackPk(z){if(typeof z!=='string')return z;const [x,i,c,b,o]=z.split('|'),a=q=>q?q.split('.').map(v=>parseInt(v,36)):[],xi=a(x),ix=q=>[...q].map(v=>xi[parseInt(v,36)]),k={xi,imp:a(i),cap:c===''?null:xi[+c]};
-  if(b!=='-')k.bowl=ix(b);if(o!=='-')k.order=ix(o);return k}
+  return [a(k.xi),a(impL(k.imp)),c<0?'':c,ix(k.bowl),ix(k.order),...(k.pr?[1]:[])].join('|')}
+function unpackPk(z){if(typeof z!=='string')return z;const [x,i,c,b,o,pr]=z.split('|'),a=q=>q?q.split('.').map(v=>parseInt(v,36)):[],xi=a(x),ix=q=>[...q].map(v=>xi[parseInt(v,36)]),k={xi,imp:a(i),cap:c===''?null:xi[+c]};
+  if(b!=='-')k.bowl=ix(b);if(pr)k.pr=1;if(o!=='-')k.order=ix(o);return k}
 const openSea=z=>z&&({...z,sel:Object.fromEntries(Object.entries(z.sel||{}).map(([k,x])=>[k,unpackPk(x)])),...(z.chg?{chg:z.chg.map(c=>({...c,pick:unpackPk(c.pick)}))}:{})});
 function snap(){
   const done=S.phase==='done';
@@ -2009,7 +2016,7 @@ async function hostJoin(){
   pub();return true;
 }
 /* a friend's team sheet, with anything that isn't in their squad removed */
-function cleanPick(t,x){const has=id=>t.squad.some(q=>q.pid===id),pk={xi:[...new Set(x.xi.map(Number))].filter(has),imp:[...new Set(impL(x.imp))].filter(has).slice(0,5),cap:Number.isInteger(x.cap)?x.cap:null};
+function cleanPick(t,x){const has=id=>t.squad.some(q=>q.pid===id),pk={xi:[...new Set(x.xi.map(Number))].filter(has),imp:[...new Set(impL(x.imp))].filter(has).slice(0,5),...(x.pr?{pr:1}:{}),cap:Number.isInteger(x.cap)?x.cap:null};
   if(Array.isArray(x.order))pk.order=[...new Set(x.order.map(Number))].filter(id=>pk.xi.includes(id));
   if(Array.isArray(x.bowl))pk.bowl=[...new Set(x.bowl.map(Number))].filter(id=>pk.xi.includes(id)&&bowlOpt(P[id]));return pk}
 function hostPeers(ch){
@@ -2379,10 +2386,11 @@ document.addEventListener('click',e=>{
   if(a==='tracc'||a==='trrej'){const id=b.dataset.id;if(CN&&!isHostDev()){CN.presence({tra:{id,ok:a==='tracc'}}).catch(()=>{});b.disabled=true;return}answerTrade(id,a==='tracc');return results(true)}
   if(a==='trcan'){const id=b.dataset.id;if(CN&&!isHostDev()){CN.presence({trc:id}).catch(()=>{});b.disabled=true;return}S.trades=(S.trades||[]).filter(x=>x.id!==id);save();pub();return results(true)}
   if(a==='xit')return xiToggle(+b.dataset.p);
-  if(a==='xiimp'){const id=+b.dataset.p;if(XS.imp.includes(id))XS.imp=XS.imp.filter(x=>x!==id);else if(XS.imp.length>=5)return toast('You can name 5 Impact options. Take one off first.');else XS.imp.push(id);return xiScreen(XS.tid,XS.remote)}
+  if(a==='xiimp'){const id=+b.dataset.p;if(XS.imp.includes(id))XS.imp=XS.imp.filter(x=>x!==id);else if(XS.imp.length>=5)return toast('You can rank 5 Impact options. Take one off first.');else XS.imp.push(id);return xiScreen(XS.tid,XS.remote)}
   if(a==='xisug'){const t=tm(XS.tid),xi=analyse(t).xi;XS.xi=xi.map(p=>p.id);XS.imp=autoImpact(t,xi);XS.bowl=autoBowl(xi);XS.order=null;XS.cap=capPick(xi,t);return xiScreen(XS.tid,XS.remote)}
   if(a==='xiok')return xiConfirm();
   if(a==='xitab'){XS.tab=v;return xiScreen(XS.tid,XS.remote)}
+  if(a==='impup'||a==='impdn'){const i=XS.imp.indexOf(+b.dataset.p),j=i+(a==='impup'?-1:1);if(i<0||j<0||j>=XS.imp.length)return;[XS.imp[i],XS.imp[j]]=[XS.imp[j],XS.imp[i]];return xiScreen(XS.tid,XS.remote)}
   if(a==='xiup')return xiMove(+b.dataset.i,+b.dataset.i-1);
   if(a==='xidn')return xiMove(+b.dataset.i,+b.dataset.i+1);
   if(a==='xiosug'){XS.order=null;return xiScreen(XS.tid,XS.remote)}

@@ -73,7 +73,7 @@ Retentions and "Keep squads" use the real 2027 squads and prices after the Decem
 
 During the season, **My players** shows runs, average, strike rate, wickets, economy, best figures, last 5 scores and form for every player of any team. Tap a player for match-by-match figures.
 
-**Impact Player:** each team names up to 5 options and one comes on when the match needs him, in either innings: a batter after early wickets, in a slow innings or a tough chase; a bowler when runs are leaking or there is a total to defend. The scorecard says who came on, when and why.
+**Impact Player:** each team names up to 5 options and one comes on when the match needs him, in either innings: a batter after early wickets, in a slow innings or a tough chase; a bowler when runs are leaking or there is a total to defend. The scorecard says who came on, when and why. You rank your options 1 to 5; they are used in that order and only play as Impact, not in the XI, unless injuries leave nobody else.
 
 **Playoff venues:** last year's champions host Qualifier 2 and the final; last year's runners-up host Qualifier 1 and the Eliminator. For 2027 that is Bengaluru and Ahmedabad. This is the game's rule, not an official schedule.
 
