@@ -76,3 +76,5 @@ During the season, **My players** shows runs, average, strike rate, wickets, eco
 **Impact Player:** each team names up to 5 options and one comes on when the match needs him, in either innings: a batter after early wickets, in a slow innings or a tough chase; a bowler when runs are leaking or there is a total to defend. The scorecard says who came on, when and why.
 
 **Playoff venues:** last year's champions host Qualifier 2 and the final; last year's runners-up host Qualifier 1 and the Eliminator. For 2027 that is Bengaluru and Ahmedabad. This is the game's rule, not an official schedule.
+
+**Auto play:** a bar at the bottom shows progress, with **Take back control** always in reach and a choice of speed: Slow, Fast or Finish now.
